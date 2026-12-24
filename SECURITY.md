@@ -94,4 +94,4 @@ Anything that contradicts a claim in this file counts, even if it is not exploit
 
 ## Supported versions
 
-Only the latest release, and the latest pre-release build of `develop`, receive fixes.
+Only the latest release, and the latest pre-release after it, receive fixes.

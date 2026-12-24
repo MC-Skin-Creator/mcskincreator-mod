@@ -96,13 +96,15 @@ the wrong version.
 
 ## Before opening the pull request
 
+`node .github/scripts/changelog-check.js origin/develop` checks points 1 to 3 below, the
+headings and that no released version gained an entry; CI runs it on every pull request.
+
 1. The three files have the same structure:
    `for f in en fr es; do echo $f $(grep -c '^## ' changelog/$f.md) $(grep -c '^### ' changelog/$f.md) $(grep -c '^- ' changelog/$f.md); done`
    — the three lines must print the same numbers.
 2. Every bold title has its em dash — this must print nothing:
    `grep -n '^- \*\*' changelog/*.md | grep -v '\*\* — '`
 3. Every cited image exists in `changelog/images/` and the three files cite the same ones.
-   (The website tests its own changelog files for this; nothing tests these here, so look.)
 4. Nothing internal slipped in: read each bullet and ask the question above.
 5. Changelog files are `.md`, so they never trigger a release by themselves
    (`paths-ignore` in `release.yml`) — that is intended.
