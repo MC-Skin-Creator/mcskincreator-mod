@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### New
+- **Minecraft 26.4 and 26.4.1** — the mod now runs on them, on Fabric, Quilt, NeoForge and Forge.
+
 ### Fixed
 - **Forge** — the warning screen before the title screen is gone, and the mod shows its text and its menu button on every supported Minecraft version.
 - **Forge on Minecraft 1.20.6** — the game no longer stops while loading the mod.

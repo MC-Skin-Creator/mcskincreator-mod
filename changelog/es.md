@@ -2,6 +2,9 @@
 
 ## Próxima versión
 
+### Novedades
+- **Minecraft 26.4 y 26.4.1** — el mod ya funciona en ellas, en Fabric, Quilt, NeoForge y Forge.
+
 ### Correcciones
 - **Forge** — la pantalla de aviso previa al menú principal ha desaparecido, y el mod muestra sus textos y su botón de menú en todas las versiones de Minecraft compatibles.
 - **Forge en Minecraft 1.20.6** — el juego ya no se detiene al cargar el mod.

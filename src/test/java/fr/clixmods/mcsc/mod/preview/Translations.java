@@ -67,7 +67,12 @@ final class Translations {
 
             @Override
             public FormattedCharSequence getVisualOrder(FormattedText text) {
-                return sink -> text.visit(
+                return sink -> text
+                        //? if >=26.4 {
+                        /*.visitUnbounded(
+                        *///?} else {
+                        .visit(
+                        //?}
                         (style, string) -> FormattedCharSequence.forward(string, style).accept(sink)
                                 ? java.util.Optional.empty()
                                 : FormattedText.STOP_ITERATION,

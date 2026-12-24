@@ -12,18 +12,14 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 /**
  * A texture the mod builds at runtime and hands to the game's texture manager.
  *
  * <p>Its whole point is {@link #close()}. A registered texture lives in the texture
- * manager until something releases it, and the manager closes what it releases, so
- * releasing here is the one and only step: every texture the mod uploads is owned by
- * a {@code ManagedTexture}, and every screen that makes one closes it when it goes
- * away.
+ * manager until something releases it: every texture the mod uploads is owned by a
+ * {@code ManagedTexture}, and every screen that makes one closes it when it goes away.
  *
  * <p>Names are unique per instance rather than per category or per player: reusing a
  * name across two live textures would have the second registration release the first
@@ -40,7 +36,7 @@ public final class ManagedTexture implements AutoCloseable {
     private int height;
 
     /** Kept so {@link #refresh} can write into the image the texture already owns. */
-    private DynamicTexture texture;
+    private GameTexture texture;
 
     /** @param purpose a word naming what the texture is for, for logs and crash reports */
     public ManagedTexture(String purpose) {
@@ -51,20 +47,20 @@ public final class ManagedTexture implements AutoCloseable {
     /**
      * Uploads {@code image} under this texture's name, replacing whatever was there.
      *
-     * <p>Takes ownership of {@code image}: the game's {@code DynamicTexture} closes it,
-     * and so callers must not keep using it afterwards. Must run on the client thread,
+     * <p>Takes ownership of {@code image}: the texture closes it, and so
+     * callers must not keep using it afterwards. Must run on the client thread,
      * which is the only one allowed to touch the texture manager.
      */
     public void upload(NativeImage image) {
         this.width = image.getWidth();
         this.height = image.getHeight();
 
-        Minecraft client = Minecraft.getInstance();
-        // Releasing first closes the previous image instead of leaking it; registering
-        // over a live name would drop it on the floor.
-        client.getTextureManager().release(this.id);
-        this.texture = dynamic(this.name, image);
-        client.getTextureManager().register(this.id, this.texture);
+        // Closing first frees the previous image instead of leaking it; registering over a
+        // live name would drop it on the floor.
+        if (this.texture != null) {
+            this.texture.close();
+        }
+        this.texture = new GameTexture(this.id, this.name, image);
         this.uploaded = true;
     }
 
@@ -85,7 +81,7 @@ public final class ManagedTexture implements AutoCloseable {
      * @param rgba a buffer of {@code width * height} straight-alpha RGBA pixels
      */
     public void refresh(byte[] rgba, int width, int height) {
-        NativeImage pixels = this.texture == null ? null : this.texture.getPixels();
+        NativeImage pixels = this.texture == null ? null : this.texture.pixels();
         if (!this.uploaded || pixels == null
                 || this.width != width || this.height != height) {
             upload(fromRgba(rgba, width, height));
@@ -93,18 +89,6 @@ public final class ManagedTexture implements AutoCloseable {
         }
         write(pixels, rgba, width, height);
         this.texture.upload();
-    }
-
-    /**
-     * A texture over {@code image}, named {@code label} where the game asks for a name:
-     * from 1.21.5, which took a label for its debug views. Before it the image is all.
-     */
-    public static DynamicTexture dynamic(String label, NativeImage image) {
-        //? if >=1.21.5 {
-        return new DynamicTexture(() -> label, image);
-        //?} else {
-        /*return new DynamicTexture(image);
-        *///?}
     }
 
     /** Whether anything has been uploaded yet, and so whether {@link #id()} can be drawn. */
@@ -154,8 +138,7 @@ public final class ManagedTexture implements AutoCloseable {
     @Override
     public void close() {
         if (this.uploaded) {
-            // The texture manager closes what it releases, so this frees the image too.
-            Minecraft.getInstance().getTextureManager().release(this.id);
+            this.texture.close();
             this.uploaded = false;
             this.texture = null;
         }
