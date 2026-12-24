@@ -1,60 +1,62 @@
 name: release
 
-# Merging is what cuts a release: main produces a stable one, develop a
-# pre-release. Tags are created here rather than being the trigger. Doc-only
-# changes are excluded: develop builds unconditionally otherwise, and a jar
-# carries no doc content worth a pre-release.
+# Merging into main is what cuts a release. Tags are created here rather than being the
+# trigger. Doc-only changes are excluded: a jar carries no doc content worth a release.
+# develop runs nothing here: a merge into it publishes no pre-release.
+# A pull request merged with the `no-release` label releases nothing either (no-release.sh):
+# its commits wait for the next release. Remove the label and re-run the workflow, or run it
+# by hand, to release after all; a run by hand does not read the label.
 on:
   push:
     branches:
       - main
-      - develop
     paths-ignore:
       - '**.md'
       - 'LICENSE'
   workflow_dispatch:
     inputs:
       version:
-        description: 'Exact version to release, e.g. 1.0.0. Leave empty to derive it from the commits.'
+        description: 'Exact version to release, e.g. 0.1.0 or 1.0.0. Leave empty to derive it from the commits.'
         required: false
         type: string
 
 permissions:
   contents: write
-  # The texture engine is read from GitHub Packages, which asks for a token even for
-  # a public package. Every jar of a release embeds it through Jar-in-Jar.
+  # Reads the pull request build's jars, which are artifacts of another run.
+  actions: read
+  # Reads the labels of the pull request a push merged.
+  pull-requests: read
+  # The texture engine (mcsc-engine) is read from GitHub Packages, which asks for a token
+  # even for a public package; every jar embeds it. Every job that runs Gradle hands it the
+  # run's own token as GITHUB_TOKEN, which the build scripts read.
   packages: read
 
-# Two merges in a row must not compute the same number at once. A key can only
-# appear once at the top level, so this is the only concurrency block: nothing is
-# cancelled, because a stable release may be halfway through tagging and pushing.
+# Two merges in a row must not compute the same number at once. Nothing is cancelled,
+# because a release may be halfway through tagging and pushing.
 concurrency:
   group: release
   cancel-in-progress: false
 
-env:
-  # Not a secret: the id is public. The token is, and lives in the repository secrets.
-  MODRINTH_ID: pYSOnbJQ
-  CURSEFORGE_ID: 1718964
-
-# Four jobs, so the slow part runs in parallel: one runner building every target in
-# turn took over an hour, each preparing its own Minecraft and loader. The version
-# is worked out once, every target builds on its own runner as on a pull request,
-# and the release and the uploads only start once every jar exists - a target that
-# fails to build stops the release before anything is tagged.
+# The version is worked out once, each target builds on its own runner (or takes the
+# jar its pull request already built), and nothing is tagged before every jar exists.
+# Then the GitHub release, and from it, side by side and each on its own, Modrinth,
+# CurseForge, Nexus Mods (publish.yml) and the Discord announcement: one platform
+# failing is re-run alone, without publishing the others or announcing twice.
 jobs:
   version:
+    # Run by hand from another branch, it releases nothing: every job below is skipped.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       release: ${{ steps.version.outputs.release }}
       version: ${{ steps.version.outputs.version }}
-      channel: ${{ steps.version.outputs.channel }}
       targets: ${{ steps.targets.outputs.targets }}
+      prebuilt: ${{ steps.prebuilt.outputs.run }}
 
     steps:
       - name: Checkout
         # Full history and tags: the version is derived from the commits since the
-        # last stable tag.
+        # last tag.
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -62,26 +64,28 @@ jobs:
       - name: Work out the version
         id: version
         env:
+          GH_TOKEN: ${{ github.token }}
           MANUAL_VERSION: ${{ inputs.version }}
-          RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
 
-          if [ "${{ github.ref_name }}" = 'develop' ]; then
-            # Every merge into develop gets a build, even one carrying no
-            # release-worthy commit. The -dev. suffix sorts below the release it
-            # previews, which is exactly what it is.
-            base=$(.github/scripts/next-version.sh --min-patch)
-            version="${base}-dev.${RUN_NUMBER}"
-            channel=dev
-          elif [ -n "$MANUAL_VERSION" ]; then
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            skipped=$(.github/scripts/no-release.sh "$GITHUB_SHA")
+            if [ -n "$skipped" ]; then
+              echo "Pull request #${skipped} has the no-release label. Nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+              echo 'release=false' >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          if [ -n "$MANUAL_VERSION" ]; then
             # The manual path exists for the versions no commit message should
-            # decide on its own - 1.0.0 above all.
+            # decide on its own: the first release, and 1.0.0.
             version="$MANUAL_VERSION"
-            channel=stable
           else
-            version=$(.github/scripts/next-version.sh)
-            channel=stable
+            # The same script as the pull request build, so a merge gets the number
+            # its pull request stamped on its jars.
+            version=$(.github/scripts/release-version.sh main)
           fi
 
           if [ -z "$version" ]; then
@@ -96,11 +100,10 @@ jobs:
             exit 0
           fi
 
-          echo "Releasing v${version} (${channel})"
+          echo "Releasing v${version}"
           {
             echo 'release=true'
             echo "version=${version}"
-            echo "channel=${channel}"
           } >> "$GITHUB_OUTPUT"
 
       - name: List the targets
@@ -109,68 +112,34 @@ jobs:
         id: targets
         run: echo "targets=$(python3 .github/scripts/release-targets.py)" >> "$GITHUB_OUTPUT"
 
+      - name: Look for the pull request's build
+        # The jars of the pull request this commit merged, when they were built from
+        # exactly these files at this version (prebuilt-run.sh); otherwise the
+        # targets build again.
+        if: steps.version.outputs.release == 'true'
+        id: prebuilt
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          run=$(.github/scripts/prebuilt-run.sh "$VERSION")
+          if [ -n "$run" ]; then
+            echo "Taking the jars of build run ${run}."
+          else
+            echo 'No pull request build of these files at this version: building.'
+          fi
+          echo "run=${run}" >> "$GITHUB_OUTPUT"
+
   build:
     needs: version
     if: needs.version.outputs.release == 'true'
-    strategy:
-      matrix:
-        target: ${{ fromJSON(needs.version.outputs.targets) }}
-    name: build ${{ matrix.target.node }}
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up JDKs
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          # Minecraft up to 1.20.4 runs on Java 17, then Java 21, and 26.x on Java 25.
-          # The last entry becomes JAVA_HOME and so runs Gradle itself.
-          java-version: |
-            17
-            25
-            21
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          # Off the default branch the cache is read-only by default, so develop
-          # would never populate it.
-          cache-read-only: false
-          # Drops what the build did not use before the cache is saved, failed
-          # builds included.
-          cache-cleanup: always
-
-      - name: Stamp the version
-        env:
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          set -euo pipefail
-          # stonecutter.properties.toml is the single source of the mod version, and
-          # it wins over -P properties on the command line - verified, not assumed.
-          sed -i "s/^mod\.version = .*/mod.version = \"${VERSION}\"/" stonecutter.properties.toml
-          grep '^mod.version' stonecutter.properties.toml
-
-      - name: Build
-        # The tests already ran on the pull request; this only builds the jar.
-        # --configure-on-demand configures this one target and the root alone, the
-        # same as on a pull request.
-        run: >-
-          ./gradlew ":${{ matrix.target.node }}:buildAndCollect"
-          --stacktrace --configure-on-demand
-          -Porg.gradle.java.installations.fromEnv=JAVA_HOME_17_X64,JAVA_HOME_21_X64,JAVA_HOME_25_X64
-          -Pgpr.user=${{ github.actor }} -Pgpr.token=${{ secrets.GITHUB_TOKEN }}
-
-      - name: Hand the jar to the release
-        uses: actions/upload-artifact@v4
-        with:
-          name: jar-${{ matrix.target.node }}
-          path: build/libs/*/*.jar
-          if-no-files-found: error
-          # The release attaches it; the artifact itself is only the hand-over.
-          retention-days: 1
+    uses: ./.github/workflows/targets.yml
+    with:
+      ref: ${{ github.sha }}
+      version: ${{ needs.version.outputs.version }}
+      targets: ${{ needs.version.outputs.targets }}
+      prebuilt: ${{ needs.version.outputs.prebuilt }}
 
   release:
     needs: [version, build]
@@ -182,25 +151,23 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Collect the jars
+      - name: Collect the files
         uses: actions/download-artifact@v4
         with:
-          pattern: jar-*
-          path: jars
+          pattern: files-*
+          path: files
           merge-multiple: true
 
       - name: Set up Node
         # runs the changelog script that dates the release
-        if: needs.version.outputs.channel == 'stable'
         uses: actions/setup-node@v4
         with:
           node-version: '24'
 
       - name: Record the version on main
-        # Only stable releases write the number back, so the file on main always
-        # states the version that was actually released. A push made with
-        # GITHUB_TOKEN does not start another workflow run, so this cannot loop.
-        if: needs.version.outputs.channel == 'stable'
+        # The number is written back, so the file on main always states the version
+        # that was actually released. A push made with GITHUB_TOKEN does not start
+        # another workflow run, so this cannot loop.
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
@@ -209,136 +176,72 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add stonecutter.properties.toml
-          # The changelog is dated in the same commit, so the tag carries it: the
-          # "Unreleased" section becomes this version.
+          # The changelog is dated in the same commit, so the tag carries it: its
+          # Unreleased section becomes this version's.
           node .github/scripts/changelog-release.js "${VERSION}"
-          git add changelog
+          git add -A changelog
           git commit -m "chore: release v${VERSION}"
           git tag "v${VERSION}"
-          git push origin HEAD:"${{ github.ref_name }}"
+          git push origin HEAD:main
           git push origin "v${VERSION}"
 
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
-          CHANNEL: ${{ needs.version.outputs.channel }}
         run: |
           set -euo pipefail
 
-          args=(--generate-notes --title "v${VERSION}")
-
-          # Below 1.0.0 the mod is in beta: say so, and keep it off GitHub's
-          # "Latest" badge. 1.0.0 is the day this stops applying.
-          if [ "$CHANNEL" = 'stable' ] && [[ $VERSION == 0.* ]]; then
-            args=(--generate-notes --title "v${VERSION} (beta)" --prerelease)
+          # A release from main is a full release, GitHub's "Latest" one, never a
+          # pre-release. Below 1.0.0 the mod is in beta: the title says so.
+          args=(--generate-notes --title "v${VERSION}" --latest)
+          if [[ $VERSION == 0.* ]]; then
+            args=(--generate-notes --title "v${VERSION} (beta)" --latest)
           fi
 
-          if [ "$CHANNEL" = 'dev' ]; then
-            # Marked as a pre-release so it never displays as the latest version.
-            args+=(--prerelease --target "${{ github.sha }}")
+          # Wherever the artifacts unpacked them: the jar of every target.
+          mapfile -t files < <(find files -name '*.jar' | sort)
+          echo "${#files[@]} files"
+          gh release create "v${VERSION}" "${args[@]}" "${files[@]}"
 
-            # Generate the notes from the last stable release, so a dev build lists
-            # what it adds over the last thing that shipped rather than over the
-            # previous dev build. Skipped while no stable release exists: passing an
-            # empty --notes-start-tag fails the command.
-            # || true because grep exits 1 when there is no tag at all, and under
-            # pipefail that would kill the step before gh is ever reached.
-            last_stable=$(git tag --list 'v*' --sort=-v:refname | grep -v -- '-dev\.' | head -n 1 || true)
-            if [ -n "$last_stable" ]; then
-              args+=(--notes-start-tag "$last_stable")
-            fi
-          fi
-
-          # Wherever the artifacts unpacked them: one jar per target.
-          mapfile -t jars < <(find jars -name '*.jar' | sort)
-          echo "${#jars[@]} jars"
-          gh release create "v${VERSION}" "${args[@]}" "${jars[@]}"
-
-  # Stable releases only: the -dev builds are untested previews and stay on GitHub.
-  # One Modrinth and CurseForge version per jar, every target included, each marked
-  # with the game releases its TOML table lists and with its release type there -
-  # beta unless its table says otherwise. Skipped, not failed, while
-  # neither the MODRINTH_TOKEN nor the CURSEFORGE_TOKEN secret exists.
-  publish:
+  # One job per platform, so a failure on one is re-run alone. Each takes the jars from
+  # the GitHub release and is skipped, not failed, while the platform's token or id is
+  # missing: MODRINTH_TOKEN, CURSEFORGE_TOKEN, NEXUSMODS_TOKEN (secrets), and for Nexus
+  # Mods NEXUSMODS_ID (a variable, the number in the page's URL). publish.yml holds the
+  # Modrinth and CurseForge ids.
+  modrinth:
     needs: [version, release]
-    if: needs.version.outputs.channel == 'stable'
-    strategy:
-      # Kept low so the two platforms' rate limits are never the reason a step fails.
-      max-parallel: 4
-      matrix:
-        target: ${{ fromJSON(needs.version.outputs.targets) }}
-    name: publish ${{ matrix.target.node }}
-    runs-on: ubuntu-latest
-    env:
-      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
-      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+    uses: ./.github/workflows/publish.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      platform: modrinth
+    secrets: inherit
 
-    steps:
-      - name: Fetch the jar
-        if: env.MODRINTH_TOKEN != '' || env.CURSEFORGE_TOKEN != ''
-        uses: actions/download-artifact@v4
-        with:
-          name: jar-${{ matrix.target.node }}
-          path: jar
+  curseforge:
+    needs: [version, release]
+    uses: ./.github/workflows/publish.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      platform: curseforge
+    secrets: inherit
 
-      - name: Name the version
-        # The jar's own name carries the version string, the game version it was
-        # built on and the loader: mcskincreator-0.2.0+mc1.20.1-forge.jar.
-        if: env.MODRINTH_TOKEN != '' || env.CURSEFORGE_TOKEN != ''
-        id: name
-        env:
-          LOADER: ${{ matrix.target.loader }}
-          VERSION: ${{ needs.version.outputs.version }}
-        run: |
-          set -euo pipefail
-          jar=$(find jar -name '*.jar')
-          full=$(basename "$jar" .jar)
-          full=${full#mcskincreator-}
-          game=${full#*+mc}
-          game=${game%-"$LOADER"}
-          case "$LOADER" in
-            fabric) label="$game" ;;
-            quilt) label="Quilt $game" ;;
-            neoforge) label="NeoForge $game" ;;
-            forge) label="Forge $game" ;;
-          esac
-          {
-            echo "jar=${jar}"
-            echo "version=${full}"
-            echo "label=${label}"
-          } >> "$GITHUB_OUTPUT"
+  nexus:
+    needs: [version, release]
+    uses: ./.github/workflows/publish.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      platform: nexus
+    secrets: inherit
 
-      - name: Publish to Modrinth and CurseForge
-        if: env.MODRINTH_TOKEN != '' || env.CURSEFORGE_TOKEN != ''
-        uses: Kir-Antipov/mc-publish@v3.3
-        with:
-          modrinth-id: ${{ env.MODRINTH_ID }}
-          modrinth-token: ${{ env.MODRINTH_TOKEN }}
-          curseforge-id: ${{ env.CURSEFORGE_ID }}
-          curseforge-token: ${{ env.CURSEFORGE_TOKEN }}
-          files: ${{ steps.name.outputs.jar }}
-          name: MC Skin Creator ${{ needs.version.outputs.version }} (${{ steps.name.outputs.label }})
-          version: ${{ steps.name.outputs.version }}
-          version-type: ${{ matrix.target.type }}
-          loaders: ${{ matrix.target.loader }}
-          game-versions: ${{ matrix.target.releases }}
-          # Only the Fabric jars ask for another mod: the Quilt ones ask for Quilt
-          # Loader alone, and NeoForge and Forge for nothing.
-          dependencies: ${{ matrix.target.loader == 'fabric' && 'fabric-api(required){modrinth:P7dR8mSH}{curseforge:306612}' || '' }}
-          changelog: |
-            See the full notes on GitHub: https://github.com/${{ github.repository }}/releases/tag/v${{ needs.version.outputs.version }}
-
-  # Last, and never blocking: nothing depends on this job, so a Discord hiccup cannot
-  # undo a release that is already on GitHub, Modrinth and CurseForge. It runs once the
-  # release exists (a store upload that failed does not hide the news), reads the
+  # Never blocking: nothing depends on this job, so a Discord hiccup cannot undo a
+  # release that is already on GitHub. It waits for the release only, never for the
+  # platforms, so re-running one of them never announces the release again. It reads the
   # changelog from the release tag - where the release job dated it - and posts that
-  # version in each language that has a webhook secret (DISCORD_WEBHOOK_EN / _FR /
-  # _ES, or DISCORD_WEBHOOK alone for English). Stable releases only: the -dev builds
-  # are never announced.
+  # version in each language that has a webhook secret (DISCORD_WEBHOOK_EN / _FR / _ES,
+  # or DISCORD_WEBHOOK alone for English), pinging the role whose ID is in the
+  # DISCORD_ROLE_EN / _FR / _ES or DISCORD_ROLE variable (no ping when unset).
   announce:
-    needs: [version, release, publish]
-    if: always() && needs.version.outputs.channel == 'stable' && needs.release.result == 'success'
+    needs: [version, release]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout the release
@@ -357,4 +260,8 @@ jobs:
           DISCORD_WEBHOOK_EN: ${{ secrets.DISCORD_WEBHOOK_EN }}
           DISCORD_WEBHOOK_FR: ${{ secrets.DISCORD_WEBHOOK_FR }}
           DISCORD_WEBHOOK_ES: ${{ secrets.DISCORD_WEBHOOK_ES }}
+          DISCORD_ROLE: ${{ vars.DISCORD_ROLE }}
+          DISCORD_ROLE_EN: ${{ vars.DISCORD_ROLE_EN }}
+          DISCORD_ROLE_FR: ${{ vars.DISCORD_ROLE_FR }}
+          DISCORD_ROLE_ES: ${{ vars.DISCORD_ROLE_ES }}
         run: node .github/scripts/announce-discord.js --version "$VERSION"
