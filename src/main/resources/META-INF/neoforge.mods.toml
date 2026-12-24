@@ -10,7 +10,7 @@ displayName = "${name}"
 description = "Build and edit your Minecraft skin from inside the game."
 authors = "clixmods"
 displayURL = "https://github.com/MC-Skin-Creator"
-logoFile = "assets/mcskincreator/icon.png"
+${logo} = "assets/mcskincreator/icon.png"
 
 [[mixins]]
 config = "mcskincreator.mixins.json"

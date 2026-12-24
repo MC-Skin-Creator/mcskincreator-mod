@@ -11,9 +11,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.skin.ImagePixels;
-import fr.clixmods.mcsc.mod.skin.ManagedTexture;
+import fr.clixmods.mcsc.mod.skin.GameTexture;
 import fr.clixmods.mcsc.mod.ui.Canvas;
-import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -46,7 +45,7 @@ public final class Tiles {
     }
 
     /** Builds and registers the tile on first use. Safe to call every frame. */
-    public static void ensureRegistered(Minecraft client) {
+    public static void ensureRegistered() {
         if (registered) {
             return;
         }
@@ -58,7 +57,8 @@ public final class Tiles {
                 ImagePixels.set(image, x, y, grey(shade(x, y)));
             }
         }
-        client.getTextureManager().register(GRAIN, ManagedTexture.dynamic("mcsc grain", image));
+        // Registered for good: nothing ever closes it.
+        new GameTexture(GRAIN, "mcsc grain", image);
     }
 
     /**

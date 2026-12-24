@@ -358,7 +358,9 @@ public final class GameCanvas implements Canvas {
      */
     @Override
     public void widget(Renderable widget, int mouseX, int mouseY, float delta) {
-        //? if >=26.1 {
+        //? if >=26.4 {
+        /*widget.extractRenderState(this.graphics);
+        *///?} elif >=26.1 {
         /*widget.extractRenderState(this.graphics, mouseX, mouseY, delta);
         *///?} else {
         widget.render(this.graphics, mouseX, mouseY, delta);

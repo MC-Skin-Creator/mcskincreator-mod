@@ -5,7 +5,7 @@
 mod.id = "mcskincreator"
 mod.name = "MC Skin Creator"
 mod.group = "fr.clixmods.mcsc"
-mod.version = "0.5.0"
+mod.version = "0.5.1"
 
 deps.fabric_loader = "0.19.3"
 
@@ -119,6 +119,18 @@ mod.mc_releases = ["26.3"]
 
 deps.fabric_api = "0.161.0+26.3"
 
+["26.4.x"]
+mod.mc_compat = "~26.4"
+mod.mc_releases = ["26.4", "26.4.1"]
+
+# The Fabric API for 26.4 asks for Fabric Loader 0.20.
+deps.fabric_loader = "0.20.1"
+# Loom 1.17 reads the game's LWJGL version as numbers when Gradle's own Java is 19 or
+# later, and 26.4's is "3.4.3-mojang". Below 19 it skips that check, which only decides
+# whether to swap LWJGL for a Java it cannot run on.
+fabric.loom.runtimeJavaCompatibilityVersion = "17"
+deps.fabric_api = "0.170.1+26.4.1"
+
 # NeoForge targets: the same game versions, built by ModDevGradle. mod.mc_compat and
 # deps.neoforge_compat are Maven version ranges here, the syntax neoforge.mods.toml
 # reads, where Fabric's tables above use Fabric's own.
@@ -202,6 +214,14 @@ mod.mc_releases = ["26.3"]
 
 deps.neoforge = "26.3.0.36-beta"
 deps.neoforge_compat = "[26.3.0.36-beta,)"
+
+["26.4.x-neoforge"]
+# NeoForge has no stable 26.4 build yet; this is its latest beta.
+mod.mc_compat = "[26.4,26.5)"
+mod.mc_releases = ["26.4", "26.4.1"]
+
+deps.neoforge = "26.4.1.5-beta"
+deps.neoforge_compat = "[26.4.0.4-beta,)"
 
 # Quilt targets: the same game versions, built by Quilt Loom. mod.mc_compat is written
 # into quilt.mod.json as it stands, so it is JSON: one constraint in quotes, where "="
@@ -327,11 +347,25 @@ loomx.loom_version = "1.15.1"
 loomx.loom_remap_plugin = "org.quiltmc.loom"
 loomx.loom_unobf_plugin = "org.quiltmc.loom"
 
+["26.4.x-quilt"]
+mod.mc_compat = '"~26.4"'
+mod.mc_releases = ["26.4", "26.4.1"]
+
+loomx.loom_version = "1.15.1"
+loomx.loom_remap_plugin = "org.quiltmc.loom"
+loomx.loom_unobf_plugin = "org.quiltmc.loom"
+# See the Fabric table: Quilt Loom reads the LWJGL version the same way.
+fabric.loom.runtimeJavaCompatibilityVersion = "17"
+
 # Forge targets: the same game versions, built by ForgeGradle. Maven ranges again, the
 # syntax mods.toml reads. deps.forge is the Forge version without its game prefix;
 # the build script puts the two together. Forge and NeoForge number a line per game
 # release, so each of their jars claims the one release it was built against; the
 # Forge builds are each line's recommended one, the one modpacks pin.
+#
+# mod.pack_format is the game's resource pack format, "pack_version" in its version.json.
+# Forge reads a mod's resources, and from 56 on tells it of any client event, only when
+# its jar carries a pack.mcmeta: a new table needs it.
 
 ["1.20.1-forge"]
 # Run in a real game: published as a beta rather than an alpha.
@@ -341,7 +375,6 @@ mod.mc_releases = ["1.20.1"]
 
 deps.forge = "47.4.10"
 deps.forge_compat = "[47.4.10,)"
-# Forge reads a mod's resources only through a pack.mcmeta before 1.20.4.
 mod.pack_format = "15"
 
 ["1.20.2-forge"]
@@ -350,7 +383,6 @@ mod.mc_releases = ["1.20.2"]
 
 deps.forge = "48.1.0"
 deps.forge_compat = "[48.1.0,)"
-# Forge reads a mod's resources only through a pack.mcmeta before 1.20.4.
 mod.pack_format = "18"
 
 ["1.20.4-forge"]
@@ -359,6 +391,7 @@ mod.mc_releases = ["1.20.4"]
 
 deps.forge = "49.2.0"
 deps.forge_compat = "[49.2.0,)"
+mod.pack_format = "22"
 
 ["1.20.6-forge"]
 mod.mc_compat = "[1.20.6]"
@@ -366,6 +399,7 @@ mod.mc_releases = ["1.20.6"]
 
 deps.forge = "50.2.0"
 deps.forge_compat = "[50.2.0,)"
+mod.pack_format = "32"
 
 ["1.21.1-forge"]
 mod.mc_compat = "[1.21.1]"
@@ -373,6 +407,7 @@ mod.mc_releases = ["1.21.1"]
 
 deps.forge = "52.1.0"
 deps.forge_compat = "[52.1.0,)"
+mod.pack_format = "34"
 
 ["1.21.3-forge"]
 mod.mc_compat = "[1.21.3]"
@@ -380,6 +415,7 @@ mod.mc_releases = ["1.21.3"]
 
 deps.forge = "53.1.0"
 deps.forge_compat = "[53.1.0,)"
+mod.pack_format = "42"
 
 ["1.21.4-forge"]
 mod.mc_compat = "[1.21.4]"
@@ -387,6 +423,7 @@ mod.mc_releases = ["1.21.4"]
 
 deps.forge = "54.1.14"
 deps.forge_compat = "[54.1.14,)"
+mod.pack_format = "46"
 
 ["1.21.5-forge"]
 mod.mc_compat = "[1.21.5]"
@@ -394,6 +431,7 @@ mod.mc_releases = ["1.21.5"]
 
 deps.forge = "55.1.0"
 deps.forge_compat = "[55.1.0,)"
+mod.pack_format = "55"
 
 ["1.21.8-forge"]
 mod.mc_compat = "[1.21.8]"
@@ -401,6 +439,7 @@ mod.mc_releases = ["1.21.8"]
 
 deps.forge = "58.1.0"
 deps.forge_compat = "[58.1.0,)"
+mod.pack_format = "64"
 
 ["1.21.10-forge"]
 mod.mc_compat = "[1.21.10]"
@@ -408,6 +447,7 @@ mod.mc_releases = ["1.21.10"]
 
 deps.forge = "60.1.15"
 deps.forge_compat = "[60.1.15,)"
+mod.pack_format = "69"
 
 ["1.21.11-forge"]
 mod.mc_compat = "[1.21.11]"
@@ -415,6 +455,7 @@ mod.mc_releases = ["1.21.11"]
 
 deps.forge = "61.2.1"
 deps.forge_compat = "[61.2.1,)"
+mod.pack_format = "75"
 
 ["26.1.x-forge"]
 # Forge numbers each 26.1 hotfix as its own line (62, 63, 64), so this build, on
@@ -424,6 +465,7 @@ mod.mc_releases = ["26.1.2"]
 
 deps.forge = "64.1.3"
 deps.forge_compat = "[64.1.3,)"
+mod.pack_format = "84"
 
 ["26.2.x-forge"]
 mod.mc_compat = "[26.2,26.3)"
@@ -431,6 +473,7 @@ mod.mc_releases = ["26.2"]
 
 deps.forge = "65.1.3"
 deps.forge_compat = "[65.1.3,)"
+mod.pack_format = "88"
 
 ["26.3.x-forge"]
 # Forge has no recommended 26.3 build yet; this is its latest.
@@ -439,3 +482,13 @@ mod.mc_releases = ["26.3"]
 
 deps.forge = "66.0.9"
 deps.forge_compat = "[66.0.9,)"
+mod.pack_format = "97"
+
+["26.4.x-forge"]
+# Forge has no recommended 26.4 build yet; this is 26.4.1's latest. 67 is 26.4's Forge.
+mod.mc_compat = "[26.4,26.5)"
+mod.mc_releases = ["26.4", "26.4.1"]
+
+deps.forge = "68.0.2"
+deps.forge_compat = "[67.0.8,)"
+mod.pack_format = "104"
