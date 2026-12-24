@@ -1,5 +1,12 @@
 # MC Skin Creator — Journal des modifications du mod
 
+## Prochaine version
+
+### Corrections
+- **Forge** — l'écran d'avertissement avant l'écran-titre a disparu, et le mod affiche ses textes et son bouton de menu sur toutes les versions de Minecraft prises en charge.
+- **Forge sur Minecraft 1.20.6** — le jeu ne s'arrête plus au chargement du mod.
+- **Quilt sur Minecraft 26.1 et plus récent** — Quilt ne refuse plus de charger le mod.
+
 ## 0.5.0 — 2026-10-01
 
 ### Nouveautés
