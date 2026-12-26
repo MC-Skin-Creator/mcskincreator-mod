@@ -1,6 +1,6 @@
 # MC Skin Creator — Registro de cambios del mod
 
-## Próxima versión
+## 0.6.0 — 2026-12-26
 
 ### Novedades
 - Añadida la compatibilidad con Minecraft 26.4 y 26.4.1, en Fabric, Quilt, NeoForge y Forge.

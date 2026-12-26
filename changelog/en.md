@@ -1,6 +1,6 @@
 # MC Skin Creator — Mod changelog
 
-## Unreleased
+## 0.6.0 — 2026-12-26
 
 ### New
 - Added support for Minecraft 26.4 and 26.4.1, on Fabric, Quilt, NeoForge and Forge.
