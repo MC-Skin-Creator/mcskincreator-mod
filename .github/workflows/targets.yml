@@ -63,7 +63,8 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: mcskincreator-${{ matrix.target.node }}
-          path: build/libs/${{ inputs.version }}
+          # The artifact holds build/libs/*/*, its version folder included.
+          path: build/libs
           run-id: ${{ inputs.prebuilt }}
           github-token: ${{ github.token }}
 
