@@ -309,7 +309,7 @@ public class SkinCreatorScreen extends Screen {
             this.height = this.minecraft.getWindow().getGuiScaledHeight();
         }
 
-        Tiles.ensureRegistered(this.minecraft);
+        Tiles.ensureRegistered();
 
         if (this.library == null) {
             this.topBar = new TopBar(this.history,
@@ -1946,9 +1946,16 @@ public class SkinCreatorScreen extends Screen {
      * the one case where it is skipped is the one where the world is the picture.
      *
      * <p>The name is the one 26.x gave it, so the override is versioned rather than
-     * shared.
+     * shared. From 26.4 the graphics object carries the mouse and the partial tick.
      */
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        if (this.chrome == null || !this.chrome.scene().showsWorld()) {
+            super.extractBackground(graphics);
+        }
+    }
+    *///?} elif >=26.1 {
     /*@Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         if (this.chrome == null || !this.chrome.scene().showsWorld()) {
@@ -1971,7 +1978,13 @@ public class SkinCreatorScreen extends Screen {
     }
     *///?}
 
-    //? if >=26.1 {
+    //? if >=26.4 {
+    /*@Override
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        super.extractRenderState(graphics);
+        paint(new GameCanvas(graphics, this.font), graphics.mouseX(), graphics.mouseY(), graphics.partialTicks());
+    }
+    *///?} elif >=26.1 {
     /*@Override
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         super.extractRenderState(graphics, mouseX, mouseY, delta);
@@ -2176,7 +2189,12 @@ public class SkinCreatorScreen extends Screen {
 
     /** The game's own button click, so the editor answers a press the way every menu does. */
     private void playClick() {
+        // A pitch of 1, which 26.4 made the default and no longer takes on its own.
+        //? if >=26.4 {
+        /*this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+        *///?} else {
         this.minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        //?}
     }
 
     private static void blurEverythingBut(List<Element> targets, Element keep) {

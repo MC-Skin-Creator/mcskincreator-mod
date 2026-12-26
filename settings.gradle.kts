@@ -1,13 +1,15 @@
 pluginManagement {
     repositories {
         mavenCentral()
-        gradlePluginPortal()
         maven("https://maven.fabricmc.net/")
         maven("https://maven.kikugie.dev/releases") { name = "KikuGie Releases" }
         maven("https://maven.kikugie.dev/snapshots") { name = "KikuGie Snapshots" }
         maven("https://maven.neoforged.net/releases") { name = "NeoForged" }
         maven("https://maven.quiltmc.org/repository/release/") { name = "Quilt" }
         maven("https://maven.minecraftforge.net/") { name = "MinecraftForge" }
+        // Last: asked for a plugin it does not have, it sends to Maven Central, whose "429 Too
+        // Many Requests" stops Gradle before the repository that has it.
+        gradlePluginPortal()
     }
 
     // The NeoForge targets' build plugin, pinned here because their buildscript is
@@ -45,6 +47,7 @@ stonecutter {
         version("26.1.x", "26.1.2")
         version("26.2.x", "26.2")
         version("26.3.x", "26.3")
+        version("26.4.x", "26.4.1")
 
         // NeoForge targets: the same game versions, the same sources, another build
         // script. The -neoforge suffix is what stonecutter.gradle.kts reads the loader
@@ -64,6 +67,7 @@ stonecutter {
             "26.1.x" to "26.1.2",
             "26.2.x" to "26.2",
             "26.3.x" to "26.3",
+            "26.4.x" to "26.4.1",
         )
         // From 1.20.6 only. 1.20.1's NeoForge is Forge 47 under another name, and the
         // Forge node below is what its players run. 1.20.2 and 1.20.4 had a NeoForge of

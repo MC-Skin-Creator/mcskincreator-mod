@@ -44,7 +44,7 @@ Minecraft. There is no server side and no server entry point.
 | | |
 |---|---|
 | Loaders | Fabric, Quilt, NeoForge, Forge — all four on every target from 1.20.6, Fabric, Quilt and Forge before it, see **Loaders** |
-| Supported Minecraft versions | every release from `1.20` to `26.3`, from 14 targets: `1.20.1`, `1.20.2`, `1.20.4`, `1.20.6`, `1.21.1`, `1.21.3`, `1.21.4`, `1.21.5`, `1.21.8`, `1.21.10`, `1.21.11`, `26.1` (built on 26.1.2), `26.2`, `26.3` — see **The targets before 1.21.9** |
+| Supported Minecraft versions | every release from `1.20` to `26.4.1`, from 15 targets: `1.20.1`, `1.20.2`, `1.20.4`, `1.20.6`, `1.21.1`, `1.21.3`, `1.21.4`, `1.21.5`, `1.21.8`, `1.21.10`, `1.21.11`, `26.1` (built on 26.1.2), `26.2`, `26.3`, `26.4` (built on 26.4.1) — see **The targets before 1.21.9** |
 | Active / default version | `1.21.11` |
 | Mappings | Official Mojang mappings on every target |
 | Java | **17** up to 1.20.4, 21 from 1.20.5, **25** on 26.x (Mojang's requirement, not a choice) |
@@ -237,7 +237,9 @@ its script runs, and Quilt Loom keeps Fabric Loom's package names, so the two ca
 share one: the `loomx.*` lines of each Quilt table in `stonecutter.properties.toml` make
 the Loom it puts there Quilt's, and `build.quilt.gradle.kts` applies the remapping or
 the unobfuscated variant by hand. Quilt Loader is `0.30.1` or newer: 0.30 is the first
-that treats every game after 25 as unobfuscated.
+that treats every game after 25 as unobfuscated. `quilt.mod.json` names
+`net.fabricmc:intermediary` as its `intermediate_mappings` on every target, 26.x
+included: without the field Quilt Loader assumes its own hashed names and refuses the mod.
 
 Anything else that reaches for a loader API goes through `Platform` rather than
 growing a fourth place. The mixins are the same on every loader: NeoForge and Forge run
@@ -248,8 +250,15 @@ were checked with `javap` on the NeoForge-patched 1.21.11 jar and have the same
 descriptors there; on Forge they have not been checked in a running game yet.
 
 Forge's Mixin is Sponge's own, whose compatibility levels stop at `JAVA_21`: the Forge
-build writes `JAVA_21` into the mixin config on every target, Java 25 ones included,
-where Mixin logs a warning and goes on. It has no `JAVA_25` level to read.
+build writes `JAVA_21` into the mixin config on every target from 1.21 on, Java 25 ones
+included, where Mixin logs a warning and goes on. It has no `JAVA_25` level to read. Before
+1.21 it writes `JAVA_17`: Forge 50 (1.20.6) ships Mixin 0.8.5, which stops at `JAVA_18` and
+refuses a level it does not know.
+
+**Every Forge jar carries a `pack.mcmeta`**, written by the build from the table's
+`mod.pack_format` (the game's resource pack format, in its `version.json`). Without it Forge
+stops on a warning screen before the title screen, the mod's strings show as their keys and,
+from Forge 56 (1.21.6), no client event reaches the mod. A table without it fails the build.
 
 Forge's Jar-in-Jar is a separate plugin (`net.minecraftforge.jarjar`) whose `jarJar`
 task produces the jar that ships; the plain jar is renamed `-slim` and must never be
@@ -324,6 +333,9 @@ differ from their neighbours in a few more places:
 | Draw the HUD | `Gui#render` on 1.21.x, `Gui#extractRenderState(GuiGraphicsExtractor, DeltaTracker)` on 26.1, `(DeltaTracker, boolean, boolean)` from 26.2 | `mixin/GuiMixin` |
 | Keyboard and mouse | GLFW up to 26.2, SDL on 26.3 with other key codes and other mouse buttons (left is 1, right is 3) | `InputConstants` everywhere, never `org.lwjgl.glfw` and never a bare button number |
 | Open a link or a folder | `Util.getPlatform().openUri`/`openPath` up to 26.2 (`net.minecraft.Util` up to 1.21.10, `net.minecraft.util.Util` after; 1.20.1 has no `openPath`, only `openFile`), `Blaze3D.openUri`/`openPath` on 26.3 | `ScreenCompat` |
+| Draw hooks of screens and widgets | from 26.4 `extractRenderState`, `extractBackground` and `extractWidgetRenderState` take the extractor alone, which holds the mouse and the partial tick | `SkinCreatorScreen`, `MenuFigure`, `GameCanvas` |
+| GUI pipelines | `RenderPipelines.GUI_TEXTURED` up to 26.3, `GuiPipeline.TEXTURED` from 26.4 | regex replacement in `stonecutter.gradle.kts` |
+| A texture of the mod's own | `DynamicTexture` up to 26.3; from 26.4 the texture manager takes providers and closes nothing it is handed | `skin/GameTexture`, which owns the image and closes it everywhere |
 | Swing the arm | `swing(hand)` and `attackArm`/`attackTime` up to 26.2, `swing(hand, SwingAnimation, boolean)` and `currentSwing`/`swingAnimation` on 26.3 | `scene/GameCamera`, `scene/ScenePose` |
 
 Key codes are the one trap here that compiles: 26.3 moved from GLFW to SDL, so a
@@ -338,7 +350,7 @@ any new drawing code will need the same treatment.
 
 ### The targets before 1.21.9
 
-Every release from 1.20 to 26.3 is covered. A target serves its hotfix siblings where the
+Every release from 1.20 to 26.4.1 is covered. A target serves its hotfix siblings where the
 API the mod uses did not move between them — checked by diffing the Mojang mappings of
 each pair — so 1.20.1 also serves 1.20, 1.20.4 serves 1.20.3, 1.20.6 serves 1.20.5,
 1.21.1 serves 1.21, 1.21.3 serves 1.21.2, 1.21.8 serves 1.21.6 and 1.21.7, 1.21.10 serves
@@ -371,7 +383,7 @@ changed shape. The boundaries below are where the API changed, read from the jar
 | Open a folder | 1.21: `openPath` | `openFile` | `ScreenCompat` |
 | A resource location | 1.21: `fromNamespaceAndPath` | the constructor | `MCSkinCreatorClient#id` |
 | A figure's depth flip | 1.20.5: `PoseStack#scale` flips the normals cleanly | the normals go wild under a negative scale and the faces flicker: the matrix alone is scaled | `scene/FigureScale` |
-| A mod's resources on Forge | 1.20.4: Forge writes the pack metadata itself | none without a `pack.mcmeta`, translations included: the build writes one from `mod.pack_format` | `build.forge.gradle.kts` |
+| The pack metadata on Forge | 1.21.9 (format 65): `min_format` and `max_format` | `pack_format` | `build.forge.gradle.kts` |
 | Forge's event bus and entry point | 1.21.6: `ScreenEvent.Init.Post.BUS`, context constructor | `MinecraftForge.EVENT_BUS`, no-argument constructor | `MenuButtons`, `MCSkinCreatorClient` |
 
 **The figure's state is the one place a type is swapped rather than branched.** It has
@@ -415,7 +427,8 @@ the entity route".
 3. Prefer a shared implementation.
 4. Add version-specific code only for a real incompatibility.
 5. **Every target must build, and CI is what checks it** — not you locally, see
-   **No local builds**. A change is not done because one target compiles.
+   **No local builds**. A change is not done because one target compiles. By default CI
+   compiles Fabric alone; the `build` label compiles the other loaders, see **CI**.
 5. **Every target must build.** Do not run it locally: CI builds and tests each
    target on the pull request, and a change is not done until every one is green.
 
@@ -604,31 +617,68 @@ nothing else is ever looked up there.
    `mod.mc_releases`, `deps.neoforge`, `deps.neoforge_compat` for NeoForge, with
    Maven ranges rather than Fabric's syntax; `mod.mc_compat`, `mod.mc_releases` and
    the three `loomx.*` lines for Quilt, with `quilt.mod.json`'s syntax;
-   `mod.mc_compat`, `mod.mc_releases`, `deps.forge` and `deps.forge_compat` for Forge,
-   with Maven ranges.
+   `mod.mc_compat`, `mod.mc_releases`, `deps.forge`, `deps.forge_compat` and
+   `mod.pack_format` for Forge, with Maven ranges.
 3. Extend `requiredJava` in all four build scripts if that version needs a different
    Java level, and `poseMixins` if it is on the other side of a render-state boundary.
-4. Add the four nodes to the CI matrix in `.github/workflows/build.yml`. The release
-   workflow reads its targets from the TOML and needs nothing.
-5. Open the pull request and fix what CI's compiler reports for the new target,
-   keeping shared code shared.
+4. The workflows read their targets from the TOML and need nothing; a CI test checks that
+   the TOML and `settings.gradle.kts` name the same nodes.
+5. Open the pull request with the `build` label and fix what CI's compiler reports for the
+   new target, keeping shared code shared. End with a `feat(targets): support Minecraft
+   <version>` commit, which makes the release a minor.
 6. Every target's CI job must be green, not just the new one.
 
 ## CI
 
-`.github/workflows/build.yml` runs **one job per Stonecutter target** on every pull
-request (not on plain pushes, which would run each commit twice), with `fail-fast: false` so one
-broken version does not mask another. Each job runs Gradle with
-`--configure-on-demand`, so it configures its own target and the root and no other:
-configuring a node sets up its game, and without the flag every job prepared all the
-targets' Minecraft — minutes per job, and a cache past GitHub's 10 GB. Each job compiles that target and runs its
-tests, uploads the test report when something failed, and uploads its jar as a
-**workflow artifact** (`retention-days: 7`) so a PR can be test-installed before it
-merges — this is not a release: no tag, no GitHub release,
-`mod.version` unchanged. It deliberately does not run on `main` or `develop`, where
-`release.yml` compiles the same commit anyway. Both workflows take `packages: read`
-and hand the run's `GITHUB_TOKEN` to Gradle, which is what resolving `mcsc-engine`
-needs; no other secret is declared.
+`.github/workflows/build.yml` runs on every pull request. **By default it runs the tests
+only**: the changelog check, the CI scripts' own tests and the unit tests of every Minecraft
+version (`:<version>:check` on its Fabric node, one runner each, no jar). **A pull request
+into `main`, or one carrying the `build` label**, builds and tests every target instead and
+attaches the jars as 14-day workflow artifacts. A pull request that only changes Markdown and
+the LICENSE builds nothing. A pull request is not done until CI is green.
+
+**Whoever opens a pull request into `develop` decides whether it needs the `build` label**, an
+AI agent included, and adds it when opening it (`gh api repos/{owner}/{repo}/issues/{n}/labels
+-f 'labels[]=build'`), saying why in the description:
+
+- **label:** a loader branch (`//? if forge`, `neoforge`, `quilt`, `fabric`), `Platform`,
+  `MenuButtons`, an entry point, a mixin, the build scripts, `settings.gradle.kts`,
+  `stonecutter.properties.toml`, a metadata file, a workflow that builds; and whenever
+  someone will install the jar;
+- **no label:** shared code with no loader branch, translations, the changelog, tests, docs.
+
+**The testers' labels.** The user decides when a build goes to the testers and whether they
+are pinged: an AI agent adds one of these only when asked.
+
+| Label | Effect |
+|---|---|
+| `testing` | once merged into `develop`, publishes it as a pre-release `vX.Y.Z-dev.N` (N counts the commits) and posts it in the testers' Discord forum (`testing.yml`) |
+| `testing-ping` | the same, and pings the testers' role |
+| `testing-pr` | before the merge, publishes the pull request as `vX.Y.Z-pr.<n>.B`, again at each push while the label stays (`testing-pr.yml`) |
+| `testing-pr-ping` | the same, and pings the role |
+| `no-release` | on a pull request into `main`: its merge releases nothing, and the next release ships its commits |
+
+The posts are the templates of `.github/discord/`, sent through `DISCORD_WEBHOOK_TESTERS` (a
+secret, a forum channel's webhook) and pinging `DISCORD_ROLE_TESTERS` (a variable). A version's
+post is found again through its id, kept in the pre-release's notes: **never delete a
+pre-release or its tag**. Into `main`, a testing-pr label builds the testers' jars instead of
+the release's: remove it before merging to have the release take the pull request's jars.
+
+**Every workflow runs Gradle through `.github/scripts/gradle.sh`**: an attempt that does
+nothing for 5 minutes or runs past 25 is stopped, and one stopped that way or ended by a failed
+download is tried again, three times at most. It passes `--configure-on-demand` (configuring a
+node sets up its game, and without the flag every job prepared them all) and reads Maven
+Central from Google's mirror (`central-mirror.gradle`), which does not answer fifty runners
+with "429 Too Many Requests".
+
+**The Gradle cache is written by `cache.yml` on `develop` only** and read everywhere else
+(`.github/actions/gradle-cache`, keys and paths in `gradle-cache.py`): one entry of shared
+downloads and one per Forge and NeoForge node. An entry nobody read for seven days is dropped;
+running the workflow by hand from `develop` fills it again.
+
+**`mcsc-engine` needs `packages: read`** in every workflow that builds, and `GITHUB_TOKEN` in
+the environment of the step that runs Gradle; `build-workflow.test.js` checks both. The CI
+scripts' tests run without Gradle: `node --test .github/scripts/*.test.js`.
 
 ## Branch model
 
@@ -638,14 +688,14 @@ version.
 
 ```
 feature/*  fix/*  ──►  develop  ──►  main
-                          │            │
-                     pre-release    release
-                    v0.2.0-dev.7     v0.2.0
+                                       │
+                                    release
+                                     v0.2.0
 ```
 
 - `main` — stable only. The default branch. A push here can cut a release.
-- `develop` — integration. Every push produces a pre-release build, except a
-  doc-only one.
+- `develop` — integration. A merge publishes nothing, unless its pull request carries a
+  testing label, see **CI**.
 - `feature/*`, `fix/*` — where work happens. Pull requests target `develop`.
 - `release/*` and `hotfix/*` do not exist yet. They stabilise a version while
   development continues elsewhere, which is not yet a problem this project has.
@@ -657,8 +707,9 @@ a `feature/*` or `fix/*` branch and ends with an open pull request targeting
 task — merging is a human decision, made after review, every time, no matter how
 small the change or how green the CI.
 
-After a stable release, merge `main` back into `develop` so it picks up the version
-bump commit.
+`develop` never falls behind `main`: `sync-develop.yml` runs after every push to `main` and
+after every release. It fast-forwards `develop` when everything on it has shipped, merges
+`main` into it otherwise, and opens a pull request when that conflicts.
 
 ## Changelog
 
@@ -673,12 +724,17 @@ visible adds no entry.
 **The release dates the changelog and announces it, nobody does it by hand.** On a stable
 release, `release.yml` runs `.github/scripts/changelog-release.js`, which renames
 `## Unreleased` to `## X.Y.Z — <date>` in the three files inside the `chore: release` commit,
-so the tag carries the dated changelog. Its last step, `announce-discord.js`, posts that
+so the tag carries the dated changelog. Its `announce` job (`announce-discord.js`) posts that
 version on Discord — one embed per language that has a webhook secret (`DISCORD_WEBHOOK_EN`,
-`_FR`, `_ES`, or `DISCORD_WEBHOOK` alone for English; none is an error). It never blocks the
-release (`continue-on-error`), a version with no section in the changelog announces nothing,
-and `-dev` builds are never announced. The website's changelog page reads these files from
-`main` (the "Mod" tab).
+`_FR`, `_ES`, or `DISCORD_WEBHOOK` alone for English; none is an error), pinging the role in
+the `DISCORD_ROLE` variable (`_EN`, `_FR`, `_ES` per language; no ping without it). Nothing
+waits for it, and a version with no section in the changelog announces nothing. The website's
+changelog page reads these files from `main` (the "Mod" tab).
+
+**CI checks the three files** (`changelog-check.js`): same versions, headings, bullets and
+pictures, the format the website reads, and no entry added to a version already released -
+which is what a branch started before a release does when it merges. `changelog.js` is the
+one place that knows the headings.
 
 ## Versioning and releases
 
@@ -706,38 +762,26 @@ described in the issues. Everything before that stays `0.x`.
 
 ### What the workflows do
 
-`.github/workflows/release.yml`, on every push except a doc-only one (`paths-ignore`
-skips `**.md` and `LICENSE`):
+`.github/workflows/release.yml` runs on every push to `main` except a doc-only one
+(`paths-ignore` skips `**.md` and `LICENSE`), and by hand from `main`. Releases are serialised
+(`concurrency: release`), so two merges in a row cannot compute the same number. Its jobs:
 
-| Branch | Version | Result |
-|---|---|---|
-| `main` | derived from the commits | tag `vX.Y.Z`, GitHub release, every target's jar attached, `mod.version` committed back to `main` |
-| `develop` | next version + `-dev.<run number>` | GitHub **pre-release**, jars attached, nothing committed |
+- `version` works out the number and lists the targets from the tables of
+  `stonecutter.properties.toml` (`release-targets.py`), so a new target needs no change here.
+  A merge whose commits earn nothing, or whose pull request has `no-release`, stops there;
+- `build` (`targets.yml`) gives each target its own runner. **It takes the jars the pull request
+  into `main` built** when the pushed commit holds the same files at the same version
+  (`prebuilt-run.sh`), and builds them otherwise;
+- `release` runs once every jar exists: it writes `mod.version` and the dated changelog back to
+  `main`, tags `vX.Y.Z` and creates the GitHub release with every jar. It is a full release,
+  GitHub's "Latest", titled `vX.Y.Z (beta)` below `1.0.0`;
+- `modrinth`, `curseforge` and `nexus` each publish on their own (`publish.yml`), so a store
+  that fails is re-run alone, and `announce` posts on Discord.
 
-While the mod is below `1.0.0` a `main` release is published as a GitHub
-**pre-release** titled `vX.Y.Z (beta)`, so it never claims to be the stable line;
-`1.0.0`, cut by hand, is the first one that does not carry it. Releases are
-serialised (`concurrency: release`), so two merges in a row cannot compute the same
-number.
-
-It runs as four jobs, so that nothing waits on one runner building 53 targets in turn,
-which took over an hour: `version` works out the number and lists the targets,
-`build` builds each target on its own runner as a pull request does, `release` tags
-and attaches the jars once every one exists, and `publish` uploads them. The target
-list is read from the tables of `stonecutter.properties.toml` by
-`.github/scripts/release-targets.py`, so a new target is released and published
-without the workflow changing.
-
-A merge into `main` whose commits earn nothing produces no release and no noise.
-A merge into `develop` always produces a build, so there is always a permanent link
-to the latest state — `-dev.` builds are previews and are not tested.
-
-`-dev.7` sorts below the `X.Y.Z` it previews, which is what it is: a preview of the
-next release, not a patch on the last one.
-
-`.github/workflows/build.yml` is unrelated to releases: it is the per-target matrix
-that checks pull requests. Its jars are short-lived workflow
-artifacts for testing a PR, not a release artifact.
+A merge into `develop` publishes nothing by itself: see the testers' labels under **CI**. A
+`-dev.` or `-pr.` version sorts below the `X.Y.Z` it previews, and its number says nothing of
+what it holds next to a stable release: to know whether a build has a fix, ask its tag
+(`git merge-base --is-ancestor <fix> v<version>`).
 
 ### Things worth knowing before touching this
 
@@ -761,9 +805,13 @@ e.g. `mcskincreator-0.1.0+mc1.21.11.jar`, `mcskincreator-0.1.0+mc26.2.jar`
 a development build `mcskincreator-0.2.0-dev.7+mc1.21.11.jar`.
 
 Stable releases are also uploaded to Modrinth (project `pYSOnbJQ`) and CurseForge
-(project `1718964`) by the `publish` job of `release.yml`, one `mc-publish` run per
-jar - every target on every loader - each sending its jar to both, using the
-`MODRINTH_TOKEN` and `CURSEFORGE_TOKEN` repository secrets. Each is marked compatible
-with its table's `mod.mc_releases`, and published as `mod.release_type`: `beta` by
-default, since the mod is below 1.0.0, and whatever a table says otherwise. Without either secret the steps are skipped. `-dev` builds are never
+(project `1718964`), one `mc-publish` run per jar, with the `MODRINTH_TOKEN` and
+`CURSEFORGE_TOKEN` repository secrets; the ids are in `publish.yml`, where a variable
+`MODRINTH_ID` or `CURSEFORGE_ID` wins over them. Each jar is marked compatible with its
+table's `mod.mc_releases`, and published as `mod.release_type`: `beta` by default, since the
+mod is below 1.0.0, and whatever a table says otherwise. Nexus Mods
+(`nexus-publish.js`) needs `NEXUSMODS_TOKEN` (secret) and `NEXUSMODS_ID` (variable). A store
+without its token is skipped. A store missed is published later by running `publish.yml` by
+hand with the version and the store. A version already on Modrinth or Nexus Mods is left
+alone; CurseForge cannot be asked, so re-run only its failed targets. Pre-releases are never
 uploaded.

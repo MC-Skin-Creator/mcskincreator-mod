@@ -39,8 +39,9 @@ val poseMixins: String = when {
 
 // Forge ships Sponge's Mixin 0.8.7, whose compatibility levels stop at JAVA_21: it has
 // no JAVA_25 to read. Java 25 mixin classes only make it log a warning - the game's own
-// classes are Java 25 on 26.x - so the level is capped, not the bytecode.
-val mixinJava: String = minOf(requiredJava.majorVersion.toInt(), 21).toString()
+// classes are Java 25 on 26.x - so the level is capped, not the bytecode. Forge before 52
+// (1.21) ships Mixin 0.8.5, which stops at JAVA_18 and refuses a config that asks for more.
+val mixinJava: String = minOf(requiredJava.majorVersion.toInt(), if (sc.current.parsed < "1.21") 17 else 21).toString()
 
 minecraft {
     // 1.21.x still ships obfuscated; 26.x is unobfuscated and takes no mappings at all.
@@ -95,10 +96,12 @@ val obfuscatedRuntime = sc.current.parsed < "1.20.5"
 val refmap = "mcskincreator.refmap.json"
 // The task whose jar is the one that ships: jarJar's, renamed where Forge needs it.
 val shippedJar: String = if (obfuscatedRuntime) "renameJarJar" else "jarJar"
-// Forge before 1.20.4 reads a mod's resources - its translations among them - only if
-// the jar carries a pack.mcmeta, and logs "Missing metadata in pack" otherwise; from
-// 1.20.4 Forge writes that metadata itself. Declared in the TOML where it is needed.
-val packFormat = findProperty("mod.pack_format")?.toString()
+// Forge reads a mod's resources - its translations among them - only if the jar carries a
+// pack.mcmeta. Without one it logs "Missing metadata in pack" and stops on a warning screen
+// before the title screen, the mod's strings show as their keys, and from Forge 56 (1.21.6)
+// no client event ever reaches it. So every Forge table of the TOML names its game's
+// resource pack format, and a table without one fails the build.
+val packFormat: String = property("mod.pack_format").toString()
 
 dependencies {
     // The game and Forge together. implementation also puts them on the test
@@ -188,14 +191,16 @@ tasks {
         exclude("fabric.mod.json", "META-INF/neoforge.mods.toml", "quilt.mod.json",
                 "mcskincreator.quilt.mixins.json")
 
-        if (packFormat != null) {
-            val description: String = sc.properties["mod.name"]
-            inputs.property("packFormat", packFormat)
-            val output = destinationDir
-            doLast {
-                output.resolve("pack.mcmeta").writeText(
-                    "{\"pack\": {\"description\": \"$description\", \"pack_format\": $packFormat}}\n")
-            }
+        val description: String = sc.properties["mod.name"]
+        inputs.property("packFormat", packFormat)
+        val output = destinationDir
+        doLast {
+            // From format 65 (1.21.9) the game reads the range of formats a pack supports,
+            // and a pack_format alone is refused.
+            val format = packFormat.toInt()
+            val range = if (format >= 65) "\"min_format\": $format, \"max_format\": $format" else "\"pack_format\": $format"
+            output.resolve("pack.mcmeta").writeText(
+                "{\"pack\": {\"description\": \"$description\", $range}}\n")
         }
     }
 

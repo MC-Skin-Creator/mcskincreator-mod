@@ -72,6 +72,19 @@ repositories {
     }
 }
 
+// The game's LWJGL from Mojang's library repository, where the game's own metadata finds it:
+// Quilt Loom keeps a repository of its own for org.lwjgl alone, on Maven Central, and the game
+// has named builds of Mojang's since ("3.4.3-mojang") that Central does not have.
+repositories.withType<MavenArtifactRepository>().matching { it.name == "MavenCentralLWJGL" }.configureEach {
+    setUrl("https://libraries.minecraft.net/")
+}
+// The game's libraries are taken from Mojang's repository as jars alone, as Fabric Loom does:
+// their POMs name parents only Maven Central serves, and fifty-odd runners asking Central for
+// them at once draw its "429 Too Many Requests". The game's metadata already lists them all.
+repositories.withType<MavenArtifactRepository>().matching { it.url.host == "libraries.minecraft.net" }.configureEach {
+    metadataSources { artifact() }
+}
+
 dependencies {
     "minecraft"("com.mojang:minecraft:${sc.current.version}")
     // The unobfuscated game carries Mojang's names already; the older ones are
@@ -134,10 +147,11 @@ tasks {
             put("poseMixins", poseMixins)
             // Only the Forge targets that run under obfuscated names need a refmap.
             put("refmap", "")
-            // A remapped jar says which names it was remapped to; an unobfuscated one
-            // has none to name, and Quilt reads every game after 25 that way already.
-            put("intermediate_mappings",
-                if (unobfuscated) "" else "\"intermediate_mappings\": \"net.fabricmc:intermediary\",")
+            // The names the jar was remapped to. An unobfuscated jar has none to name, but
+            // Quilt Loader reads a missing field as its own hashed names and refuses the
+            // mod, so it says intermediary as well: Quilt runs every game after 25 under
+            // the names it ships with, whatever the field says.
+            put("intermediate_mappings", "\"intermediate_mappings\": \"net.fabricmc:intermediary\",")
         }
 
         inputs.property("java", requiredJava.majorVersion)
