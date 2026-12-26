@@ -49,8 +49,14 @@ final class MenuFigure extends AbstractWidget {
     }
 
     // The hook and its graphics type are the only things 26.x renamed here; the body
-    // is shared, and GameCanvas takes either type.
-    //? if >=26.1 {
+    // is shared, and GameCanvas takes either type. From 26.4 the graphics object is the
+    // one that knows where the mouse is.
+    //? if >=26.4 {
+    /*@Override
+    protected void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+    *///?} elif >=26.1 {
     /*@Override
     protected void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
     *///?} else {

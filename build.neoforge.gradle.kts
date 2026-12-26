@@ -115,12 +115,16 @@ tasks {
             register("version", "mod.version")
             register("minecraft", "mod.mc_compat")
             register("neoforge", "deps.neoforge_compat")
+            // The mod's icon. NeoForge for 26.4 calls logoFile deprecated, and a loading warning
+            // shows its warnings screen, which its first 26.4 betas crash on: iconFile there.
+            put("logo", if (sc.current.parsed >= "26.4") "iconFile" else "logoFile")
             put("java", requiredJava.majorVersion)
             put("poseMixins", poseMixins)
             // Only the Forge targets that run under obfuscated names need a refmap.
             put("refmap", "")
         }
 
+        inputs.property("logo", props.getValue("logo"))
         inputs.property("java", requiredJava.majorVersion)
         inputs.property("poseMixins", poseMixins)
         filesMatching(listOf("META-INF/neoforge.mods.toml", "mcskincreator.mixins.json")) { expand(props) }

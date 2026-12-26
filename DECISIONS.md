@@ -146,7 +146,7 @@ it Mixin only logs a warning. And its Jar-in-Jar is a separate plugin whose task
 replaces the plain jar, which steps aside as `-slim`: `buildAndCollect` copies the
 Jar-in-Jar one, the only one carrying the engine. The CI matrix goes to twenty jobs.
 
-## 3. Game versions: 1.20.1 to 26.3, through Stonecutter
+## 3. Game versions: 1.20.1 to 26.4.1, through Stonecutter
 
 The mod is **not** pinned to a single version any more. [Stonecutter](https://stonecutter.kikugie.dev/)
 compiles one shared source tree against several Minecraft versions, so Git branches
@@ -155,10 +155,10 @@ compatibility. Adding a version is a table in a TOML file, not a branch.
 
 | Piece | Version | Why |
 |---|---|---|
-| Minecraft | every release from `1.20` to `26.3`, from 14 targets | Active target is 1.21.11, the version being tested in-game |
+| Minecraft | every release from `1.20` to `26.4.1`, from 15 targets | Active target is 1.21.11, the version being tested in-game |
 | Mappings | Official Mojang | See below |
-| Fabric Loader | `0.19.3` | Lowest version the mod is built and declared against |
-| Fabric API | one per target, in `stonecutter.properties.toml`; `0.138.4+1.21.10`, `0.141.6+1.21.11`, `0.155.3+26.1.2`, `0.160.0+26.2`, `0.161.0+26.3` | Latest per target when added |
+| Fabric Loader | `0.19.3`; `0.20.1` on 26.4 | Lowest version the mod is built and declared against; 26.4's Fabric API asks for 0.20 |
+| Fabric API | one per target, in `stonecutter.properties.toml`; `0.138.4+1.21.10`, `0.141.6+1.21.11`, `0.155.3+26.1.2`, `0.160.0+26.2`, `0.161.0+26.3`, `0.170.1+26.4.1` | Latest per target when added |
 | Stonecutter | `0.9.8` | Current release |
 | Loom | `1.17-SNAPSHOT` via `loom-back-compat` | See below |
 | Gradle | `9.7.1` | Required by the Loom plugin line |
@@ -242,8 +242,9 @@ Stonecutter: Git branches track work, Stonecutter tracks game compatibility, and
 no branch ever stands for a Minecraft version.
 
 Releases are cut **on merge**, not from a hand-pushed tag: pushing to `main`
-produces a release, pushing to `develop` produces a pre-release, and the workflow
-creates the tag itself. This differs from the original wording of issue #15, which
+produces a release, and the workflow creates the tag itself. `develop` produced a
+pre-release on every merge until 0.5.1; nobody could tell which one to try, so now a
+label on the pull request sends a build to the testers. This differs from the original wording of issue #15, which
 assumed a tag as the trigger; the outcome it asked for — one artifact set per
 release, no superfluous secret — is unchanged.
 

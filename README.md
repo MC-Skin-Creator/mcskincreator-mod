@@ -77,6 +77,7 @@ On Fabric, it requires [Fabric Loader](https://fabricmc.net/use/) and the Fabric
 | 26.1, 26.1.1, 26.1.2 | 25 | 0.19.3 or newer | 0.155.3+26.1.2 |
 | 26.2 | 25 | 0.19.3 or newer | 0.160.0+26.2 |
 | 26.3 | 25 | 0.19.3 or newer | 0.161.0+26.3 |
+| 26.4, 26.4.1 | 25 | 0.20.1 or newer | 0.170.1+26.4.1 |
 
 On [Quilt](https://quiltmc.org/), nothing else is needed either: no QSL, no Fabric API.
 The Quilt jars end in `-quilt.jar`.
@@ -97,6 +98,7 @@ The Quilt jars end in `-quilt.jar`.
 | 26.1, 26.1.1, 26.1.2 | 25 | 0.30.1 or newer |
 | 26.2 | 25 | 0.30.1 or newer |
 | 26.3 | 25 | 0.30.1 or newer |
+| 26.4, 26.4.1 | 25 | 0.30.1 or newer |
 
 On [NeoForge](https://neoforged.net/), nothing else is needed. The NeoForge jars end in
 `-neoforge.jar`. It starts at 1.20.6: before that, use the Forge, Fabric or Quilt jar.
@@ -114,6 +116,7 @@ On [NeoForge](https://neoforged.net/), nothing else is needed. The NeoForge jars
 | 26.1, 26.1.1, 26.1.2 | 25 | 26.1.2.112 or newer |
 | 26.2 | 25 | 26.2.0.88 or newer |
 | 26.3 | 25 | 26.3.0.36-beta or newer |
+| 26.4, 26.4.1 | 25 | 26.4.0.4-beta or newer |
 
 On [Forge](https://files.minecraftforge.net/), nothing else is needed either. The Forge
 jars end in `-forge.jar`.
@@ -134,14 +137,15 @@ jars end in `-forge.jar`.
 | 26.1.2 | 25 | 64.1.3 or newer |
 | 26.2 | 25 | 65.1.3 or newer |
 | 26.3 | 25 | 66.0.9 or newer |
+| 26.4, 26.4.1 | 25 | 67.0.8 or newer |
 
 Drop the jar matching your Minecraft version and your loader into `.minecraft/mods/`. You know it is
 loaded when the title screen shows the **Skin Creator** panel against its right edge.
 
 Jars come from the [releases](https://github.com/MC-Skin-Creator/mcskincreator-mod/releases)
 page, one per Minecraft version. **Releases** (`v0.2.0`) are the ones to use.
-**Pre-releases** (`v0.2.0-dev.7`) are built from `develop` on every merge and are not
-tested: to try something early, not to play.
+**Pre-releases** (`v0.2.0-dev.7`, `v0.2.0-pr.12.1`) are builds for testers: to try something
+early, not to play.
 
 ## License
 
