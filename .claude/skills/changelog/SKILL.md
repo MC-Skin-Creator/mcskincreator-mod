@@ -40,7 +40,7 @@ no entry, and says so.
 ## Unreleased
 
 ### New
-- **Short title** — one or two sentences: what it lets you do.
+- Added renaming and duplicating in *My skins*.
 
 ## 0.4.1 — 2026-09-30
 ### Improved
@@ -52,19 +52,48 @@ no entry, and says so.
 - Headings in this order: New, Improved, Fixed. Translations: `Nouveautés` /
   `Améliorations` / `Corrections`, and `Novedades` / `Mejoras` / `Correcciones`.
   **An empty heading is omitted.**
-- One bullet is one change, understandable without context. Bold short title, an
-  em dash, plain sentences. No class names, no file names, no pull-request numbers.
-- A bold title is **always** followed by an em dash: `**Title** — text`. Without the dash
-  the website does not recognise the title and shows the bullet without it.
-- No emoji. Use the game's own words for its screens and buttons.
+- One bullet is one change, understandable without context, written as *Voice* says. No bold
+  title, no class names, no file names, no pull-request numbers.
+- No emoji. `*Italics*` name a button, a panel or a window.
 - A screenshot goes under its bullet: see "Screenshots".
+
+## Voice
+
+Short release notes, a list a player runs an eye down, in the style of Living Horizon's.
+
+- **Verb first, one plain sentence**, two at most: the second is for a caveat or what replaces
+  the old behaviour.
+  - New: "Added ...".
+  - Improved: what works differently now, in the present: "The catalogue loads faster ...".
+  - Fixed: "Fixed ..." and the problem **as the player saw it**, never only the good state.
+    Not "The delete button works" but "Fixed the delete button in *My skins* opening the skin
+    instead of deleting it."
+- **Where it applies goes last**, in brackets, as its own sentence: `(Minecraft 26.3.)`,
+  `(Forge on Minecraft 1.20.6.)`.
+- **Shorten the wording, never the facts.** Every condition and caveat stays; filler goes.
+  Check the facts in the pull request the change came from, and never promise more than it does.
+- The player's side, never the code's: no thread, cache, atlas or request.
+- Calm and factual: no hype, no jokes. One bullet per problem, the most important first.
+- A removal or a changed layout is an improvement, not a fix.
+- **The game's own words.** Names of buttons, panels and windows are the ones of
+  `assets/mcskincreator/lang/<locale>.json`, exactly. Minecraft's terms are vanilla's in that
+  language: the title screen is *menu principal* in French and *menú principal* in Spanish.
+- French opens with `Ajout de ...` / `Correction de ...` and says *vous*, *un skin*. Spanish
+  opens with `Añadido/a ...` / `Corregido/a ...` and says *tú*, *una skin*.
+
+| Before | After |
+|---|---|
+| **Button clicks** — the editor plays the game's button click when you press a button. | Added the game's click sound to the editor's buttons. |
+| Mouse buttons work again on every supported Minecraft version. | Fixed the editor ignoring left clicks. (Minecraft 26.3.) |
+
+A released version is reworded only when the author asks for it, and never gains an entry.
 
 ## Screenshots
 
 A bullet can carry **one** screenshot, on an indented line right below it:
 
 ```
-- **Skin library** — keep every skin you make in one place.
+- Added *My skins*, which keeps every skin you make in one place.
   ![The My skins screen with three saved skins](images/my-skins.webp)
 ```
 
@@ -96,14 +125,14 @@ the wrong version.
 
 ## Before opening the pull request
 
-`node .github/scripts/changelog-check.js origin/develop` checks points 1 to 3 below, the
+`node .github/scripts/changelog-check.js origin/develop` checks points 1 and 3 below, the
 headings and that no released version gained an entry; CI runs it on every pull request.
 
 1. The three files have the same structure:
    `for f in en fr es; do echo $f $(grep -c '^## ' changelog/$f.md) $(grep -c '^### ' changelog/$f.md) $(grep -c '^- ' changelog/$f.md); done`
    — the three lines must print the same numbers.
-2. Every bold title has its em dash — this must print nothing:
-   `grep -n '^- \*\*' changelog/*.md | grep -v '\*\* — '`
+2. No bullet starts with a bold title — this must print nothing:
+   `grep -n '^- \*\*' changelog/*.md`
 3. Every cited image exists in `changelog/images/` and the three files cite the same ones.
 4. Nothing internal slipped in: read each bullet and ask the question above.
 5. Changelog files are `.md`, so they never trigger a release by themselves

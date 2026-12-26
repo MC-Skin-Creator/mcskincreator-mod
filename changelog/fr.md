@@ -3,58 +3,58 @@
 ## Prochaine version
 
 ### Nouveautés
-- **Minecraft 26.4 et 26.4.1** — le mod fonctionne maintenant dessus, sur Fabric, Quilt, NeoForge et Forge.
+- Ajout de la prise en charge de Minecraft 26.4 et 26.4.1, sur Fabric, Quilt, NeoForge et Forge.
 
 ### Corrections
-- **Forge** — l'écran d'avertissement avant l'écran-titre a disparu, et le mod affiche ses textes et son bouton de menu sur toutes les versions de Minecraft prises en charge.
-- **Forge sur Minecraft 1.20.6** — le jeu ne s'arrête plus au chargement du mod.
-- **Quilt sur Minecraft 26.1 et plus récent** — Quilt ne refuse plus de charger le mod.
+- Correction d'un écran d'avertissement avant le menu principal, et des textes et du bouton de menu du mod absents sur certaines versions de Minecraft. (Forge.)
+- Correction du plantage du jeu au chargement du mod. (Forge sur Minecraft 1.20.6.)
+- Correction de Quilt qui refusait de charger le mod. (Minecraft 26.1 et plus.)
 
 ## 0.5.0 — 2026-10-01
 
 ### Nouveautés
-- **Prise en charge de Quilt** — le mod fonctionne maintenant nativement sur Quilt, sur toutes les versions de Minecraft prises en charge.
-- **Prise en charge de Forge** — des versions pour Forge sont désormais produites pour chaque version de Minecraft.
-- **Beaucoup plus de versions de Minecraft** — toutes les versions de la 1.20 à la 26.3 sont maintenant prises en charge.
+- Ajout de la prise en charge de Quilt, sur toutes les versions de Minecraft prises en charge.
+- Ajout de la prise en charge de Forge, sur toutes les versions de Minecraft prises en charge.
+- Ajout de la prise en charge de toutes les versions de Minecraft, de la 1.20 à la 26.3.
 
 ## 0.4.1 — 2026-09-30
 
 ### Nouveautés
-- **Désormais sur CurseForge** — chaque version stable y est aussi publiée, à côté de Modrinth.
+- Le mod est maintenant aussi sur CurseForge : chaque version stable y est publiée, comme sur Modrinth.
 
 ## 0.4.0 — 2026-09-30
 
 ### Nouveautés
-- **Prise en charge de NeoForge** — le mod fonctionne maintenant sur NeoForge comme sur Fabric, sur toutes les versions prises en charge.
-- **Plus de versions de Minecraft** — les 1.21.10, 26.1 et 26.3 rejoignent la liste.
+- Ajout de la prise en charge de NeoForge, sur toutes les versions de Minecraft prises en charge.
+- Ajout de la prise en charge de Minecraft 1.21.10, 26.1 et 26.3.
 
 ### Corrections
-- Les boutons de la souris refonctionnent sur toutes les versions de Minecraft prises en charge.
+- Correction de l'éditeur qui ignorait les clics gauches. (Minecraft 26.3.)
 
 ## 0.3.0 — 2026-09-29
 
 ### Améliorations
-- **Vos skins enregistrés restent sur votre ordinateur** — ils ne sont plus partagés entre les machines.
+- Vos skins enregistrés restent maintenant sur votre ordinateur et ne sont plus partagés entre vos machines.
 
 ## 0.2.0 — 2026-09-29
 
 ### Nouveautés
-- **Un bouton dans les menus** — un bouton Skin Creator apparaît sur l'écran titre et dans le menu pause, et devient carré sur les petits écrans.
-- **Votre projet est conservé** — fermez l'éditeur et rouvrez-le, votre projet en cours est toujours là.
-- **Une entrée par skin** — *Mes skins* garde une seule entrée par projet, que vous pouvez renommer ou dupliquer.
-- **Appliquer d'abord** — la fenêtre d'export commence maintenant par l'application du skin à votre compte, qui se fait en arrière-plan.
-- **Crédits expliqués** — les crédits d'un skin sont expliqués simplement et s'accompagnent d'un bouton Copier.
-- **Clics des boutons** — l'éditeur joue le clic de bouton du jeu quand vous appuyez sur un bouton.
+- Ajout d'un bouton *Skin Creator* dans le menu principal et le menu pause. Il devient carré sur les petits écrans.
+- Ajout de l'enregistrement automatique : votre projet en cours est toujours là quand vous rouvrez l'éditeur.
+- Ajout du renommage et de la duplication dans *Mes skins*, qui garde maintenant une seule entrée par projet.
+- Ajout d'un bouton *Copier* aux crédits du skin, qui expliquent maintenant simplement qui créditer.
+- Ajout du son de clic du jeu aux boutons de l'éditeur.
 
 ### Améliorations
-- Les planches de départ prêtes à l'emploi sont dessinées hors du fil principal : leur ouverture ne saccade plus.
-- Le catalogue se charge plus vite, consomme moins de données et est gardé en mémoire d'un lancement à l'autre.
+- La fenêtre *Exporter* propose maintenant d'abord d'appliquer le skin sur votre compte, et l'envoie en arrière-plan.
+- L'ouverture de la fenêtre *Modèles de départ* ne fait plus saccader le jeu.
+- Le catalogue se charge plus vite, consomme moins de données et est gardé d'un lancement à l'autre.
+- L'affichage se choisit maintenant à côté de la caméra et de la pose, et le bouton qui balançait votre bras dans la vue en jeu a disparu.
 
 ### Corrections
-- L'aperçu d'une tenue ne s'affiche plus sur le skin rose par défaut, et une tenue survolée apparaît sur le skin que vous portez.
-- Les couleurs d'un calque peuvent être changées depuis le panneau des calques.
-- Le bouton de suppression de *Mes skins* fonctionne, et demande d'abord confirmation.
-- Un calque ne continue plus de clignoter quand le pointeur quitte sa ligne.
-- Le bouton de balancement a disparu de la vue en jeu, et le sélecteur de vue a rejoint le dock.
-- L'image d'un skin enregistré se met à jour quand le skin change.
-- Le titre de catégorie ne se répète plus au-dessus d'une catégorie unique.
+- Correction des aperçus de tenues affichés sur le skin rose par défaut. Une tenue survolée apparaît maintenant sur le skin que vous modifiez.
+- Correction des calques dont les couleurs ne pouvaient pas être changées dans le panneau *Calques*.
+- Correction du bouton de suppression de *Mes skins* qui ouvrait le skin au lieu de le supprimer. Il demande maintenant d'abord confirmation.
+- Correction d'un calque qui continuait de clignoter sur le personnage après que le pointeur avait quitté sa ligne.
+- Correction de l'image d'un skin dans *Mes skins* qui ne changeait pas après sa modification.
+- Correction du titre de catégorie répété au-dessus d'une catégorie unique dans la bibliothèque.
