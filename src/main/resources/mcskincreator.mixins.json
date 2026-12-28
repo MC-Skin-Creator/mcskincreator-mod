@@ -4,8 +4,14 @@
   "package": "fr.clixmods.mcsc.mod.mixin",
   ${refmap}
   "compatibilityLevel": "JAVA_${java}",
+  "mixins": [
+    "ChunkMapAccessor",
+    "PlayerAccessor",
+    "TrackedEntityAccessor"
+  ],
   "client": [
     "AbstractClientPlayerMixin",
+    "ClientPacketListenerMixin",
     ${poseMixins},
     "GuiMixin"
   ],

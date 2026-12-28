@@ -21,6 +21,8 @@
 - Añadido el dibujo sobre la textura de la skin: lápiz, goma, bote de pintura, cuentagotas, líneas, rectángulos y herramienta de sombreado, con varios tamaños de pincel, un espejo izquierda/derecha y tus últimos colores. Elige la vista *Textura* o *Ambos*, y acerca con la rueda.
 - Añadida la pintura directamente sobre el personaje en 3D, en la vista *Ambos*. *Solo externa* y *Solo interna* limitan el pincel a la ropa o a la piel de debajo.
 - Añadido un menú *Tamaño* en la barra superior, para agrandar o reducir el editor sin tocar el Tamaño de interfaz del juego. *Auto* sigue a tu ventana.
+- Añadido que los demás jugadores vean tu nueva skin al momento, sin que vuelvas a conectarte, en un servidor que también tenga el mod. Es opcional: los jugadores sin el mod pueden seguir entrando en ese servidor, y también ven las nuevas skins.
+- Añadido el comando `/mcskincreator refresh` en esos servidores, para cuando cambias de skin en otro sitio.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.

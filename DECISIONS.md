@@ -12,7 +12,7 @@ Three levels were on the table:
 |---|---|---|---|
 | 1. Fitting room | the mod replaces the skin texture locally | you only | not built, issue #11 |
 | 2. Mojang upload | upload to the account through the official API | everyone, everywhere | **built** |
-| 3. Server mod | rewriting the `textures` property server-side | everyone on that server | out of scope, another repository |
+| 3. Server mod | rewriting the `textures` property server-side | everyone on that server | **built**, optional, see "The server half" |
 
 **Level 2 shipped before level 1**, which reverses the order this file first set out.
 The reason is worth recording, because the original order was not wrong so much as
@@ -88,10 +88,57 @@ sometimes suggested — does not work and is worth writing down so it is not tri
 the profile it would be rebuilt from still carries the old texture property, so the
 game would resolve the old skin a second time.
 
-**Other players are out of scope, and not by preference.** Their clients read the
-profile from the server; a client-side mod cannot make them refresh. Doing it properly
-needs something server-side, which is level 3 above and another repository. Until then
-the honest thing is to say so in the interface, which is what the confirmation does.
+**Other players are the server's to tell.** Their clients read the profile from the server; a
+client-side mod cannot make them refresh. On a server that has the mod, they are shown the new
+skin at once, see below. Everywhere else they see it when the player reconnects, and the
+confirmation says so.
+
+### The server half
+
+A server hands out the profile it was given when a player logged in, so a skin changed since is
+seen by nobody until they come back. The same jar, on the server, closes that: once Mojang has
+taken the skin, the client asks the server to look again, and the server replaces the signed
+`textures` property in the player's profile and shows them again to the others. It is optional
+on both sides.
+
+**The message is a command, not a packet.** `/mcskincreator refresh <texture> <model>`. Custom
+packets are where the loaders differ most - four APIs, each changed two or three times between
+1.20 and 26.4, and none on Quilt without QSL - and their channels are negotiated on joining,
+which is how a mod comes to refuse a connection. A command is the game's own: nothing is
+negotiated, a proxy passes it on, a vanilla client can type it, and the list of commands the
+server sends says whether it has the mod. What it costs is size, 256 characters up to 1.20.4,
+and the message needs 90.
+
+**The server reads the profile from Mojang, rather than from the client.** The other way was the
+client sending the signed property and the server checking it. It is safe, but it is a
+kilobyte to carry, which needs a packet, and it lets a player go back to any skin their account
+ever wore: a signed property holds nothing that expires. The game and its library check the
+signature and never the date (read in authlib 4.0 to 13.0). Asked for six times in ten seconds
+for one account, the session server answered each time, with a fresh timestamp and no cache in
+front: the once-a-minute limit that used to rule this out is gone. When the old profile still
+comes back, the server asks again after 5, 10, 20, 40, 60 and 60 seconds, then gives up. The
+texture's name in the message is what tells an old answer from the new one.
+
+**What is believed.** Nothing. The account looked up is the UUID the player is connected with,
+and the property goes on them only signed by Mojang for that UUID. `LookupPlan` holds a player
+to a look every 5 seconds and 60 an hour. The session token stays where it was.
+
+**The others are shown the player again by the game itself**: out of the player list and back in,
+then out of `ChunkMap`'s tracking and back in, which sends what they hold, wear and ride. The
+client keeps the list entry on the player it draws, so the list alone changes nothing in the
+world.
+
+**The player themself is sent nothing.** Their own character keeps the list entry it had on
+joining and reads its game mode there: replacing it would leave a game mode that never follows
+the server again, unless they were respawned, which closes their screen and reloads the world.
+The mod already draws their skin; only their own face in their own player list stays the old
+one until they reconnect.
+
+**Offline mode and proxies.** A server in offline mode makes UUIDs up from the names (version 3),
+which Mojang does not know: the request ends there. Behind Velocity or BungeeCord a server is in
+offline mode too, but is forwarded the real UUID (version 4) and works. A proxy also hands every
+server behind it the profile of the first login, so the client says it again on each server it
+is passed to; one that already shows the skin does nothing.
 
 The project's `SkinModel` goes up with the sheet as Mojang's `classic` or `slim`, so the arms
 are the width the skin was drawn for. The upload needs a PNG, and the composer answers
@@ -219,9 +266,9 @@ Artifacts are named `mcskincreator-<mod version>+mc<minecraft version>.jar`: the
 mod version and the Minecraft version are different things and a compatibility
 update is not a version bump.
 
-The entry point is **client only** (`"environment": "client"` in `fabric.mod.json`):
-there is no server side to this mod, and declaring one would only make it refuse to
-load on servers for no reason.
+The mod loads on **both sides** (`"environment": "*"` in `fabric.mod.json`) since it has a
+server half, and says on Forge that neither side needs the other (`displayTest`): a server with
+it lets every client in, and a client with it joins every server.
 
 ## 6. Versioning, branches and releases
 

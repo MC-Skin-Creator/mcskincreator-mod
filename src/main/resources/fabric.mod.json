@@ -14,17 +14,17 @@
   },
   "license": "LicenseRef-Proprietary-SourceAvailable",
   "icon": "assets/mcskincreator/icon.png",
-  "environment": "client",
+  "environment": "*",
   "entrypoints": {
+    "main": [
+      "fr.clixmods.mcsc.mod.MCSkinCreator"
+    ],
     "client": [
       "fr.clixmods.mcsc.mod.MCSkinCreatorClient"
     ]
   },
   "mixins": [
-    {
-      "config": "mcskincreator.mixins.json",
-      "environment": "client"
-    }
+    "mcskincreator.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=${loader}",

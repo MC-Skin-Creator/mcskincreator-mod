@@ -61,8 +61,8 @@ dependencies {
     loomx.applyMojangMappings()
 
     modImplementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
-    // Only the module the mod actually uses, to keep each target's setup quick.
-    fapi("fabric-screen-api-v1")
+    // Only the modules the mod actually uses, to keep each target's setup quick.
+    fapi("fabric-screen-api-v1", "fabric-command-api-v2")
     // The whole Fabric API, for runClient alone: fabric.mod.json asks for the `fabric-api`
     // mod, which players install and a single module is not, so without it the
     // development game stops on "Mod resolution failed". Nothing compiles against it and

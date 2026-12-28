@@ -21,6 +21,8 @@
 - Added drawing on the skin's texture: a pencil, an eraser, a paint bucket, an eyedropper, lines, rectangles and a shade tool, with brush sizes, a left/right mirror and the colours you used last. Choose *Texture* or *Both* as the view, and zoom in with the wheel.
 - Added painting straight on the character in 3D, in the *Both* view. *Outer only* and *Inner only* keep the brush to the clothes or to the skin under them.
 - Added a *Size* menu to the top bar, to make the editor bigger or smaller without touching the game's GUI Scale. *Auto* follows your window.
+- Added showing your new skin to the other players right away, without reconnecting, on a server that has the mod too. It is optional: players without the mod can still join that server, and they see the new skins as well.
+- Added the `/mcskincreator refresh` command on such a server, for when you change your skin somewhere else.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

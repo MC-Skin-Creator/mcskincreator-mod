@@ -55,6 +55,25 @@ between two uploads.
 You can check the first ones yourself: search the repository for `getAccessToken` and
 `Authorization`. `getAccessToken` appears only in `GameSession`, and `Authorization` only in `MojangSkins`.
 
+## What the mod does on a server
+
+The mod can be installed on a server, where it does one thing: show everyone the skin a player
+has just applied. The two halves talk through one command, `/mcskincreator refresh <texture>
+<model>`, sent by [`ServerNotice`](src/main/java/fr/clixmods/mcsc/mod/account/ServerNotice.java)
+after Mojang has accepted a skin, and only to a server that lists that command.
+
+- **The token never goes to the server.** The command carries the public name of the texture and
+  the word `classic` or `slim`, and nothing else.
+- **The server does not believe the client.** It asks Mojang for the profile of the account the
+  player is connected with, and
+  [`SignedSkin`](src/main/java/fr/clixmods/mcsc/mod/server/SignedSkin.java) refuses a skin that
+  is not signed by Mojang for that very account. A player can change nobody's skin but their
+  own, and only to the one their account wears.
+- **It cannot be flooded.** [`LookupPlan`](src/main/java/fr/clixmods/mcsc/mod/server/LookupPlan.java)
+  allows one look every 5 seconds and 60 an hour for a player, whatever they send.
+- The server's only address is `https://sessionserver.mojang.com/session/minecraft/profile/`,
+  through the game's own library, with the player's public UUID. It stores nothing.
+
 ## Every address the mod talks to
 
 | Address | What for | Carries |
