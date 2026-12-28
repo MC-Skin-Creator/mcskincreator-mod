@@ -212,6 +212,11 @@
   "apply.mcskincreator.model": "Le modèle classique ou fin choisi dans l'éditeur part avec le skin, pour que les bras aient la largeur pour laquelle vous l'avez dessiné.",
   "apply.mcskincreator.propagation": "Vous verrez le nouveau skin sur vous tout de suite. Il est envoyé à votre compte en arrière-plan, et s'il y a eu un envoi récent il attend que la limite de Minecraft le permette. Les autres joueurs le voient à votre prochaine connexion à leur serveur, ou en quelques secondes si ce serveur a aussi MC Skin Creator.",
   "apply.mcskincreator.confirm": "Appliquer",
+  "server.mcskincreator.offline": "Ce serveur ne connaît pas votre compte Minecraft : il ne peut pas chercher votre skin.",
+  "server.mcskincreator.too_many": "Vous avez fait trop de demandes. Réessayez plus tard.",
+  "server.mcskincreator.looking": "Recherche de votre skin...",
+  "server.mcskincreator.shown": "Les autres joueurs voient maintenant votre skin actuel.",
+  "server.mcskincreator.unchanged": "Les serveurs de Minecraft n'ont pas de nouveau skin pour vous.",
   "export.mcskincreator.file": "Enregistrer un fichier",
   "export.mcskincreator.file_detail": "Écrit la planche de 64 par 64 dans le dossier mcskincreator du jeu.",
   "gui.mcskincreator.skins": "Mes skins",
@@ -568,10 +573,5 @@
   "toast.mcskincreator.new_drawing": "Nouveau calque de dessin créé",
   "toast.mcskincreator.color_copied": "Couleur copiée : %s",
   "toast.mcskincreator.outer_only": "Externe seul est activé : le calque interne est protégé",
-  "toast.mcskincreator.inner_only": "Interne seul est activé : le calque externe est protégé",
-  "server.mcskincreator.offline": "Ce serveur ne connaît pas votre compte Minecraft : il ne peut pas chercher votre skin.",
-  "server.mcskincreator.too_many": "Vous avez fait trop de demandes. Réessayez plus tard.",
-  "server.mcskincreator.looking": "Recherche de votre skin...",
-  "server.mcskincreator.shown": "Les autres joueurs voient maintenant votre skin actuel.",
-  "server.mcskincreator.unchanged": "Les serveurs de Minecraft n'ont pas de nouveau skin pour vous."
+  "toast.mcskincreator.inner_only": "Interne seul est activé : le calque externe est protégé"
 }
