@@ -202,7 +202,15 @@ tasks {
             // From format 65 (1.21.9) the game reads the range of formats a pack supports,
             // and a pack_format alone is refused.
             val format = packFormat.toInt()
-            val range = if (format >= 65) "\"min_format\": $format, \"max_format\": $format" else "\"pack_format\": $format"
+            // A server reads the same file as a data pack's, and wants the older fields as well
+            // up to format 81 - which a client refuses in a file that starts after 64. So
+            // between the two (1.21.9 to 1.21.11) the range starts at 64, with both.
+            val range = when {
+                format in 65..81 -> "\"min_format\": 64, \"max_format\": $format, " +
+                        "\"pack_format\": 64, \"supported_formats\": [64, $format]"
+                format > 81 -> "\"min_format\": $format, \"max_format\": $format"
+                else -> "\"pack_format\": $format"
+            }
             output.resolve("pack.mcmeta").writeText(
                 "{\"pack\": {\"description\": \"$description\", $range}}\n")
         }
