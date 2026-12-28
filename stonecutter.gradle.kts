@@ -33,6 +33,15 @@ stonecutter parameters {
         replace("\\bResourceLocation\\b", "Identifier", "\\bIdentifier\\b", "ResourceLocation")
     }
 
+    // 26.4 gave the GUI pipelines of its own: the one the mod's blits go through is
+    // GuiPipeline.TEXTURED there, where it was RenderPipelines.GUI_TEXTURED.
+    replacements.regex(current.parsed >= "26.4") {
+        replace("\\bnet\\.minecraft\\.client\\.renderer\\.RenderPipelines\\b", "net.minecraft.client.gui.GuiPipeline",
+                "\\bnet\\.minecraft\\.client\\.gui\\.GuiPipeline\\b", "net.minecraft.client.renderer.RenderPipelines")
+        replace("\\bRenderPipelines\\.GUI_TEXTURED\\b", "GuiPipeline.TEXTURED",
+                "\\bGuiPipeline\\.TEXTURED\\b", "RenderPipelines.GUI_TEXTURED")
+    }
+
     // The figure's render state has had three names, and the files that pose it - the
     // ones with a `//~ figure` line - are written against the newest. From 1.21.9 it is
     // AvatarRenderState; from 1.21.2 to 1.21.8 PlayerRenderState, with the same fields;

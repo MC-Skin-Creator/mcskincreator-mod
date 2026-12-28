@@ -11,77 +11,26 @@
  * channel per language), or DISCORD_WEBHOOK alone, which serves English. With none,
  * the script says so and exits cleanly.
  *
+ * The role to ping is a repository variable, also optional: its ID in DISCORD_ROLE_EN, _FR,
+ * _ES, or DISCORD_ROLE for every language. Without one, no ping.
+ *
  * The version must have its own dated section in the file: a release that carries
  * nothing for the players announces nothing, and an older version is never
  * announced again by mistake.
  */
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
+const { LANGS, HEADINGS, IMAGE_BASE, read, entries } = require('./changelog');
 
-const ROOT = path.resolve(__dirname, '..', '..');
-const LANGS = ['en', 'fr', 'es'];
 const PROJECT = 'Mod';
 const SITE_URL = process.env.MCSC_SITE_URL || 'https://mcskincreator.app/changelog';
-
-const KINDS = {
-  new: 'new', nouveautés: 'new', novedades: 'new',
-  improved: 'improved', améliorations: 'improved', mejoras: 'improved',
-  fixed: 'fixed', corrections: 'fixed', correcciones: 'fixed'
-};
-const HEADINGS = {
-  en: { new: 'New', improved: 'Improved', fixed: 'Fixed' },
-  fr: { new: 'Nouveautés', improved: 'Améliorations', fixed: 'Corrections' },
-  es: { new: 'Novedades', improved: 'Mejoras', fixed: 'Correcciones' }
-};
 const LINK = { en: 'Full changelog', fr: 'Journal complet', es: 'Registro completo' };
-const IMAGE = /^\s+!\[[^\]]*\]\((images\/[a-z0-9][a-z0-9._-]*\.(?:png|webp|jpe?g|gif))\)\s*$/;
-// Discord loads the picture from a public address: the file on main, where the release commit just landed
-const IMAGE_BASE = process.env.MOD_IMAGE_BASE || 'https://raw.githubusercontent.com/MC-Skin-Creator/mcskincreator-mod/main/changelog/images/';
-const UNRELEASED = /^(unreleased|prochaine version|próxima versión)$/i;
-const RELEASE = /^(\d+\.\d+\.\d+[^\s]*)\s*[—–-]\s*(\d{4}-\d{2}-\d{2})$/;
 
-function parse(markdown) {
-  const releases = [];
-  let release = null, section = null, open = null;
-  const close = () => { if (open && section) section.items.push(open.join(' ').trim()); open = null; };
-  for (const line of markdown.split(/\r?\n/)) {
-    const h2 = /^##\s+(.+?)\s*$/.exec(line);
-    const h3 = /^###\s+(.+?)\s*$/.exec(line);
-    if (h2) {
-      close(); section = null;
-      if (UNRELEASED.test(h2[1])) release = { version: null, date: null, sections: [] };
-      else {
-        const r = RELEASE.exec(h2[1]);
-        release = r ? { version: r[1], date: r[2], sections: [] } : null;
-      }
-      if (release) releases.push(release);
-    } else if (h3) {
-      close();
-      const kind = KINDS[h3[1].toLowerCase()];
-      section = release && kind ? { kind, items: [] } : null;
-      if (section) release.sections.push(section);
-    } else if (/^-\s+/.test(line) && section) {
-      close(); open = [line.replace(/^-\s+/, '')];
-    } else if (open && IMAGE.test(line)) {
-      // a screenshot is not text: the first one of the version illustrates the embed
-      if (release && !release.image) release.image = IMAGE.exec(line)[1];
-    } else if (open && /^\s+\S/.test(line)) {
-      open.push(line.trim());
-    } else if (!line.trim()) {
-      close();
-    }
-  }
-  close();
-  return releases;
-}
-
-const markdownOf = (release, lang) => release.sections
-  .map(s => '**' + HEADINGS[lang][s.kind] + '**\n' + s.items.map(i => '• ' + i).join('\n'))
+const markdownOf = (release, lang) => release.sections.filter(s => s.kind)
+  .map(s => '**' + HEADINGS[lang][s.kind] + '**\n' + s.items.map(i => '• ' + i.text).join('\n'))
   .join('\n\n');
 
-function payload(release, lang) {
+function payload(release, lang, role) {
   const link = '\n\n[' + LINK[lang] + '](' + SITE_URL + ')';
   let text = markdownOf(release, lang);
   const room = 4096 - link.length - 2;
@@ -97,12 +46,29 @@ function payload(release, lang) {
     timestamp: release.date + 'T12:00:00.000Z',
     footer: { text: 'mcskincreator.app' }
   };
-  if (release.image) embed.image = { url: IMAGE_BASE + release.image.replace(/^images\//, '') };
-  return { username: 'MC Skin Creator', allowed_mentions: { parse: [] }, embeds: [embed] };
+  // The first screenshot of the version illustrates the embed.
+  const picture = entries(release).find(e => e.image);
+  if (picture) embed.image = { url: IMAGE_BASE + picture.image.replace(/^images\//, '') };
+  const body = { username: 'MC Skin Creator', allowed_mentions: { parse: [] }, embeds: [embed] };
+  if (role) {
+    body.content = '<@&' + role + '>';
+    body.allowed_mentions.roles = [role];
+  }
+  return body;
 }
 
 const webhook = lang => process.env['DISCORD_WEBHOOK_' + lang.toUpperCase()]
   || (lang === 'en' ? process.env.DISCORD_WEBHOOK : '') || '';
+
+/** The role to ping in a language's channel, or nothing. */
+function roleOf(lang) {
+  const role = (process.env['DISCORD_ROLE_' + lang.toUpperCase()] || process.env.DISCORD_ROLE || '').trim();
+  if (role && !/^\d+$/.test(role)) {
+    console.log('::warning::The Discord role for ' + lang + ' is not an ID: announced without a ping.');
+    return '';
+  }
+  return role;
+}
 
 async function main(argv) {
   const dry = argv.includes('--dry');
@@ -114,13 +80,12 @@ async function main(argv) {
   }
   let failed = 0;
   for (const lang of LANGS) {
-    const file = path.join(ROOT, 'changelog', lang + '.md');
-    const release = fs.existsSync(file) ? parse(fs.readFileSync(file, 'utf8')).find(r => r.version === version) : null;
+    const release = read(lang).find(r => r.version === version);
     if (!release) {
       console.log('::notice::changelog/' + lang + '.md has no section for ' + version + ': nothing to announce in ' + lang + '.');
       continue;
     }
-    const body = payload(release, lang);
+    const body = payload(release, lang, roleOf(lang));
     if (dry) { console.log('--- ' + lang + ' ---\n' + JSON.stringify(body, null, 2)); continue; }
     const url = webhook(lang);
     if (!url) { console.log(lang + ': no webhook, skipped.'); continue; }
@@ -131,4 +96,8 @@ async function main(argv) {
   return failed;
 }
 
-main(process.argv.slice(2)).then(code => process.exit(code), e => { console.error(e); process.exit(1); });
+module.exports = { payload, roleOf };
+
+if (require.main === module) {
+  main(process.argv.slice(2)).then(code => process.exit(code), e => { console.error(e); process.exit(1); });
+}
