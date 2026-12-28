@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import com.google.gson.JsonObject;
 
+import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
@@ -27,6 +28,7 @@ import fr.clixmods.mcsc.mod.export.FigurePose;
 import fr.clixmods.mcsc.mod.export.SkinSheet;
 import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.project.SavedSkin;
+import fr.clixmods.mcsc.mod.project.SkinProject;
 import fr.clixmods.mcsc.mod.skin.SkinImport;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
 import fr.clixmods.mcsc.mod.skin.SkinThumbnails;
@@ -87,6 +89,27 @@ class WindowPreviewTest {
     private static ModalWindow importWindow(ImportWindow.State state) {
         return new ImportWindow(() -> state, () -> null, new ImportWindow.Actions(
                 file -> { }, () -> { }, model -> { }, () -> { }, () -> { }, () -> { }), null);
+    }
+
+    /** The windows beside the scene, a skin pointed at, at the sizes that rearrange them. */
+    @Test
+    void theSkinListsLeaveTheSceneInSight() throws IOException {
+        Files.createDirectories(OUTPUT);
+        SkinProject pointed = new SkinProject();
+        pointed.setModel(SkinModel.SLIM);
+        for (CatalogCategory category : EditorPreview.sampleCatalog().categories()) {
+            pointed.add(category, category.items().get(0), "en");
+        }
+        pointed.select(null);
+        for (int[] size : new int[][] {{960, 540}, {854, 480}, {640, 360}, {427, 240}, {320, 240}, {360, 640}}) {
+            for (String name : List.of("models", "skins")) {
+                EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog())
+                        .withLayers(5).showing(pointed).pointingAt(60, size[1] * 3 / 4)
+                        .withWindow(name.equals("models") ? modelsWindow() : skinsWindow());
+                ImageIO.write(preview.render(size[0], size[1], 2), "png",
+                        OUTPUT.resolve(name + "-" + size[0] + "x" + size[1] + ".png").toFile());
+            }
+        }
     }
 
     /** The export window with the pointer on its first card, to see the lit state. */
@@ -173,7 +196,7 @@ class WindowPreviewTest {
                     new CatalogText(name, name, name), CatalogModel.Kind.MODEL, false, List.of()));
         }
         return new ModelsWindow(() -> models, text -> Component.literal(text.base()),
-                () -> null, model -> { },
+                () -> null, model -> { }, model -> { },
                 List.of(SkinStyle.CLASSIC, SkinStyle.BARE_BONES, SkinStyle.GRADIENT, SkinStyle.GRADIENT_DETAILED),
                 () -> SkinStyle.CLASSIC, style -> { }, null);
     }
@@ -189,7 +212,7 @@ class WindowPreviewTest {
         // The first entry is the project in progress, so the preview shows both kinds of row.
         return new SkinsWindow(() -> new SkinsWindow.Library(skins, false, Component.empty()),
                 () -> "skin0", new SkinThumbnails(), new SkinsWindow.Actions(
-                        skin -> { }, skin -> { }, skin -> { }, skin -> { }, () -> { }, () -> { }));
+                        skin -> { }, skin -> { }, skin -> { }, skin -> { }, () -> { }, () -> { }), skin -> { });
     }
 
     private static void write(String name, ModalWindow window, int pointerX, int pointerY,

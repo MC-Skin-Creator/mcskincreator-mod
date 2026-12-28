@@ -18,6 +18,7 @@
 - Choosing one of the *Models* now creates a new skin in *My skins*, under the model's name. The skin you were editing stays as it was.
 - A folded panel now shows its name down a thin bar. Click anywhere on the bar to open it again.
 - The library shows each item once instead of four times, and the editor uses much less memory once *Models* is open.
+- Pointing at a skin in *Models* or *My skins* now shows it on the character, with its layers beside it. Both now open on the left instead of over the character, which you can still turn and zoom.
 
 ### Fixed
 - Fixed the editor's text fields ignoring everything you type: the library search, the name of a skin or of an export, and the colour code. (Minecraft 26.3 and later.)
@@ -27,6 +28,7 @@
 - Fixed nine colours showing an internal name such as `icing` or `web` instead of a label in the colour settings, on the pieces of the Halloween, Christmas and Deep freeze collections.
 - Fixed the credits of Minecraft's default skins, such as Steve and Alex, saying they are not published here.
 - Fixed the library search leaving matches out when there were more than 500.
+- Fixed the preview of an item or an outfit going away when you moved the mouse back to the one before.
 
 ## 0.6.0 — 2026-12-26
 

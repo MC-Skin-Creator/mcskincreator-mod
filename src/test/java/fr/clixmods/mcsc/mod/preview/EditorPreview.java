@@ -31,7 +31,9 @@ import fr.clixmods.mcsc.mod.ui.panel.LayersPanel;
 import fr.clixmods.mcsc.mod.ui.panel.LibraryPanel;
 import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
 import fr.clixmods.mcsc.mod.ui.panel.TopBar;
+import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 import fr.clixmods.mcsc.mod.ui.window.ModalWindow;
+import fr.clixmods.mcsc.mod.ui.window.SideWindow;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -62,6 +64,8 @@ public final class EditorPreview {
     private boolean laidOut;
     private ModalWindow window;
     private final List<DrawnNow> pictures = new ArrayList<>();
+    private LayersPanel stack;
+    private ItemTile pointed;
     private int pointerX = -1;
     private int pointerY = -1;
 
@@ -80,7 +84,7 @@ public final class EditorPreview {
                 () -> !this.catalog.models().isEmpty(), () -> { }, () -> { }, () -> { });
         this.library = new LibraryPanel(this::invalidate, text -> Component.literal(text.base()),
                 () -> this.style, this::chooseStyle, id -> null, this.project::isSlim, item -> false, tile -> { }, outfit -> { },
-                tile -> { }, tile -> { }, link -> { }, () -> { });
+                tile -> { }, tile -> this.pointed = tile, link -> { }, () -> { });
         this.library.createSearch(query -> { });
         this.library.setEmptyMessage(
                 () -> Component.translatable("library.mcskincreator.empty"));
@@ -151,6 +155,28 @@ public final class EditorPreview {
     EditorPreview withPictures(DrawnNow... pictures) {
         this.pictures.addAll(List.of(pictures));
         return this;
+    }
+
+    /** Shows another stack in the layers column, the way the screen does for a skin pointed at. */
+    public EditorPreview showing(SkinProject other) {
+        this.stack = new LayersPanel(other, id -> null, new History(other), () -> { }, () -> { }, () -> { },
+                () -> false, () -> { }, layer -> { }, (layer, key) -> { });
+        return this;
+    }
+
+    /** The library tile last reported as pointed at, or null for none. */
+    public ItemTile pointed() {
+        return this.pointed;
+    }
+
+    /** Paints one more frame of what is laid out, with the pointer moved and nothing else. */
+    public void redraw(int x, int y) {
+        ImageCanvas canvas = new ImageCanvas(this.chrome.width(), this.chrome.height(), 1);
+        canvas.supply(Tiles.texture(), grain());
+        if (MARK_IMAGE != null) {
+            canvas.supply(MARK_TEXTURE, MARK_IMAGE);
+        }
+        this.chrome.draw(new Paint(canvas, x, y, 0L, null), 0.0F);
     }
 
     /** Puts the pointer somewhere, so a hovered state can be looked at too. */
@@ -249,6 +275,8 @@ public final class EditorPreview {
         // there to tell a panel's edge from the end of the picture.
         canvas.fill(0, 0, width, height, 0xFF202225);
 
+        this.chrome.host(this.window instanceof SideWindow<?> side ? side : null);
+        this.chrome.showStack(canvas, this.stack);
         this.chrome.layout(canvas, width, height);
         this.laidOut = true;
         // A panel may ask for another pass while it is being laid out — a fold, a

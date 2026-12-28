@@ -193,6 +193,8 @@ public final class Metrics {
 
     /** A window is 600 site px wide at most and 88 % of the screen tall. */
     public static final int WINDOW_MAX_WIDTH = ui(600);
+    /** A window that stands beside the scene: three full-length portraits across. */
+    public static final int SIDE_WINDOW_WIDTH = ui(400);
     public static final double WINDOW_MAX_HEIGHT_RATIO = 0.88;
     /**
      * A window's margin, from its outer edge to its content. The panel inset alone put

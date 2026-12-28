@@ -199,6 +199,19 @@ public abstract class ModalWindow {
     public void dismissed() {
     }
 
+    /**
+     * Where the window has to stand, as {@code x, y, width, height}, or null to be centred
+     * over the screen at the size of its contents.
+     */
+    protected int[] placement() {
+        return null;
+    }
+
+    /** What the window puts between itself and the editor: the whole screen dimmed. */
+    protected void drawBackdrop(Canvas canvas, int screenWidth, int screenHeight) {
+        canvas.fill(0, 0, screenWidth, screenHeight, Palette.BACKDROP);
+    }
+
     /** The frame's own thickness: the outline and the window's deeper bevel. */
     private static final int FRAME = Metrics.OUTLINE + Metrics.WINDOW_BEVEL;
 
@@ -222,20 +235,22 @@ public abstract class ModalWindow {
         List<PixelButton> footer = footer(canvas, close);
         int footerHeight = footerHeight(!footer.isEmpty());
 
-        this.width = Math.min(Metrics.WINDOW_MAX_WIDTH, screenWidth - Metrics.PAD * 4);
+        int[] placement = placement();
+        this.width = placement != null ? placement[2]
+                : Math.min(Metrics.WINDOW_MAX_WIDTH, screenWidth - Metrics.PAD * 4);
         this.bodyWidth = this.width - Metrics.WINDOW_PAD * 2;
         int bandWidth = this.bodyWidth;
         int bandHeight = bandHeight(canvas, bandWidth);
         int chrome = headerHeight + bandHeight + Metrics.PAD * 2 + footerHeight;
         int maximum = (int) (screenHeight * Metrics.WINDOW_MAX_HEIGHT_RATIO);
         int content = contentHeight(canvas);
-        this.height = Math.min(maximum, chrome + content);
-        this.x = (screenWidth - this.width) / 2;
-        this.y = (screenHeight - this.height) / 2;
+        this.height = placement != null ? placement[3] : Math.min(maximum, chrome + content);
+        this.x = placement != null ? placement[0] : (screenWidth - this.width) / 2;
+        this.y = placement != null ? placement[1] : (screenHeight - this.height) / 2;
 
         int bandTop = this.y + headerHeight + Metrics.PAD;
         this.bodyTop = bandTop + bandHeight;
-        this.bodyHeight = this.height - chrome;
+        this.bodyHeight = Math.max(0, this.height - chrome);
         if (content > this.bodyHeight) {
             // The rail takes its width out of the body rather than out of the text
             // under it; the content is measured again at the width it will really have.
@@ -274,7 +289,7 @@ public abstract class ModalWindow {
 
     public void draw(Paint paint, int screenWidth, int screenHeight) {
         Canvas canvas = paint.canvas();
-        canvas.fill(0, 0, screenWidth, screenHeight, Palette.BACKDROP);
+        drawBackdrop(canvas, screenWidth, screenHeight);
         Surface.window(canvas, this.x, this.y, this.width, this.height);
 
         // The header is a dark band across the top, ruled off, the way the editor's own

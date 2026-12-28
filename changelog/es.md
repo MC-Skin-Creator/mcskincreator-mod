@@ -18,6 +18,7 @@
 - Elegir uno de los *Modelos* crea ahora una skin nueva en *Mis skins*, con el nombre del modelo. La skin que estabas editando se queda como estaba.
 - Un panel plegado muestra ahora su nombre a lo largo de una barra fina. Haz clic en cualquier parte de la barra para volver a abrirlo.
 - La biblioteca muestra cada elemento una sola vez en lugar de cuatro, y el editor usa mucha menos memoria una vez abierto *Modelos*.
+- Pasar el ratón sobre una skin en *Modelos* o *Mis skins* la muestra ahora en el personaje, con sus capas al lado. Las dos se abren ahora a la izquierda y no delante del personaje, que puedes seguir girando y acercando.
 
 ### Correcciones
 - Corregidos los campos de texto del editor, que ignoraban todo lo que escribías: la búsqueda de la biblioteca, el nombre de una skin o de una exportación, y el código de color. (Minecraft 26.3 y posteriores.)
@@ -27,6 +28,7 @@
 - Corregidos nueve colores que mostraban un nombre interno, como `icing` o `web`, en lugar de una etiqueta en los ajustes de color, en los elementos de las colecciones Halloween, Navidad y Gran helada.
 - Corregidos los créditos de las skins predeterminadas de Minecraft, como Steve y Alex, que decían que no están publicadas aquí.
 - Corregida la búsqueda de la biblioteca, que dejaba resultados fuera cuando había más de 500.
+- Corregida la vista previa de un elemento o de un conjunto, que desaparecía al volver con el ratón al anterior.
 
 ## 0.6.0 — 2026-12-26
 

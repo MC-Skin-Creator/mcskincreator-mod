@@ -27,7 +27,8 @@ import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.Prose;
-import fr.clixmods.mcsc.mod.ui.widget.StyleTabs;
+import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
+import fr.clixmods.mcsc.mod.ui.widget.StyleChooser;
 import fr.clixmods.mcsc.mod.ui.widget.Thumbnail;
 import net.minecraft.network.chat.Component;
 
@@ -40,10 +41,12 @@ import net.minecraft.network.chat.Component;
  * click away from the elements. Outfits are the opposite: they stack like any element,
  * so they live in the library, in a region of their own.
  *
+ * <p>Pointing at one shows it on the figure, see {@link SideWindow}.
+ *
  * <p>A catalogue carrying no model never opens this window at all — the top bar drops
  * the button.
  */
-public class ModelsWindow extends ModalWindow {
+public class ModelsWindow extends SideWindow<CatalogModel> {
     /**
      * The narrowest a tile may be. A ready-made stack is a whole character rather than
      * a hat, so it is shown as a full-length portrait and wants more room than a
@@ -63,15 +66,16 @@ public class ModelsWindow extends ModalWindow {
 
     /**
      * @param models  the models of the chosen style
-     * @param styles  the styles there is a choice between; one alone shows no tab
+     * @param onPoint told the model pointed at, null for none
+     * @param styles  the styles there is a choice between; one alone shows no choice
      * @param style   the chosen one, which the library shares
      * @param onStyle chooses another, and lays the screen out again
      */
     public ModelsWindow(Supplier<List<CatalogModel>> models, Function<CatalogText, Component> naming,
                         Supplier<CategorySprites> sprites, Consumer<CatalogModel> onChoose,
-                        List<SkinStyle> styles, Supplier<SkinStyle> style, Consumer<SkinStyle> onStyle,
-                        ModalWindow returnsTo) {
-        super("window.mcskincreator.models", returnsTo);
+                        Consumer<CatalogModel> onPoint, List<SkinStyle> styles, Supplier<SkinStyle> style,
+                        Consumer<SkinStyle> onStyle, ModalWindow returnsTo) {
+        super("window.mcskincreator.models", returnsTo, onPoint);
         this.styles = styles;
         this.style = style;
         this.onStyle = onStyle;
@@ -119,10 +123,12 @@ public class ModelsWindow extends ModalWindow {
         if (this.styles.size() < 2) {
             return;
         }
-        StyleTabs.layout(this.styles, this.style.get(), picked -> {
+        Dropdown<SkinStyle> chooser = StyleChooser.of(this.styles, this.style, picked -> {
             reset();   // another style is another list, read from its top
             this.onStyle.accept(picked);
-        }, left, top, width).forEach(this::addChild);
+        }, bodyTop() + bodyHeight());
+        chooser.setBounds(left, top, width, Metrics.TAB_HEIGHT);
+        addChild(chooser);
     }
 
     @Override
@@ -149,7 +155,7 @@ public class ModelsWindow extends ModalWindow {
             tile.setBounds(left + index % columns * (tileWidth + Metrics.PAD_TIGHT),
                     gridTop + index / columns * (tileHeight + Metrics.PAD_TIGHT),
                     tileWidth, tileHeight);
-            addBodyChild(tile);
+            addEntry(tile, model);
         }
     }
 
@@ -211,7 +217,9 @@ public class ModelsWindow extends ModalWindow {
 
         @Override
         public List<Component> tooltip() {
-            return List.of(this.label, notice());
+            // The name alone: it is cut on the tile, and the notice is already above the
+            // grid. Said again here, it would hang over the figure this is shown on.
+            return List.of(this.label);
         }
 
         @Override
