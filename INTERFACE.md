@@ -181,8 +181,8 @@ pinned at the foot of its column, and the band draws black across the full width
 it begins. A row cut off by a grey hairline reads as a broken row; cut off by black, it
 reads as a row that carries on underneath.
 
-Everything gives way before the column does: the element grid drops from three
-thumbnails to two rather than splitting the width into ones too small to tell apart, a
+Everything gives way before the column does: the element grid drops
+to two thumbnails rather than splitting the width into ones too small to tell apart, a
 button cuts its own label rather than drawing past its sprite, and a layer row too
 narrow for both actions keeps the one that removes and drops the one that duplicates —
 and drops its click target with it.
@@ -194,7 +194,7 @@ and drops its click target with it.
 │ TOP BAR   mark · beta · tools      dimmed band, ruled off     │
 ├────────────┬──────────────────────────────┬──────────────────┤
 │ LIBRARY    │ SCENE                        │ LAYERS           │
-│ ~1/5       │ everything left over         │ ~1/5             │
+│ ~1/5       ↔ everything left over         ↔ ~1/5             │
 └────────────┴──────────────────────────────┴──────────────────┘
 ```
 
@@ -250,6 +250,25 @@ drawing. A tile reporting its own coming and going lost the preview each time th
 back to the tile before, and one made again by a layout never reported being left. And the
 library, back under a pointer that has not moved, waits for it to move: the tile that lands
 there was not pointed at, and would cover the skin just chosen.
+
+**The two inner edges are dragged to resize the columns** (`widget/PanelEdge`), as on the
+site. Nothing shows until the pointer is on one, then a gold line does; a double-click
+gives the original width back, and the arrow keys move an edge that has the focus. The
+strip that answers straddles the edge and stops at the panel's frame, so it takes no pixel
+from the scroll rail or the layer rows beside it. A folded column and a drawer have none.
+
+`PanelWidths` keeps the width that was **chosen** apart from the width that is **drawn**:
+
+- the bounds are the site's, as shares of the screen (`LIBRARY_MIN_WIDTH` and its
+  neighbours in `Metrics`), and the library never goes under two thumbnails;
+- the scene keeps `MIN_SCENE_WIDTH` whatever was chosen. When a window cannot hold both
+  choices, the column resized last is served first, without pushing the other below its
+  original width;
+- a window too small only narrows what is drawn. The choice comes back with the room.
+
+It is a preference of this machine, in `config/mcskincreator-layout.json`: not part of the
+project, and not something undo touches. The library fills its width with thumbnails, two to
+five on a row; a drawer keeps to three.
 
 ## Where the pictures come from
 

@@ -119,6 +119,8 @@ public class LibraryPanel extends Panel {
     private int regionsBottom;
     private int bodyTop;
     private int bodyHeight;
+    /** How many thumbnails a row may hold, however wide the panel. */
+    private int mostColumns = Metrics.GRID_COLUMNS;
     /** What to say while the body has nothing in it, which is not always the same thing. */
     private Supplier<Component> emptyMessage = Component::empty;
 
@@ -226,6 +228,11 @@ public class LibraryPanel extends Panel {
         int at = regions.indexOf("base");
         regions.add(at < 0 ? 0 : at + 1, OUTFIT_REGION);
         return List.copyOf(regions);
+    }
+
+    /** A column of the editor fills its width with thumbnails; a drawer keeps to three. */
+    public void setMostColumns(int mostColumns) {
+        this.mostColumns = mostColumns;
     }
 
     public boolean hasCatalog() {
@@ -535,14 +542,11 @@ public class LibraryPanel extends Panel {
 
         int gutter = ScrollPane.BAR_WIDTH + Metrics.PAD_TIGHT;
         int usable = right - left - gutter;
-        // Three columns, the way the site's own grid is three columns of
-        // minmax(0, 1fr): a column always holds three whatever it is wide, and the
-        // tiles share whatever that leaves. It drops to two only in the drawer, where
-        // the panel is half a narrow screen and three would be thumbnails nobody can
-        // tell apart.
-        int columns = usable / Metrics.GRID_COLUMNS >= Metrics.MIN_TILE_WIDTH
-                ? Metrics.GRID_COLUMNS
-                : 2;
+        // Three columns at the panel's original width, the way the site's own grid is,
+        // and the tiles share whatever that leaves. Dragged wider the panel holds more of
+        // them, and narrower it drops to two, as it does in a drawer half a narrow
+        // screen wide, where three would be thumbnails nobody can tell apart.
+        int columns = Math.max(2, Math.min(this.mostColumns, usable / Metrics.MIN_TILE_WIDTH));
         int tileWidth = Math.max(Metrics.CATEGORY_TAB,
                 (usable - Metrics.GRID_GAP * (columns - 1)) / columns);
         int headerHeight = canvas.smallLineHeight() + Metrics.PAD_TIGHT * 2;

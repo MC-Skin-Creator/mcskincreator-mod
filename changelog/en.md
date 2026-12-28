@@ -12,6 +12,7 @@
 - Added *Save a turning GIF*: your character turning on the spot, on a loop.
 - Added *Save a rotation sheet*: every frame of the turn on a single PNG.
 - Added looking up another player's skin: type their name, their UUID or the address of a skin image in the import window. The skin opens as a new skin in *My skins*, or goes on top of the current one as a layer. It never changes your Minecraft account by itself.
+- Added resizable panels: drag the inner edge of the *Library* or of the *Layers* to change its width, and double-click it for the original one. The *Library* shows more or fewer elements per row, and the widths are kept after a restart.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

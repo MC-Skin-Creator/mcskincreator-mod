@@ -12,6 +12,7 @@
 - Ajout de *Enregistrer un GIF tournant* : votre personnage qui tourne sur lui-même, en boucle.
 - Ajout de *Enregistrer une planche de rotation* : toutes les images de la rotation sur un seul PNG.
 - Ajout de la recherche du skin d'un autre joueur : tapez son pseudo, son UUID ou l'adresse d'une image de skin dans la fenêtre d'import. Le skin s'ouvre comme un nouveau skin dans *Mes skins*, ou se pose en calque par-dessus le skin en cours. Il ne change jamais votre compte Minecraft tout seul.
+- Ajout du redimensionnement des panneaux : tirez le bord intérieur de la *Bibliothèque* ou des *Calques* pour changer leur largeur, et double-cliquez dessus pour retrouver celle d'origine. La *Bibliothèque* affiche plus ou moins d'éléments par ligne, et les largeurs sont conservées après un redémarrage.
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.

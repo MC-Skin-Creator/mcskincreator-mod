@@ -71,6 +71,7 @@
   "gui.mcskincreator.fold.tooltip": "Replier ce panneau",
   "gui.mcskincreator.unfold": "Déplier",
   "gui.mcskincreator.unfold.tooltip": "Déplier ce panneau",
+  "gui.mcskincreator.resize.tooltip": "Glissez pour changer la largeur du panneau. Double-cliquez pour retrouver la largeur d'origine.",
   "gui.mcskincreator.add": "Ajouter un calque",
   "gui.mcskincreator.add.tooltip": "Choisir un élément à empiler",
   "gui.mcskincreator.random": "Aléatoire",

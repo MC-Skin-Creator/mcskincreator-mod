@@ -12,6 +12,7 @@
 - Añadido *Guardar un GIF giratorio*: tu personaje girando sobre sí mismo, en bucle.
 - Añadido *Guardar una hoja de rotación*: todas las imágenes del giro en un solo PNG.
 - Añadida la búsqueda de la skin de otro jugador: escribe su nombre, su UUID o la dirección de una imagen de skin en la ventana de importación. La skin se abre como una skin nueva en *Mis skins*, o se coloca como capa encima de la actual. Nunca cambia tu cuenta de Minecraft por sí sola.
+- Añadido el cambio de ancho de los paneles: arrastra el borde interior de la *Biblioteca* o de las *Capas* para cambiarlo, y haz doble clic en él para volver al original. La *Biblioteca* muestra más o menos elementos por fila, y los anchos se conservan tras reiniciar.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.

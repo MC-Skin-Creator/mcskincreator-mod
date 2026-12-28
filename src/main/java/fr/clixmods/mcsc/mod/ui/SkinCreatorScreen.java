@@ -374,7 +374,7 @@ public class SkinCreatorScreen extends Screen {
                     new History(this.stackPreview.stack()), () -> { }, () -> { }, () -> { },
                     () -> false, () -> { }, layer -> { }, (layer, key) -> { });
             this.chrome = new EditorChrome(this.topBar, this.library, this.scene, this.layers,
-                    this::relayout);
+                    PanelWidths.in(Platform.configDir()), this::relayout);
         }
         relayout();
 
