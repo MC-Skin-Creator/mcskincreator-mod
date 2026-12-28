@@ -212,6 +212,11 @@
   "apply.mcskincreator.model": "The classic or slim model chosen in the editor goes up with the skin, so the arms are the width you drew them for.",
   "apply.mcskincreator.propagation": "You will see the new skin on yourself straight away. It is sent to your account in the background, and if you applied one a moment ago it waits for Minecraft's rate limit to allow it. Other players see it when you next join their server, or within seconds if that server has MC Skin Creator too.",
   "apply.mcskincreator.confirm": "Apply",
+  "server.mcskincreator.offline": "This server does not know your Minecraft account: it cannot look up your skin.",
+  "server.mcskincreator.too_many": "You have asked too many times. Try again later.",
+  "server.mcskincreator.looking": "Looking up your skin...",
+  "server.mcskincreator.shown": "The other players now see your current skin.",
+  "server.mcskincreator.unchanged": "Minecraft's servers have no new skin for you.",
   "export.mcskincreator.file": "Save a file",
   "export.mcskincreator.file_detail": "Writes the 64 by 64 sheet into the game's mcskincreator folder.",
   "gui.mcskincreator.skins": "My skins",
@@ -568,10 +573,5 @@
   "toast.mcskincreator.new_drawing": "New drawing layer created",
   "toast.mcskincreator.color_copied": "Colour copied: %s",
   "toast.mcskincreator.outer_only": "Outer only is on: the inner layer is protected",
-  "toast.mcskincreator.inner_only": "Inner only is on: the outer layer is protected",
-  "server.mcskincreator.offline": "This server does not know your Minecraft account: it cannot look up your skin.",
-  "server.mcskincreator.too_many": "You have asked too many times. Try again later.",
-  "server.mcskincreator.looking": "Looking up your skin...",
-  "server.mcskincreator.shown": "The other players now see your current skin.",
-  "server.mcskincreator.unchanged": "Minecraft's servers have no new skin for you."
+  "toast.mcskincreator.inner_only": "Inner only is on: the outer layer is protected"
 }

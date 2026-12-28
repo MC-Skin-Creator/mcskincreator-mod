@@ -212,6 +212,11 @@
   "apply.mcskincreator.model": "El modelo clásico o fino elegido en el editor se envía con la skin, para que los brazos tengan el ancho para el que la dibujaste.",
   "apply.mcskincreator.propagation": "Verás la nueva skin sobre ti al momento. Se envía a tu cuenta en segundo plano, y si aplicaste otra hace poco espera a que el límite de Minecraft lo permita. Los demás jugadores la ven la próxima vez que entres en su servidor, o en unos segundos si ese servidor también tiene MC Skin Creator.",
   "apply.mcskincreator.confirm": "Aplicar",
+  "server.mcskincreator.offline": "Este servidor no conoce tu cuenta de Minecraft: no puede buscar tu skin.",
+  "server.mcskincreator.too_many": "Has hecho demasiadas peticiones. Inténtalo más tarde.",
+  "server.mcskincreator.looking": "Buscando tu skin...",
+  "server.mcskincreator.shown": "Los demás jugadores ya ven tu skin actual.",
+  "server.mcskincreator.unchanged": "Los servidores de Minecraft no tienen una skin nueva para ti.",
   "export.mcskincreator.file": "Guardar un archivo",
   "export.mcskincreator.file_detail": "Escribe la lámina de 64 por 64 en la carpeta mcskincreator del juego.",
   "gui.mcskincreator.skins": "Mis skins",
@@ -568,10 +573,5 @@
   "toast.mcskincreator.new_drawing": "Nueva capa de dibujo creada",
   "toast.mcskincreator.color_copied": "Color copiado: %s",
   "toast.mcskincreator.outer_only": "Solo externa está activado: la capa interna está protegida",
-  "toast.mcskincreator.inner_only": "Solo interna está activado: la capa externa está protegida",
-  "server.mcskincreator.offline": "Este servidor no conoce tu cuenta de Minecraft: no puede buscar tu skin.",
-  "server.mcskincreator.too_many": "Has hecho demasiadas peticiones. Inténtalo más tarde.",
-  "server.mcskincreator.looking": "Buscando tu skin...",
-  "server.mcskincreator.shown": "Los demás jugadores ya ven tu skin actual.",
-  "server.mcskincreator.unchanged": "Los servidores de Minecraft no tienen una skin nueva para ti."
+  "toast.mcskincreator.inner_only": "Solo interna está activado: la capa externa está protegida"
 }
