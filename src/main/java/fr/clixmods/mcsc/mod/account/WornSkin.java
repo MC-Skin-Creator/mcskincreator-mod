@@ -51,17 +51,27 @@ public final class WornSkin {
      *         profile Mojang does not know — an offline development account
      */
     public static CompletableFuture<Optional<String>> address(UUID profileId) {
+        return profile(profileId).thenApply(profile -> profile.flatMap(PlayerProfile::skin));
+    }
+
+    /**
+     * What Mojang publishes of {@code profileId}: the skin's address and the arms it is worn
+     * with.
+     *
+     * @return empty for a profile Mojang does not know, or one that cannot be read
+     */
+    public static CompletableFuture<Optional<PlayerProfile>> profile(UUID profileId) {
         String path = PROFILE + profileId.toString().replace("-", "");
         return client().sendAsync(get(path), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
                 .thenApply(response -> {
                     if (response.statusCode() == 204 || response.statusCode() == 404) {
-                        return Optional.<String>empty();
+                        return Optional.<PlayerProfile>empty();
                     }
                     if (response.statusCode() / 100 != 2) {
                         throw new CompletionException(new IllegalStateException(
                                 "the session server answered HTTP " + response.statusCode()));
                     }
-                    return skinAddress(response.body());
+                    return read(response.body());
                 });
     }
 
@@ -79,8 +89,12 @@ public final class WornSkin {
 
     /** Reads the skin's address out of a profile, or nothing out of what is not one. */
     static Optional<String> skinAddress(String profileJson) {
+        return read(profileJson).flatMap(PlayerProfile::skin);
+    }
+
+    private static Optional<PlayerProfile> read(String profileJson) {
         try {
-            return PlayerProfile.parse(profileJson).skin();
+            return Optional.of(PlayerProfile.parse(profileJson));
         } catch (IllegalArgumentException malformed) {
             MCSkinCreatorClient.LOGGER.warn("Unreadable profile from the session server", malformed);
             return Optional.empty();

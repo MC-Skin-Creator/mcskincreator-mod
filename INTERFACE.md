@@ -257,7 +257,7 @@ the panel. `build/ui-preview/960x540-folded.png` shows it.
 
 **Models** and **My skins** list whole skins, and pointing at one shows it on the figure, as
 on the site. A window in the middle of the screen would stand in front of the very thing it
-is showing, so these two (`window/SideWindow`) take the library's place on the left and give
+is showing, so these windows (`window/SideWindow`) take the library's place on the left and give
 it back on closing. They are wider than the library, because a character is a full-length
 portrait and a saved skin has a name, a date and buttons.
 
@@ -281,6 +281,16 @@ drawing. A tile reporting its own coming and going lost the preview each time th
 back to the tile before, and one made again by a layout never reported being left. And the
 library, back under a pointer that has not moved, waits for it to move: the tile that lands
 there was not pointed at, and would cover the skin just chosen.
+
+**Skin per server** (`window/ServerSkinWindow`) is a third one, over the same rows
+(`widget/SkinRow`). It is not opened from the editor but from the game's list of servers, by a
+button in its corner (`ServerSkinButton`), and closing it goes back there. A menu picks the
+server, pressing a skin chooses it at once, and the sentence under the menu says what joining
+will do: that sentence is the feature, since nobody guesses that the account keeps the last
+skin it was given.
+
+The wait before joining (`JoiningScreen`) is the one screen of the mod in the game's own
+widgets, like the entry on the menus: it stands between two of the game's screens.
 
 **The two inner edges are dragged to resize the columns** (`widget/PanelEdge`), as on the
 site. Nothing shows until the pointer is on one, then a gold line does; a double-click

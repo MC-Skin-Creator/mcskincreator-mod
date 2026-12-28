@@ -26,9 +26,9 @@ import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
  * address it ever sends it to is {@link #ENDPOINT}.
  *
  * <p>This is exactly the call the official launcher makes for the account it belongs
- * to. What the launcher does not do, and what this will not do either, is make it on
- * its own: {@link AccountSkin} only reaches this from a button the player pressed, one
- * upload per press.
+ * to. It is only ever made for something the player chose: {@link AccountSkin} reaches this
+ * from the button that applies a skin, one upload per press, and on joining a server the
+ * player chose a skin for, when the account is not already wearing it.
  *
  * <p>The token is a parameter and never a field, it is read at the moment of the call
  * and dropped with the stack frame, and nothing here logs a header, a body or a

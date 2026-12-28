@@ -21,6 +21,7 @@
 - Añadido el dibujo sobre la textura de la skin: lápiz, goma, bote de pintura, cuentagotas, líneas, rectángulos y herramienta de sombreado, con varios tamaños de pincel, un espejo izquierda/derecha y tus últimos colores. Elige la vista *Textura* o *Ambos*, y acerca con la rueda.
 - Añadida la pintura directamente sobre el personaje en 3D, en la vista *Ambos*. *Solo externa* y *Solo interna* limitan el pincel a la ropa o a la piel de debajo.
 - Añadido un menú *Tamaño* en la barra superior, para agrandar o reducir el editor sin tocar el Tamaño de interfaz del juego. *Auto* sigue a tu ventana.
+- Añadido *Skin por servidor* a la pantalla multijugador: elige una de tus skins guardadas para un servidor, o para todos los demás, y tu cuenta de Minecraft la lleva justo antes de entrar. Se queda en tu cuenta hasta que se envíe otra skin, y si no se puede enviar, entras con tu skin actual y el juego te dice por qué.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.

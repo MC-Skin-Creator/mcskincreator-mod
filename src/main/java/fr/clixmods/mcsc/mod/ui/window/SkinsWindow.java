@@ -15,20 +15,15 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-import com.mojang.blaze3d.platform.InputConstants;
-
 import fr.clixmods.mcsc.mod.project.SavedSkin;
 import fr.clixmods.mcsc.mod.skin.SkinThumbnails;
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
-import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
-import fr.clixmods.mcsc.mod.ui.Element;
-import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
+import fr.clixmods.mcsc.mod.ui.widget.SkinRow;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
 
 /**
  * The player's library: the skins kept on this machine, and what can be done with them.
@@ -52,10 +47,7 @@ import net.minecraft.resources.Identifier;
  * out from under the editor.
  */
 public class SkinsWindow extends SideWindow<SavedSkin> {
-    /** The height of a row: the front view at two pixels per texel, plus its padding. */
-    private static final int ROW = 32 * SkinThumbnails.SCALE + Metrics.PAD_TIGHT * 2 + Metrics.SLOT_INSET * 2;
-    private static final int PICTURE_WIDTH = 16 * SkinThumbnails.SCALE;
-    private static final int PICTURE_HEIGHT = 32 * SkinThumbnails.SCALE;
+    private static final int ROW = SkinRow.HEIGHT;
 
     private static final DateTimeFormatter CHANGED = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
@@ -126,7 +118,7 @@ public class SkinsWindow extends SideWindow<SavedSkin> {
         String current = this.currentId.get();
         for (SavedSkin skin : skins()) {
             boolean inProgress = skin.id().equals(current);
-            SkinRow row = new SkinRow(skin, inProgress, this.thumbnails, this.onOpen);
+            LibraryRow row = new LibraryRow(skin, inProgress, this.thumbnails, this.onOpen);
             row.setBounds(left, cursorY, width, ROW);
             addEntry(row, skin);
 
@@ -165,7 +157,7 @@ public class SkinsWindow extends SideWindow<SavedSkin> {
         }
     }
 
-    private void place(SkinRow row, PixelButton action, int x, int y) {
+    private void place(LibraryRow row, PixelButton action, int x, int y) {
         action.setBounds(x, y, action.width(), Metrics.BUTTON_HEIGHT_COMPACT);
         row.actions.add(addBodyChild(action));
     }
@@ -201,37 +193,51 @@ public class SkinsWindow extends SideWindow<SavedSkin> {
                 }));
     }
 
-    /** One entry: its picture, its name, when it last changed. The row is the button. */
-    private static final class SkinRow extends Element {
-        private final SavedSkin skin;
-        private final boolean inProgress;
-        private final SkinThumbnails thumbnails;
-        private final Consumer<SavedSkin> onOpen;
-        private final Marquee marquee = new Marquee();
+    /**
+     * When the entry last changed, to the minute: two versions of the same skin
+     * edited on the same day are exactly the ones this has to tell apart.
+     *
+     * <p>Written the one way that reads the same in every language, since this is a
+     * date the mod prints itself rather than a sentence it can translate.
+     */
+    private static String changed(long at) {
+        if (at <= 0) {
+            return "";
+        }
+        return CHANGED.format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()));
+    }
 
+    /** One entry: its picture, its name, when it last changed, and the buttons under them. */
+    private static final class LibraryRow extends SkinRow {
         /** The buttons sitting on the row, whose presses are theirs and not the row's. */
         private final List<PixelButton> actions = new ArrayList<>();
         /** Where the name has to stop, when the cross is on its line. */
         private int textRight = Integer.MAX_VALUE;
 
-        private SkinRow(SavedSkin skin, boolean inProgress, SkinThumbnails thumbnails,
-                        Consumer<SavedSkin> onOpen) {
-            this.skin = skin;
-            this.inProgress = inProgress;
-            this.thumbnails = thumbnails;
-            this.onOpen = onOpen;
+        private LibraryRow(SavedSkin skin, boolean inProgress, SkinThumbnails thumbnails,
+                           Consumer<SavedSkin> onOpen) {
+            super(skin, thumbnails, () -> onOpen.accept(skin));
+            if (inProgress) {
+                withSubtitle(Component.translatable("skins.mcskincreator.in_progress"), Palette.LIME);
+                withTooltip(Component.translatable("skins.mcskincreator.in_progress.tooltip"));
+            } else {
+                withSubtitle(Component.literal(changed(skin.at())), Palette.INK_FAINT);
+                withTooltip(Component.translatable("skins.mcskincreator.open.tooltip"));
+            }
         }
 
         void setTextRight(int textRight) {
             this.textRight = textRight - Metrics.PAD_HAIR;
         }
 
-        int textX() {
-            return this.x + Metrics.SLOT_INSET + Metrics.PAD_TIGHT + PICTURE_WIDTH + Metrics.PAD;
+        @Override
+        protected int textRight() {
+            return Math.min(super.textRight(), this.textRight);
         }
 
         /** The name, the date and the buttons, as one block centred in the row. */
-        private int textY(Canvas canvas) {
+        @Override
+        protected int textY(Canvas canvas) {
             return this.y + (this.height - canvas.lineHeight() * 2 - Metrics.PAD_TIGHT * 2
                     - Metrics.BUTTON_HEIGHT_COMPACT) / 2;
         }
@@ -241,81 +247,10 @@ public class SkinsWindow extends SideWindow<SavedSkin> {
         }
 
         @Override
-        public void draw(Paint paint) {
-            Canvas canvas = paint.canvas();
-            boolean hot = paint.hot(this);
-            Surface.slot(canvas, this.x, this.y, this.width, this.height);
-            if (hot) {
-                Surface.slotHighlight(canvas, this.x, this.y, this.width, this.height);
-            }
-
-            int inset = Metrics.SLOT_INSET + Metrics.PAD_TIGHT;
-            int pictureX = this.x + inset;
-            int pictureY = this.y + inset;
-            Surface.checker(canvas, pictureX, pictureY, PICTURE_WIDTH, PICTURE_HEIGHT);
-            Identifier picture = this.thumbnails.of(this.skin.id());
-            if (picture != null) {
-                canvas.blit(picture, pictureX, pictureY, PICTURE_WIDTH, PICTURE_HEIGHT, 0, 0,
-                        this.thumbnails.width(this.skin.id()), this.thumbnails.height(this.skin.id()),
-                        this.thumbnails.width(this.skin.id()), this.thumbnails.height(this.skin.id()));
-            }
-
-            int textX = textX();
-            int textWidth = Math.max(0,
-                    Math.min(this.x + this.width - inset, this.textRight) - textX);
-            int textY = textY(canvas);
-            this.marquee.draw(paint, Component.literal(this.skin.name()), textX, textY, textWidth,
-                    hot ? Palette.INK_HOVERED : Palette.INK, hot);
-            int subtitleY = textY + canvas.lineHeight() + Metrics.PAD_TIGHT;
-            if (this.inProgress) {
-                canvas.textFlat(Component.literal(Marquee.cut(canvas,
-                        Component.translatable("skins.mcskincreator.in_progress").getString(), textWidth)), textX,
-                        subtitleY, Palette.LIME);
-            } else {
-                canvas.textFlat(Component.literal(Marquee.cut(canvas, changed(this.skin.at()), textWidth)),
-                        textX, subtitleY,
-                        Palette.INK_FAINT);
-            }
-        }
-
-        /**
-         * When the entry last changed, to the minute: two versions of the same skin
-         * edited on the same day are exactly the ones this has to tell apart.
-         *
-         * <p>Written the one way that reads the same in every language, since this is a
-         * date the mod prints itself rather than a sentence it can translate.
-         */
-        private static String changed(long at) {
-            if (at <= 0) {
-                return "";
-            }
-            return CHANGED.format(Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()));
-        }
-
-        @Override
-        public boolean clickSound() {
-            return true;
-        }
-
-        @Override
         public boolean mouseDown(double mouseX, double mouseY, int button) {
             // The buttons sit on top of the row, and the row is offered the press first.
-            boolean onActions = this.actions.stream().anyMatch(action -> action.contains(mouseX, mouseY));
-            return button == InputConstants.MOUSE_BUTTON_LEFT && contains(mouseX, mouseY)
-                    && !onActions && activate();
-        }
-
-        @Override
-        public boolean activate() {
-            this.onOpen.accept(this.skin);
-            return true;
-        }
-
-        @Override
-        public List<Component> tooltip() {
-            return List.of(Component.translatable(this.inProgress
-                    ? "skins.mcskincreator.in_progress.tooltip"
-                    : "skins.mcskincreator.open.tooltip"));
+            return this.actions.stream().noneMatch(action -> action.contains(mouseX, mouseY))
+                    && super.mouseDown(mouseX, mouseY, button);
         }
     }
 }

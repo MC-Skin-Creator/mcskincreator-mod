@@ -17,6 +17,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 //? if fabric {
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 //?} elif neoforge {
@@ -30,14 +31,15 @@ import net.minecraftforge.common.MinecraftForge;
 *///?}
 
 /**
- * Adds the "Skin Creator" entry to the title screen and to the pause menu.
+ * Adds the "Skin Creator" entry to the title screen and to the pause menu, and the skins
+ * per server to the list of servers.
  *
  * <p>This and the entry point are the only places that know which loader runs the
  * mod: each loader has its own event for "a screen just laid out its widgets", and
  * its own way of adding one to it. Quilt has none - QSL, which had one, stopped
  * following game versions at 1.21.1 - so on Quilt the event is
  * {@link fr.clixmods.mcsc.mod.mixin.ScreenMixin}, which calls {@link #afterInit}.
- * Past that, {@link SkinPanel} does the same thing on all four.
+ * Past that, {@link SkinPanel} and {@link ServerSkinButton} do the same thing on all four.
  */
 public final class MenuButtons {
     private MenuButtons() {
@@ -46,8 +48,8 @@ public final class MenuButtons {
     public static void register() {
         //? if fabric {
         ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            if (isMenu(screen)) {
-                SkinPanel.addTo(client, screen, ScreenCompat.widgets(screen), scaledWidth, scaledHeight);
+            if (concerns(screen)) {
+                addTo(client, screen, ScreenCompat.widgets(screen), scaledWidth, scaledHeight);
             }
         });
         //?} elif quilt {
@@ -55,8 +57,8 @@ public final class MenuButtons {
         *///?} elif neoforge {
         /*NeoForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) -> {
             Screen screen = event.getScreen();
-            if (isMenu(screen)) {
-                SkinPanel.addTo(Minecraft.getInstance(), screen, widgets(event.getListenersList(), event::addListener),
+            if (concerns(screen)) {
+                addTo(Minecraft.getInstance(), screen, widgets(event.getListenersList(), event::addListener),
                         screen.width, screen.height);
             }
         });
@@ -64,8 +66,8 @@ public final class MenuButtons {
         /*// Forge's EventBus 7 gives each event its own bus rather than one bus for all.
         ScreenEvent.Init.Post.BUS.addListener(event -> {
             Screen screen = event.getScreen();
-            if (isMenu(screen)) {
-                SkinPanel.addTo(Minecraft.getInstance(), screen, widgets(event.getListenersList(), event::addListener),
+            if (concerns(screen)) {
+                addTo(Minecraft.getInstance(), screen, widgets(event.getListenersList(), event::addListener),
                         screen.width, screen.height);
             }
         });
@@ -73,8 +75,8 @@ public final class MenuButtons {
         /*// Forge before EventBus 7: one bus for every event, as on NeoForge.
         MinecraftForge.EVENT_BUS.addListener((ScreenEvent.Init.Post event) -> {
             Screen screen = event.getScreen();
-            if (isMenu(screen)) {
-                SkinPanel.addTo(Minecraft.getInstance(), screen, widgets(event.getListenersList(), event::addListener),
+            if (concerns(screen)) {
+                addTo(Minecraft.getInstance(), screen, widgets(event.getListenersList(), event::addListener),
                         screen.width, screen.height);
             }
         });
@@ -88,14 +90,24 @@ public final class MenuButtons {
      * ever called on Quilt, the one loader that applies it.
      */
     public static void afterInit(Screen screen, Consumer<AbstractWidget> add) {
-        if (isMenu(screen)) {
-            SkinPanel.addTo(Minecraft.getInstance(), screen, widgets(screen.children(), add),
+        if (concerns(screen)) {
+            addTo(Minecraft.getInstance(), screen, widgets(screen.children(), add),
                     screen.width, screen.height);
         }
     }
 
-    private static boolean isMenu(Screen screen) {
-        return screen instanceof TitleScreen || screen instanceof PauseScreen;
+    /** The screens the mod adds something to: the two menus, and the list of servers. */
+    private static boolean concerns(Screen screen) {
+        return screen instanceof TitleScreen || screen instanceof PauseScreen
+                || screen instanceof JoinMultiplayerScreen;
+    }
+
+    private static void addTo(Minecraft client, Screen screen, List<AbstractWidget> widgets, int width, int height) {
+        if (screen instanceof JoinMultiplayerScreen) {
+            ServerSkinButton.addTo(client, screen, widgets, width);
+        } else {
+            SkinPanel.addTo(client, screen, widgets, width, height);
+        }
     }
 
     /**

@@ -6,6 +6,7 @@
   "compatibilityLevel": "JAVA_${java}",
   "client": [
     "AbstractClientPlayerMixin",
+    "ConnectScreenMixin",
     ${poseMixins},
     "GuiMixin"
   ],
