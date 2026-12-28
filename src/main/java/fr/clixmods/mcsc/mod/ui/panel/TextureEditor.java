@@ -279,12 +279,14 @@ public final class TextureEditor {
         }
 
         this.pointed = !paint.blocked() && over(paint.mouseX(), paint.mouseY());
+        canvas.startAbove();
         canvas.pushScissor(this.x, this.sheetTop, this.width, this.sheetHeight);
         Surface.flat(canvas, this.x, this.sheetTop, this.width, this.sheetHeight, Palette.VOID);
         drawSheet(canvas);
         drawShape(canvas);
         drawBrush(canvas);
         canvas.popScissor();
+        canvas.startAbove();
         canvas.fill(this.x, this.sheetTop, this.width, 1, Palette.OUTLINE);
         canvas.fill(this.x, this.sheetTop + this.sheetHeight - 1, this.width, 1, Palette.OUTLINE);
     }

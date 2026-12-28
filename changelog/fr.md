@@ -3,6 +3,8 @@
 ## Prochaine version
 
 ### Nouveautés
+- Ajout du dessin sur la texture du skin : crayon, gomme, pot de peinture, pipette, lignes, rectangles et outil d'ombrage, avec plusieurs tailles de pinceau, un miroir gauche/droite et vos dernières couleurs. Choisissez l'affichage *Texture* ou *Les deux*, et zoomez avec la molette.
+- Ajout de la peinture directement sur le personnage en 3D, dans l'affichage *Les deux*. *Externe seul* et *Interne seul* limitent le pinceau aux vêtements ou à la peau dessous.
 - Ajout de l'import d'un skin depuis un fichier PNG : déposez-le sur la fenêtre du jeu quand l'éditeur est ouvert, ou mettez-le dans le dossier d'import. Il s'ouvre comme un nouveau skin dans *Mes skins*, ou se pose en calque par-dessus le skin en cours.
 - Les skins importés peuvent faire 64 sur 64, l'ancien format 64 sur 32, ou être une version agrandie de l'un des deux. L'éditeur devine si les bras sont classiques ou fins, et vous pouvez le changer.
 

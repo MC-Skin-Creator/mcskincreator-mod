@@ -434,6 +434,13 @@ public final class GameCanvas implements Canvas {
         }
     }
 
+    @Override
+    public void startAbove() {
+        //? if >=1.21.6 {
+        this.graphics.nextStratum();
+        //?}
+    }
+
     /** Queues a tooltip for this frame; the game draws it above everything else. */
     @Override
     public void tooltip(List<Component> lines, int mouseX, int mouseY) {
