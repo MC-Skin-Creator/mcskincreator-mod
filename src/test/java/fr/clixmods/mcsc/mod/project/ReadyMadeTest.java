@@ -140,10 +140,11 @@ class ReadyMadeTest {
         @Test
         void is_skipped_rather_than_costing_the_whole_model() {
             int stacked = apply(readyMade("stale", CatalogModel.Kind.MODEL, false,
-                    "skin/pale", "hair/gone", "gone/whatever", "top/coat"));
+                    "skin/pale", "hair/gone", "gone/whatever", "top/coat", "shoe/gone"));
 
             assertEquals(2, stacked);
             assertEquals(List.of("pale", "coat"), stack());
+            assertEquals("coat", project.selected().itemId());
         }
 
         @Test

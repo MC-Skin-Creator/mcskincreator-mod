@@ -118,8 +118,8 @@ public final class SkinProject {
      * <strong>model</strong> is a finished character: it replaces the stack and brings
      * its own player model with it, because it was drawn for one of the two and its
      * arms are that width. An <strong>outfit</strong> is clothes: it stacks on the
-     * body already there, above the selected layer, leaving the skin, the hair and the face alone — which is why
-     * the catalogue gives no outfit a {@code single} category.
+     * body already there, above the selected layer, leaving the skin, the hair and the
+     * face alone — which is why the catalogue gives no outfit a {@code single} category.
      *
      * <p>Either way this is <em>one</em> change: the caller records a single history
      * entry around it, so a model that stacked eleven elements is taken back off by
@@ -147,7 +147,7 @@ public final class SkinProject {
                     .filter(candidate -> candidate.id().equals(piece.itemId()))
                     .findFirst()
                     .orElse(null);
-            if (model.kind() == CatalogModel.Kind.MODEL) {
+            if (item != null && model.kind() == CatalogModel.Kind.MODEL) {
                 // A model keeps its own order, even past a skin that went to the bottom.
                 this.selected = null;
             }
