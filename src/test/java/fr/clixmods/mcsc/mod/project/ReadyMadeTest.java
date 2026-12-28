@@ -107,7 +107,7 @@ class ReadyMadeTest {
             apply(readyMade("clothes", CatalogModel.Kind.OUTFIT, false, "top/coat", "shoe/boots"));
 
             assertEquals(List.of("pale", "coat", "boots", "long"), stack());
-            assertEquals("boots", project.selected().itemId());
+            assertEquals("boots", ((ElementLayer) project.selected()).itemId());
         }
 
         @Test
@@ -121,7 +121,7 @@ class ReadyMadeTest {
             history.undo();
 
             assertEquals(List.of("pale", "long"), stack());
-            assertEquals("pale", project.selected().itemId());
+            assertEquals("pale", ((ElementLayer) project.selected()).itemId());
             assertFalse(history.canUndo());
         }
 
@@ -144,7 +144,7 @@ class ReadyMadeTest {
 
             assertEquals(2, stacked);
             assertEquals(List.of("pale", "coat"), stack());
-            assertEquals("coat", project.selected().itemId());
+            assertEquals("coat", ((ElementLayer) project.selected()).itemId());
         }
 
         @Test

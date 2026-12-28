@@ -515,7 +515,8 @@ The routes outside it are left alone even where they would be convenient — the
 editor's autosave, the PNG import, the share image, the random draws, and the
 `POST /credits` that would group the works of a whole stack in one call. The mod
 groups them itself, out of the catalogue it already holds, rather than lean on a
-route that may move.
+route that may move. It draws its random skins the same way: `project/RandomSkin` is the
+plan of the site's `RandomProjectService`, copied, so a change there is made here by hand.
 
 **The project document is the site's, to the letter.** It is one shape everywhere:
 written to the local library, and drawn as a standing figure
@@ -599,6 +600,11 @@ What starts a new project:
   (`skin-uni`).
 - **"New"**, which starts from the plain skin. The project left behind stays in the
   library; a project nobody touched is reused rather than filed away.
+- **"Random"**, which draws a skin and files it as "Random skin". The site detaches the
+  draw from its saved skins and keeps it as a draft; here every project is an entry, so
+  the first draw opens one and the next ones replace it for as long as it is exactly as
+  it was drawn. A draw that was edited, renamed, exported, applied or opened again from
+  the library is the player's, and is left alone.
 - **The account changing elsewhere.** The file remembers a fingerprint of the skin the
   account wore the last time the mod looked. When the account now wears another one,
   the project in progress is kept in the library, a new one starts for the new skin as

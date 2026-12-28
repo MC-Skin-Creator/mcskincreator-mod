@@ -6,6 +6,7 @@
 - Added the site's four styles above the library and in *Models*: *Classic*, *Bare Bones*, *Gradient* and *Gradient +*. Items, outfits, models and the search follow the one you choose.
 - Added importing a skin from a PNG file: drop it on the game window while the editor is open, or put it in the import folder. It opens as a new skin in *My skins*, or goes on top of the current one as a layer.
 - Imported skins can be 64 by 64, the old 64 by 32 format, or an enlarged version of either. The editor works out whether the arms are classic or slim, and you can change it.
+- Added a *Random* button above the layers, which dresses a character at random in the style you chose. The skin you were editing stays in *My skins*, and a random skin you leave untouched is replaced by the next one.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

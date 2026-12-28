@@ -371,7 +371,7 @@ body.
 The interface is complete; several of the things it is an interface *to* are not.
 These are deliberate gaps, and each one follows the rule above about empty targets —
 the control is absent rather than dead. That is why there is no animation chooser in
-the scene dock, and no random-outfit button. The starter models the site offers are
+the scene dock. The starter models the site offers are
 there — that is what the **Models** button in the top bar opens — and the button
 itself disappears when the catalogue turns out to carry none.
 
@@ -406,6 +406,13 @@ is shown before anything is done with it, with the arms it was guessed to have, 
 becomes a new entry of **My skins** or a layer on the stack. Either way it is a
 `PaintLayer`: a layer that carries its own pixels, has no colour keys, and answers to the
 same four settings as any other.
+
+**Random** sits in the header of the layers, as on the site: it draws a stack. The draw
+is local (`project/RandomSkin`), in the style the library shows, and it opens a new entry
+too. Pressing it again replaces a draw nobody has touched, so looking for a good one
+leaves one entry and not twenty; undo goes back through those draws. Editing, renaming,
+exporting or applying a draw, or closing the editor on it, keeps it: the next one opens its
+own entry. The button is absent until the catalogue has something to draw from.
 
 Export writes into `<game>/mcskincreator/`: the composed sheet as a 64x64 PNG, or
 the character seen from the front, which the server draws. There is no language

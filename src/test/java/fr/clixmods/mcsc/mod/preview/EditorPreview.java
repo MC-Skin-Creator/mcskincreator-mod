@@ -18,6 +18,7 @@ import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
 import fr.clixmods.mcsc.mod.project.History;
+import fr.clixmods.mcsc.mod.project.RandomSkin;
 import fr.clixmods.mcsc.mod.project.SkinProject;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
 import fr.clixmods.mcsc.mod.skin.PreviewSkin;
@@ -85,7 +86,8 @@ public final class EditorPreview {
         this.scene = new ScenePanel(this.preview, new PreviewFigure(), new GameCamera(null),
                 this::invalidate, () -> null);
         this.layers = new LayersPanel(this.project, id -> null, this.history,
-                this::invalidate, () -> { }, () -> { }, layer -> { }, (layer, key) -> { });
+                this::invalidate, () -> { }, () -> { }, () -> RandomSkin.available(this.catalog), () -> { },
+                layer -> { }, (layer, key) -> { });
         this.chrome = new EditorChrome(this.topBar, this.library, this.scene, this.layers,
                 this::invalidate);
     }
