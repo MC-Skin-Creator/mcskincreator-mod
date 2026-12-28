@@ -85,7 +85,8 @@ public final class SkinProject {
     }
 
     /**
-     * Stacks an element.
+     * Stacks an element just above the selected layer, or on top when none is selected,
+     * and selects it: several in a row, an outfit's pieces, stack in their own order.
      *
      * <p>A category marked single holds one layer at a time: choosing a skin replaces
      * the skin already there and stays at the bottom of the stack, rather than
@@ -96,7 +97,7 @@ public final class SkinProject {
     public ElementLayer add(CatalogCategory category, CatalogItem item, String languageCode) {
         ElementLayer layer = new ElementLayer(category, item, languageCode);
         if (!category.single()) {
-            return addOnTop(layer) ? layer : null;
+            return addAboveSelected(layer) ? layer : null;
         }
         this.layers.removeIf(existing -> existing instanceof ElementLayer element
                 && element.categoryId().equals(category.id()));
@@ -121,6 +122,22 @@ public final class SkinProject {
         return true;
     }
 
+    /**
+     * Puts a layer just above the selected one, or on top when none is, and selects it.
+     *
+     * @return false, changing nothing, when the stack is full
+     */
+    public boolean addAboveSelected(Layer layer) {
+        if (isFull()) {
+            return false;
+        }
+        int below = this.layers.indexOf(this.selected);
+        this.layers.add(below < 0 ? this.layers.size() : below + 1, layer);
+        this.selected = layer;
+        touch();
+        return true;
+    }
+
     /** Whether the stack holds as many layers as a project may. */
     public boolean isFull() {
         return this.layers.size() >= MAX_LAYERS;
@@ -140,8 +157,8 @@ public final class SkinProject {
      * <strong>model</strong> is a finished character: it replaces the stack and brings
      * its own player model with it, because it was drawn for one of the two and its
      * arms are that width. An <strong>outfit</strong> is clothes: it stacks on the
-     * body already there, leaving the skin, the hair and the face alone — which is why
-     * the catalogue gives no outfit a {@code single} category.
+     * body already there, above the selected layer, leaving the skin, the hair and the
+     * face alone — which is why the catalogue gives no outfit a {@code single} category.
      *
      * <p>Either way this is <em>one</em> change: the caller records a single history
      * entry around it, so a model that stacked eleven elements is taken back off by
@@ -169,6 +186,10 @@ public final class SkinProject {
                     .filter(candidate -> candidate.id().equals(piece.itemId()))
                     .findFirst()
                     .orElse(null);
+            if (item != null && model.kind() == CatalogModel.Kind.MODEL) {
+                // A model keeps its own order, even past a skin that went to the bottom.
+                this.selected = null;
+            }
             ElementLayer layer = item == null ? null : add(category, item, languageCode);
             if (layer != null) {
                 piece.colors().forEach(layer::setColor);

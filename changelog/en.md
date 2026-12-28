@@ -9,6 +9,7 @@
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.
+- A new element or outfit now goes just above the selected layer, instead of always on top. With no layer selected, it still goes on top.
 - Choosing one of the *Models* now creates a new skin in *My skins*, under the model's name. The skin you were editing stays as it was.
 - A folded panel now shows its name down a thin bar. Click anywhere on the bar to open it again.
 - The library shows each item once instead of four times, and the editor uses much less memory once *Models* is open.
