@@ -194,8 +194,8 @@ public final class AccountSkin {
     }
 
     /**
-     * Whether {@code sheet} is the last thing this session put on the account, and nothing
-     * is on its way to replace it.
+     * Whether {@code sheet} is the last thing this session put on the account, with nothing
+     * being sent at this moment.
      *
      * @param within how long ago at most: the account can be changed elsewhere since
      */
