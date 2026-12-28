@@ -190,7 +190,7 @@
   "licence.mcskincreator.unknown": "Desconocida",
   "licence.mcskincreator.inconnue": "Desconocida",
   "licence.mcskincreator.proprietaire": "Todos los derechos reservados",
-  "licence.mcskincreator.mojang": "Contenido de Mojang — uso no comercial, no publicado aquí",
+  "licence.mcskincreator.mojang": "Skin predeterminada de Minecraft — © Mojang Studios, uso no comercial",
   "licence.mcskincreator.autorisation": "Autorización del autor",
   "licence.mcskincreator.cc0": "CC0 — dominio público",
   "licence.mcskincreator.cc-by-4": "CC BY 4.0 — atribución obligatoria",
@@ -381,5 +381,14 @@
   "color.mcskincreator.vent": "Ventilación",
   "color.mcskincreator.wing": "Ala",
   "color.mcskincreator.wood": "Madera",
-  "color.mcskincreator.wrap": "Envoltura"
+  "color.mcskincreator.wrap": "Envoltura",
+  "color.mcskincreator.bandage": "Venda",
+  "color.mcskincreator.blood": "Sangre",
+  "color.mcskincreator.ice": "Hielo",
+  "color.mcskincreator.icing": "Glaseado",
+  "color.mcskincreator.ivory": "Hueso",
+  "color.mcskincreator.membrane": "Membrana",
+  "color.mcskincreator.pupil": "Pupila",
+  "color.mcskincreator.straw": "Paja",
+  "color.mcskincreator.web": "Telaraña"
 }

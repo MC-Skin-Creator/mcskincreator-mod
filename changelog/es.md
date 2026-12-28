@@ -12,6 +12,8 @@
 - Corregida la búsqueda de la biblioteca, que no encontraba los nombres con acentos hasta que respondía el servidor: al escribir `chatains` aparece «Châtains» enseguida.
 - Corregidos *Deshacer* y *Rehacer*, que dejaban el panel *Capas* como estaba: los ajustes o colores cambiados justo después podían perderse.
 - Corregido *Deshacer*, que seguía en gris después de ocultar una capa o mover un deslizador.
+- Corregidos nueve colores que mostraban un nombre interno, como `icing` o `web`, en lugar de una etiqueta en los ajustes de color, en los elementos de las colecciones Halloween, Navidad y Gran helada.
+- Corregidos los créditos de las skins predeterminadas de Minecraft, como Steve y Alex, que decían que no están publicadas aquí.
 
 ## 0.6.0 — 2026-12-26
 
