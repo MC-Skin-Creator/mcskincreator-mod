@@ -58,6 +58,7 @@ public final class EditorPreview {
     private Catalog catalog = Catalog.EMPTY;
     private boolean laidOut;
     private ModalWindow window;
+    private final List<DrawnNow> pictures = new ArrayList<>();
     private int pointerX = -1;
     private int pointerY = -1;
 
@@ -117,6 +118,12 @@ public final class EditorPreview {
     /** Opens a window over the editor, the way the screen does. */
     public EditorPreview withWindow(ModalWindow window) {
         this.window = window;
+        return this;
+    }
+
+    /** The pictures the window asks for as it is drawn. */
+    EditorPreview withPictures(DrawnNow... pictures) {
+        this.pictures.addAll(List.of(pictures));
         return this;
     }
 
@@ -220,6 +227,11 @@ public final class EditorPreview {
         this.chrome.draw(paint, 0.0F);
         if (this.window != null) {
             this.window.layout(canvas, width, height, () -> { });
+            if (!this.pictures.isEmpty()) {
+                // Drawn once for nothing: that is when a window asks for its pictures.
+                this.window.draw(new Paint(new ImageCanvas(width, height, 1), -1, -1, 0L, null), width, height);
+                this.pictures.forEach(picture -> canvas.supply(picture.texture(), picture.image()));
+            }
             this.window.draw(new Paint(canvas, this.pointerX, this.pointerY, 0L, null), width, height);
         }
         return canvas.image();

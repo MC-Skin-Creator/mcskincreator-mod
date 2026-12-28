@@ -55,6 +55,7 @@ public abstract class ModalWindow {
     private int bodyTop;
     private int bodyHeight;
     private int bodyWidth;
+    private int screenHeight;
     private boolean pressStartedOnBackdrop;
     private boolean hasFooter;
 
@@ -95,6 +96,11 @@ public abstract class ModalWindow {
      */
     protected int bodyWidth() {
         return this.bodyWidth;
+    }
+
+    /** How tall the screen is, for a menu that must know when it would fall off it. */
+    protected int screenHeight() {
+        return this.screenHeight;
     }
 
     protected int scrollOffset() {
@@ -172,6 +178,13 @@ public abstract class ModalWindow {
         this.scroll.reset();
     }
 
+    /**
+     * The window has gone from the screen, for one that holds something to let go of. It may
+     * come back: another window can return to it.
+     */
+    public void dismissed() {
+    }
+
     /** The frame's own thickness: the outline and the window's deeper bevel. */
     private static final int FRAME = Metrics.OUTLINE + Metrics.WINDOW_BEVEL;
 
@@ -189,6 +202,7 @@ public abstract class ModalWindow {
 
     public void layout(Canvas canvas, int screenWidth, int screenHeight, Runnable close) {
         clearChildren();
+        this.screenHeight = screenHeight;
 
         int headerHeight = headerHeight();
         List<PixelButton> footer = footer(canvas, close);

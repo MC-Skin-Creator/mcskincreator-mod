@@ -116,6 +116,16 @@ public class ScenePanel extends Element {
         return this.view;
     }
 
+    /** What the figure is doing, moving or not. */
+    public ScenePose pose() {
+        return this.pose;
+    }
+
+    /** How far round the figure has been turned, in radians. */
+    public float turn() {
+        return this.camera.yaw();
+    }
+
     /**
      * Where the figure is allowed to paint, which is not where it stands.
      *
