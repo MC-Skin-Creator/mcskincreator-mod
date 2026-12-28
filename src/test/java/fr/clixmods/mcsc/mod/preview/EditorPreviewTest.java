@@ -16,12 +16,16 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.List;
+import java.util.Locale;
 
 import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 
+import fr.clixmods.mcsc.mod.paint.SheetView;
 import fr.clixmods.mcsc.mod.ui.EditorScale;
+import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
 import fr.clixmods.mcsc.mod.ui.widget.PanelRail;
 
 /**
@@ -134,6 +138,31 @@ class EditorPreviewTest {
         ImageIO.write(image, "png", OUTPUT.resolve("960x540-folded.png").toFile());
 
         assertEquals(2, preview.elements().stream().filter(PanelRail.class::isInstance).count());
+    }
+
+    /** The texture drawn on, alone and beside the character, at the sizes that matter. */
+    @Test
+    void theTextureEditorIsWrittenOut() throws IOException {
+        Files.createDirectories(OUTPUT);
+        int[][] sizes = {{960, 540, 2}, {640, 360, 2}, {420, 700, 2}};
+        for (ScenePanel.View view : List.of(ScenePanel.View.TEXTURE, ScenePanel.View.BOTH)) {
+            for (int[] size : sizes) {
+                EditorPreview preview = new EditorPreview()
+                        .withCatalog(EditorPreview.sampleCatalog())
+                        .withLayers(5);
+                preview.chrome().scene().show(view);
+                for (int rgb : new int[] {0x3C6E9E, 0xF2F2F2, 0x5A3A22, 0xE05A47}) {
+                    preview.painting().recent().note(rgb);
+                }
+                preview.painting().brush().setMirror(true);
+                preview.painting().brush().setSize(3);
+                preview.render(size[0], size[1]);
+                SheetView sheet = preview.chrome().scene().texture().view();
+                preview.pointingAt(sheet.originX() + 21 * sheet.texel(), sheet.originY() + 24 * sheet.texel());
+                ImageIO.write(preview.render(size[0], size[1], size[2]), "png", OUTPUT.resolve(
+                        size[0] + "x" + size[1] + "-" + view.name().toLowerCase(Locale.ROOT) + ".png").toFile());
+            }
+        }
     }
 
     @Test

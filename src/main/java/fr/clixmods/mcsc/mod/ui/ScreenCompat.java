@@ -96,4 +96,14 @@ public final class ScreenCompat {
         /*return client != null && Screen.hasShiftDown();
         *///?}
     }
+
+    /** Whether alt is held, asked the same way. */
+    public static boolean hasAltDown() {
+        Minecraft client = Minecraft.getInstance();
+        //? if >=1.21.9 {
+        return client != null && client.hasAltDown();
+        //?} else {
+        /*return client != null && Screen.hasAltDown();
+        *///?}
+    }
 }

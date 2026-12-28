@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import fr.clixmods.mcsc.mod.ui.EditorChrome;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.panel.Panel;
+import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
 
 /**
  * Where everything landed, checked rather than looked at.
@@ -113,8 +114,11 @@ class EditorGeometryTest {
                 EditorPreview preview = new EditorPreview()
                         .withCatalog(EditorPreview.sampleCatalog())
                         .withLayers(5);
-                preview.render(width, height);
-                check.run(preview.chrome(), width, height);
+                for (ScenePanel.View view : ScenePanel.View.values()) {
+                    preview.chrome().scene().show(view);
+                    preview.render(width, height);
+                    check.run(preview.chrome(), width, height);
+                }
             }
         }
     }

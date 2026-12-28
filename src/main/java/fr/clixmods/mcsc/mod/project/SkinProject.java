@@ -121,6 +121,22 @@ public final class SkinProject {
         return true;
     }
 
+    /**
+     * Puts a layer just above the selected one, or on top when none is, and selects it.
+     *
+     * @return false, changing nothing, when the stack is full
+     */
+    public boolean addAboveSelected(Layer layer) {
+        if (isFull()) {
+            return false;
+        }
+        int below = this.layers.indexOf(this.selected);
+        this.layers.add(below < 0 ? this.layers.size() : below + 1, layer);
+        this.selected = layer;
+        touch();
+        return true;
+    }
+
     /** Whether the stack holds as many layers as a project may. */
     public boolean isFull() {
         return this.layers.size() >= MAX_LAYERS;

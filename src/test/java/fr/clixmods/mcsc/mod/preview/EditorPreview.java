@@ -17,18 +17,23 @@ import fr.clixmods.mcsc.mod.catalog.CatalogItem;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
 import fr.clixmods.mcsc.mod.project.History;
+import fr.clixmods.mcsc.mod.paint.RecentColors;
 import fr.clixmods.mcsc.mod.project.SkinProject;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
+import fr.clixmods.mcsc.mod.skin.Composite;
 import fr.clixmods.mcsc.mod.skin.PreviewSkin;
 import fr.clixmods.mcsc.mod.style.Tiles;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.EditorChrome;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Paint;
+import fr.clixmods.mcsc.mod.ui.Painting;
 import fr.clixmods.mcsc.mod.ui.panel.LayersPanel;
 import fr.clixmods.mcsc.mod.ui.panel.LibraryPanel;
 import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
+import fr.clixmods.mcsc.mod.ui.panel.TextureEditor;
 import fr.clixmods.mcsc.mod.ui.panel.TopBar;
+import fr.clixmods.mcsc.mod.ui.widget.ToggleButton;
 import fr.clixmods.mcsc.mod.ui.window.ModalWindow;
 import net.minecraft.network.chat.Component;
 
@@ -49,6 +54,7 @@ public final class EditorPreview {
     private final History history = new History(this.project);
     private final PreviewSkin preview = new PreviewSkin();
 
+    private final Painting painting;
     private final TopBar topBar;
     private final LibraryPanel library;
     private final ScenePanel scene;
@@ -71,6 +77,7 @@ public final class EditorPreview {
     public EditorPreview(String language) {
         Translations.install(language);
 
+        this.painting = painting(this.project, this.history);
         this.topBar = new TopBar(this.history, EditorPreview::mark, () -> { }, () -> { },
                 () -> !this.catalog.models().isEmpty(), () -> { }, () -> { }, () -> { });
         this.library = new LibraryPanel(this::invalidate, text -> Component.literal(text.base()),
@@ -79,12 +86,44 @@ public final class EditorPreview {
         this.library.createSearch(query -> { });
         this.library.setEmptyMessage(
                 () -> Component.translatable("library.mcskincreator.empty"));
-        this.scene = new ScenePanel(this.preview, new PreviewFigure(), new GameCamera(null),
+        this.scene = new ScenePanel(new TextureEditor(this.preview, this.painting), new PreviewFigure(), new GameCamera(null),
                 this::invalidate, () -> null);
         this.layers = new LayersPanel(this.project, id -> null, this.history,
                 this::invalidate, () -> { }, () -> { }, layer -> { }, (layer, key) -> { });
         this.chrome = new EditorChrome(this.topBar, this.library, this.scene, this.layers,
                 this::invalidate);
+    }
+
+    /** Drawing, with nowhere to show it but the project itself. */
+    private Painting painting(SkinProject project, History history) {
+        return new Painting(project, history, (category, index) -> null, new RecentColors(null),
+                new Painting.Host() {
+                    @Override
+                    public byte[] composed() {
+                        return project.isEmpty() ? null : Composite.of(project, (category, index) -> null);
+                    }
+
+                    @Override
+                    public void show(byte[] sheet) {
+                    }
+
+                    @Override
+                    public void relayout() {
+                        invalidate();
+                    }
+
+                    @Override
+                    public void chooseColor() {
+                    }
+
+                    @Override
+                    public void tell(Component message, boolean ok) {
+                    }
+                });
+    }
+
+    public Painting painting() {
+        return this.painting;
     }
 
     public EditorChrome chrome() {
@@ -139,11 +178,12 @@ public final class EditorPreview {
 
     private static final net.minecraft.resources.Identifier MARK_TEXTURE =
             fr.clixmods.mcsc.mod.MCSkinCreatorClient.id("preview/icon");
-    private static final BufferedImage MARK_IMAGE = readMark();
+    private static final BufferedImage MARK_IMAGE = read("icon.png");
+    private static final BufferedImage TOOLS_IMAGE = read("textures/gui/tools.png");
 
-    private static BufferedImage readMark() {
+    private static BufferedImage read(String asset) {
         try (java.io.InputStream stream =
-                     EditorPreview.class.getResourceAsStream("/assets/mcskincreator/icon.png")) {
+                     EditorPreview.class.getResourceAsStream("/assets/mcskincreator/" + asset)) {
             return stream == null ? null : javax.imageio.ImageIO.read(stream);
         } catch (java.io.IOException failure) {
             return null;
@@ -201,6 +241,9 @@ public final class EditorPreview {
         canvas.supply(Tiles.texture(), grain());
         if (MARK_IMAGE != null) {
             canvas.supply(MARK_TEXTURE, MARK_IMAGE);
+        }
+        if (TOOLS_IMAGE != null) {
+            canvas.supply(ToggleButton.TOOLS, TOOLS_IMAGE);
         }
         // The game's own ground is behind this screen; the preview needs something
         // there to tell a panel's edge from the end of the picture.

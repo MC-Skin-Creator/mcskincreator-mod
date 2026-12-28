@@ -58,7 +58,7 @@ public class PixelButton extends Element {
      * where they are put, and they are the same marks the layer rows already use.
      */
     public enum Glyph {
-        NONE, PLUS, CHEVRON_LEFT, CHEVRON_RIGHT, CROSS, PLAY, PAUSE
+        NONE, PLUS, MINUS, CHEVRON_LEFT, CHEVRON_RIGHT, CROSS, PLAY, PAUSE
     }
 
     private final Component label;
@@ -205,6 +205,7 @@ public class PixelButton extends Element {
         int top = this.y + (height - size) / 2 + (down ? 1 : 0);
         switch (mark) {
             case PLUS -> Surface.plus(canvas, left, top, size, ink);
+            case MINUS -> Surface.minus(canvas, left, top, size, ink);
             case CROSS -> Surface.cross(canvas, left, top, size, ink);
             case CHEVRON_LEFT -> Surface.chevron(canvas, left, top, size, false, ink);
             case CHEVRON_RIGHT -> Surface.chevron(canvas, left, top, size, true, ink);
