@@ -9,6 +9,8 @@
 
 ### Corrections
 - Correction de la recherche de la bibliothèque qui manquait les noms accentués avant la réponse du serveur : taper `chatains` trouve « Châtains » tout de suite.
+- Correction d'*Annuler* et *Rétablir* qui laissaient le panneau *Calques* tel quel : les réglages ou les couleurs changés juste après pouvaient être perdus.
+- Correction d'*Annuler* qui restait grisé après avoir masqué un calque ou déplacé un curseur.
 
 ## 0.6.0 — 2026-12-26
 

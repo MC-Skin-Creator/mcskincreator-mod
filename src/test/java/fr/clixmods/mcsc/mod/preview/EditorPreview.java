@@ -70,6 +70,7 @@ public final class EditorPreview {
 
     public EditorPreview(String language) {
         Translations.install(language);
+        this.history.onMoved(this::invalidate);
 
         this.topBar = new TopBar(this.history, EditorPreview::mark, () -> { }, () -> { },
                 () -> !this.catalog.models().isEmpty(), () -> { }, () -> { }, () -> { });
@@ -93,6 +94,17 @@ public final class EditorPreview {
 
     public SkinProject project() {
         return this.project;
+    }
+
+    public History history() {
+        return this.history;
+    }
+
+    /** Lays the editor out again if something asked for it, and only then. */
+    public void settle(int width, int height) {
+        if (!this.laidOut) {
+            render(width, height);
+        }
     }
 
     /** Hands the panels a catalogue, the way the screen does once it has loaded one. */
@@ -196,12 +208,22 @@ public final class EditorPreview {
         return paint(width, height, 1);
     }
 
-    private BufferedImage paint(int width, int height, int scale) {
+    /** One more frame of the editor as it is laid out, with no layout first. */
+    public void paintAgain(int width, int height) {
+        this.chrome.draw(new Paint(canvas(width, height, 1), -1, -1, 0L, null), 0.0F);
+    }
+
+    private static ImageCanvas canvas(int width, int height, int scale) {
         ImageCanvas canvas = new ImageCanvas(width, height, scale);
         canvas.supply(Tiles.texture(), grain());
         if (MARK_IMAGE != null) {
             canvas.supply(MARK_TEXTURE, MARK_IMAGE);
         }
+        return canvas;
+    }
+
+    private BufferedImage paint(int width, int height, int scale) {
+        ImageCanvas canvas = canvas(width, height, scale);
         // The game's own ground is behind this screen; the preview needs something
         // there to tell a panel's edge from the end of the picture.
         canvas.fill(0, 0, width, height, 0xFF202225);

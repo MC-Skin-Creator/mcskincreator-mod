@@ -65,6 +65,8 @@ public class TopBar extends Element {
 
     private final List<Element> children = new ArrayList<>();
     private final List<Integer> separators = new ArrayList<>();
+    private PixelButton undo;
+    private PixelButton redo;
 
     /**
      * @param logo the mark to draw, or null for none. Asked for rather than looked up,
@@ -121,8 +123,9 @@ public class TopBar extends Element {
         PixelButton models = new PixelButton(Component.translatable("gui.mcskincreator.models"),
                 PixelButton.Style.NORMAL, this.onModels)
                 .withTooltip(Component.translatable("gui.mcskincreator.models.tooltip"));
-        undo.setEnabled(this.history.canUndo());
-        redo.setEnabled(this.history.canRedo());
+        this.undo = undo;
+        this.redo = redo;
+        followHistory();
         List<PixelButton> all = new ArrayList<>(List.of(export, undo, redo, fresh, skins));
         if (this.hasModels.getAsBoolean()) {
             all.add(models);
@@ -170,6 +173,15 @@ public class TopBar extends Element {
         }
     }
 
+    /**
+     * Greys out whichever of the two has nothing to do. Asked on every frame, because an
+     * edit that moves nothing — hiding a layer, a slider — is recorded without a layout.
+     */
+    private void followHistory() {
+        this.undo.setEnabled(this.history.canUndo());
+        this.redo.setEnabled(this.history.canRedo());
+    }
+
     /** The badge is small: it says what the product is, not what to do next. */
     private int betaWidth(Canvas canvas) {
         return canvas.smallTextWidth(Component.translatable("gui.mcskincreator.beta"))
@@ -178,6 +190,7 @@ public class TopBar extends Element {
 
     @Override
     public void draw(Paint paint) {
+        followHistory();
         Canvas canvas = paint.canvas();
         // The site's header strip: one flat dark band, ruled off from the columns that
         // hang under it. Not the panel material — a panel's frame at this height is

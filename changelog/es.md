@@ -9,6 +9,8 @@
 
 ### Correcciones
 - Corregida la búsqueda de la biblioteca, que no encontraba los nombres con acentos hasta que respondía el servidor: al escribir `chatains` aparece «Châtains» enseguida.
+- Corregidos *Deshacer* y *Rehacer*, que dejaban el panel *Capas* como estaba: los ajustes o colores cambiados justo después podían perderse.
+- Corregido *Deshacer*, que seguía en gris después de ocultar una capa o mover un deslizador.
 
 ## 0.6.0 — 2026-12-26
 
