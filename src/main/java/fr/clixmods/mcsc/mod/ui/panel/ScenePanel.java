@@ -164,6 +164,11 @@ public class ScenePanel extends Element {
         // The choosers come and go with the view, and a stroke does not outlive its sheet.
         painting().finish();
         this.view = view;
+        if (view != View.MODEL && this.cameraMode.overlaysGame()) {
+            // The game centres the character in the window, under the texture.
+            this.cameraMode = CameraMode.WORKSHOP;
+            this.gameCamera.take(this.cameraMode, this.backdrop.needsWorld());
+        }
         this.relayout.run();
     }
 
@@ -494,9 +499,13 @@ public class ScenePanel extends Element {
         this.relayout.run();
     }
 
-    private void chooseCamera(CameraMode mode) {
+    /** Looks through another camera. One that shows the world needs the window to itself. */
+    public void chooseCamera(CameraMode mode) {
         if (this.cameraMode == mode) {
             return;
+        }
+        if (mode.overlaysGame()) {
+            show(View.MODEL);
         }
         this.cameraMode = mode;
         this.gameCamera.take(mode, this.backdrop.needsWorld());

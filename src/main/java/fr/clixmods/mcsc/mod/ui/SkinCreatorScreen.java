@@ -326,6 +326,8 @@ public class SkinCreatorScreen extends Screen {
     private byte[] baseOf;
     /** The element under the pointer in the library, laid over the stack while it is. */
     private byte[] hovered;
+    /** Whether that is the whole skin already, rather than an element to lay over it. */
+    private boolean hoveredWhole;
     /** The atlas revision the composed sheet was made from. */
     private int composedAtlases = -1;
     /**
@@ -496,7 +498,9 @@ public class SkinCreatorScreen extends Screen {
      * pair of eyes emptied the scene and showed two eyes floating in it — which answers
      * "what would this look like" by taking away everything it would look like against.
      * The element is laid over the composed skin instead, on top of everything, so it
-     * shows whole even when picking it would slip it under another layer.
+     * shows whole even when picking it would slip it under another layer. A body is the
+     * exception, as on the site: laid on top it would undress the character, so it is
+     * shown where it goes, under the clothes and in place of the one that is there.
      *
      * <p>Nothing is written to the project, so cancelling costs nothing and can never
      * leave a stray layer behind.
@@ -515,11 +519,28 @@ public class SkinCreatorScreen extends Screen {
         // rather than left to paint over the element and then reset the texture.
         this.highlight.drop();
         this.highlighting = false;
-        this.hovered = LibraryPanel.OUTFIT_SHEET.equals(tile.category().id())
+        this.hoveredWhole = tile.category().single();
+        this.hovered = this.hoveredWhole ? withBody(tile)
+                : LibraryPanel.OUTFIT_SHEET.equals(tile.category().id())
                 ? outfitClothes(tile)
                 : buffer(this.sprites.get(tile.category().id()),
                         tile.item().atlasIndex(this.project.isSlim()));
         showHovered();
+    }
+
+    /**
+     * The whole skin with another body under it.
+     *
+     * @return null while that body is still downloading
+     */
+    private byte[] withBody(ItemTile tile) {
+        if (!this.sprites.containsKey(tile.category().id())) {
+            return null;
+        }
+        SkinProject dressed = new SkinProject();
+        dressed.restore(this.project.snapshot());
+        dressed.add(tile.category(), tile.item(), this.minecraft.options.languageCode);
+        return Composite.of(dressed, this::atlasBuffer);
     }
 
     /**
@@ -651,9 +672,10 @@ public class SkinCreatorScreen extends Screen {
     /** The element under the pointer, laid over the stack. */
     private void showHovered() {
         NativeImage base = base();
-        if (base == null || this.hovered == null) {
+        if (base == null || this.hovered == null || this.hoveredWhole) {
             // Nothing composed yet, so there is nothing to lay it over: the element on
-            // its own is the best answer available, and it is the old one.
+            // its own is the best answer available, and it is the old one. A whole skin
+            // needs nothing under it either.
             if (this.hovered != null) {
                 show(this.hovered);
             }

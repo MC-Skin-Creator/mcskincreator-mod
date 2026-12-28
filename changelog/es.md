@@ -46,6 +46,7 @@
 - Corregidos los créditos de las skins predeterminadas de Minecraft, como Steve y Alex, que decían que no están publicadas aquí.
 - Corregida la búsqueda de la biblioteca, que dejaba resultados fuera cuando había más de 500.
 - Corregida la vista previa de un elemento o de un conjunto, que desaparecía al volver con el ratón al anterior.
+- Corregidas las pieles, que tapaban la ropa al pasar el ratón sobre ellas en la biblioteca.
 - Corregidos los controles que se solapaban o desaparecían alrededor de la vista previa en ventanas pequeñas.
 - Corregido el Tamaño de interfaz, que volvía a un valor equivocado tras redimensionar la ventana con el editor abierto.
 

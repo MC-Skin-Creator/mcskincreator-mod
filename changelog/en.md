@@ -46,6 +46,7 @@
 - Fixed the credits of Minecraft's default skins, such as Steve and Alex, saying they are not published here.
 - Fixed the library search leaving matches out when there were more than 500.
 - Fixed the preview of an item or an outfit going away when you moved the mouse back to the one before.
+- Fixed a skin tone hiding the clothes while you point at it in the library.
 - Fixed controls overlapping or missing around the preview in small windows.
 - Fixed the wrong GUI Scale coming back after resizing the window with the editor open.
 

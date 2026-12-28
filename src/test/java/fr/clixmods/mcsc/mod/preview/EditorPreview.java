@@ -23,6 +23,7 @@ import fr.clixmods.mcsc.mod.paint.RecentColors;
 import fr.clixmods.mcsc.mod.project.RandomSkin;
 import fr.clixmods.mcsc.mod.project.SkinProject;
 import fr.clixmods.mcsc.mod.scene.BackdropSettings;
+import fr.clixmods.mcsc.mod.scene.CameraMode;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
 import fr.clixmods.mcsc.mod.skin.Composite;
 import fr.clixmods.mcsc.mod.skin.PreviewSkin;
@@ -173,6 +174,10 @@ public final class EditorPreview {
         @Override
         public boolean available() {
             return this.inWorld;
+        }
+
+        @Override
+        public void take(CameraMode mode, boolean worldBackdrop) {
         }
     }
 
