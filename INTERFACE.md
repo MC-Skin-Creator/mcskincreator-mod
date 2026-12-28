@@ -235,11 +235,15 @@ looking at.
 write its ten out by hand — limb angles, cycle lengths, a coordinate change and a
 test measuring which arm ends up inside the skull. Here walking is a walk speed and
 crouching is a boolean, and the game animates it: `scene/ScenePose` sets fields the
-player model already reads. Which is also why the list is shorter. The site's wave
-and T-pose are not in the game's player model, and reaching them would mean driving
-the model's parts directly — the one route that is not the same call on both
-Minecraft targets — so they are absent rather than dead, like everything else whose
-target is empty.
+player model already reads.
+
+**The wave and the T-pose are the two the game does not have.** Its item poses were looked
+at first: throwing a trident lifts an arm but cannot wave it, and nothing spreads both. So
+those two are arm angles, the site's own, in `scene/ArmBend`, put on the model once the
+game has bent it — by `ModelFigure` before 1.21.2 and by `HumanoidModelMixin` from there
+on, for the editor's figure and the character in the world alike. The exports read the same
+class, so there is one wave and not three. The arm goes up around x and only opens around
+z, which is what keeps it out of the head; `ScenePoseTest` and `FigurePoseTest` measure it.
 
 **Under a camera that shows the world, the editor is a layer over the game.** The
 screen paints no backdrop — and overrides vanilla's, which blurs what is behind and

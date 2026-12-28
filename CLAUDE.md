@@ -74,8 +74,9 @@ src/main/java/fr/clixmods/mcsc/mod/
 │                               views borrow
 ├── account/                   the Mojang upload, and the only code that holds the session token;
 │                               also reads, without it, which skin the account wears
-├── mixin/                     the five mixins: the skin worn before Mojang propagates it,
+├── mixin/                     the six mixins: the skin worn before Mojang propagates it,
 │                               the character posed in the world for the in-game view,
+│                               the arms of the two poses the game does not have,
 │                               the HUD left undrawn while a world view is open,
 │                               and, on Quilt alone, the screen event and the mod's own
 │                               resources, which the other loaders provide
@@ -436,11 +437,11 @@ the entity route".
 
 ## Mixins
 
-There are **five**, and the bar for a sixth is the same one all five cleared: there
-is no public way in, and the alternative is worse. Three apply on every loader; the
+There are **six**, and the bar for a seventh is the same one all six cleared: there
+is no public way in, and the alternative is worse. Four apply on every loader; the
 other two, `ScreenMixin` and `ResourceManagerMixin`, on Quilt alone. Everything else the mod does, it does
 through public API. Before 1.21.2 the in-game view's posing takes two classes instead
-of `AvatarRendererMixin`, and from 1.21.2 to 1.21.5 an accessor joins it — see below —
+of `AvatarRendererMixin` and `HumanoidModelMixin`, and from 1.21.2 to 1.21.5 an accessor joins it — see below —
 and which of them a target lists is written into `mcskincreator.mixins.json` by the
 build scripts (`poseMixins`).
 
@@ -471,6 +472,16 @@ renderer that came before `AvatarRenderer`, with a `PlayerRenderState`. Up to 1.
 **`mixin/EntityRenderDispatcherAccessor`** reads the dispatcher's private map of player
 renderers, which the editor's figure is drawn with there and which the dispatcher only
 hands out for an entity.
+
+**`mixin/HumanoidModelMixin`** (1.21.2 onwards) holds the arms for the wave and the T-pose,
+at the end of `HumanoidModel#setupAnim`. No field of a render state leads to either, the
+game bends the model again just before drawing it, and the editor's own figure goes through
+that model too, so this one serves both views. It is on the humanoid model and not the
+player's because armour is bent on its own from the same state. `WorldPose.armsOf` decides
+from the state it is handed: `PosedState` carries the arms of a figure the mod builds, and
+the character in the world is known by their entity's number. Keep it a question about that
+state rather than a note of the last one posed: a shader pack fills in several per frame.
+`setupAnim(HumanoidRenderState)` has the same signature from 1.21.2 to 26.4.1.
 
 **`mixin/PlayerModelMixin` and `mixin/PlayerRendererMixin`** do the same before 1.21.2,
 which has no render state to pose: the first bends the model at the end of

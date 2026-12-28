@@ -7,6 +7,7 @@
 - Añadido *Guardar un render*: el personaje entero en un PNG de hasta 1536 por 2048 píxeles, en la pose y desde el ángulo que elijas.
 - Añadido *Guardar un GIF giratorio*: tu personaje girando sobre sí mismo, en bucle.
 - Añadido *Guardar una hoja de rotación*: todas las imágenes del giro en un solo PNG.
+- Añadidas dos poses, *Saludando* y *Pose en T*, en el editor, en la vista en el juego y en las imágenes exportadas.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.

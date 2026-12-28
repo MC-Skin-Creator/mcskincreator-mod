@@ -7,6 +7,7 @@
 - Added *Save a render*: the whole character as a PNG of up to 1536 by 2048 pixels, in the pose and at the angle you choose.
 - Added *Save a turning GIF*: your character turning on the spot, on a loop.
 - Added *Save a rotation sheet*: every frame of the turn on a single PNG.
+- Added two poses, *Waving* and *T-pose*, in the editor, in the in-game view and in the exported pictures.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.
