@@ -102,7 +102,7 @@ public final class EditorChrome {
         foldForTheWorld();
 
         this.topBar.setBounds(0, 0, width, Metrics.TOP_BAR_HEIGHT);
-        this.topBar.layout(canvas);
+        this.topBar.layout(canvas, height);
 
         int top = Metrics.TOP_BAR_HEIGHT;
         if (width >= columnsMinimum()) {
@@ -113,9 +113,9 @@ public final class EditorChrome {
             this.layers.setVisible(true);
 
             int libraryWidth = this.library.folded()
-                    ? Metrics.COLLAPSED_WIDTH : Metrics.LIBRARY_WIDTH;
+                    ? Metrics.COLLAPSED_WIDTH : Metrics.libraryWidth(width);
             int layersWidth = this.layers.folded()
-                    ? Metrics.COLLAPSED_WIDTH : Metrics.LAYERS_WIDTH;
+                    ? Metrics.COLLAPSED_WIDTH : Metrics.layersWidth(width);
             this.library.setBounds(0, top, libraryWidth, height - top);
             this.layers.setBounds(width - layersWidth, top, layersWidth, height - top);
             this.scene.setBounds(libraryWidth, top,
@@ -179,7 +179,7 @@ public final class EditorChrome {
             this.scene.setBounds(0, top, this.width, usableBottom - top - drawerHeight);
             open.setBounds(0, usableBottom - drawerHeight, this.width, drawerHeight);
         } else {
-            int drawerWidth = Math.min(Metrics.LIBRARY_WIDTH, this.width / 2);
+            int drawerWidth = Math.min(Metrics.libraryWidth(this.width), this.width / 2);
             open.setBounds(0, top, drawerWidth, usableBottom - top);
             this.scene.setBounds(drawerWidth, top, this.width - drawerWidth, usableBottom - top);
         }
@@ -192,7 +192,7 @@ public final class EditorChrome {
 
     /** Below this width the two columns and the scene no longer fit side by side. */
     private int columnsMinimum() {
-        return Metrics.LIBRARY_WIDTH + Metrics.LAYERS_WIDTH + Metrics.MIN_SCENE_WIDTH;
+        return Metrics.MIN_LIBRARY_WIDTH + Metrics.MIN_LAYERS_WIDTH + Metrics.MIN_SCENE_WIDTH;
     }
 
     /** True while the side columns are drawers rather than columns. */

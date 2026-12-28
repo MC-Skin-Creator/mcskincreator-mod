@@ -123,7 +123,7 @@ class WindowPreviewTest {
         EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog())
                 .withLayers(5).withWindow(window).pointingAt(pointerX, pointerY);
         // A 1080p window, at the scale the editor takes in one: what a player sees.
-        int scale = EditorScale.scaleFor(1080, 4);
+        int scale = EditorScale.scaleFor(1920, 1080, 4, EditorScale.AUTOMATIC);
         ImageIO.write(preview.render(1920 / scale, 1080 / scale, scale), "png",
                 OUTPUT.resolve(name + ".png").toFile());
     }

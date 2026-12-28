@@ -7,9 +7,11 @@
  */
 package fr.clixmods.mcsc.mod.preview;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,9 @@ import org.junit.jupiter.api.Test;
 import fr.clixmods.mcsc.mod.ui.EditorChrome;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.panel.Panel;
+import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
+import fr.clixmods.mcsc.mod.ui.widget.ListEntry;
+import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
 
 /**
  * Where everything landed, checked rather than looked at.
@@ -95,6 +100,79 @@ class EditorGeometryTest {
                 () -> "the scene vanished at " + width + "x" + height));
     }
 
+    /** What stands on the picture stands beside its neighbours, not on them. */
+    @Test
+    void theSceneControlsNeverOverlap() {
+        forEverySize((chrome, width, height) -> {
+            List<Element> controls = chrome.scene().controls().stream()
+                    .filter(element -> element instanceof Dropdown || element instanceof PixelButton)
+                    .toList();
+            for (int first = 0; first < controls.size(); first++) {
+                for (int second = first + 1; second < controls.size(); second++) {
+                    Element one = controls.get(first);
+                    Element other = controls.get(second);
+                    assertFalse(overlap(one.hitBox(), other.hitBox()),
+                            () -> describe(one) + " is on " + describe(other)
+                                    + " at " + width + "x" + height);
+                }
+            }
+        });
+    }
+
+    /** From the smallest screen the automatic scale gives, nothing of the scene is missing. */
+    @Test
+    void theSceneKeepsAllItsControls() {
+        forEverySize((chrome, width, height) -> {
+            if (width < 427) {
+                return;
+            }
+            long menus = chrome.scene().controls().stream()
+                    .filter(Dropdown.class::isInstance).count();
+            assertEquals(4, menus, "view, camera, backdrop and pose at " + width + "x" + height);
+        });
+    }
+
+    /** The size menu is the way back from a size that was too big: it cannot go missing. */
+    @Test
+    void theSizeMenuAndExportAreAlwaysInTheBar() {
+        forEverySize((chrome, width, height) -> {
+            if (width < 320) {
+                return;
+            }
+            List<Element> bar = chrome.topBar().children();
+            assertTrue(bar.stream().anyMatch(Dropdown.class::isInstance),
+                    "no size menu at " + width + "x" + height);
+            Element last = bar.stream().filter(PixelButton.class::isInstance).findFirst()
+                    .orElseThrow();
+            assertTrue(last.x() + last.width() > width - 10,
+                    "export left the end of the bar at " + width + "x" + height);
+        });
+    }
+
+    /** Every category is one press away, or in the one menu that stands in for the list. */
+    @Test
+    void everyCategoryCanBeReached() {
+        forEverySize((chrome, width, height) -> {
+            if (!chrome.library().visible() || chrome.library().folded()) {
+                return;
+            }
+            List<Element> targets = chrome.library().hitTargets();
+            long lines = targets.stream().filter(ListEntry.class::isInstance).count();
+            boolean menu = targets.stream().anyMatch(Dropdown.class::isInstance);
+            assertTrue(menu != lines > 0,
+                    "either the list or the menu, never both, at " + width + "x" + height);
+            if (lines > 0 && height >= 360) {
+                assertTrue(lines >= 14, "only " + lines + " categories on screen at "
+                        + width + "x" + height);
+            }
+        });
+    }
+
+    private static boolean overlap(int[] one, int[] other) {
+        return one[0] < other[0] + other[2] && other[0] < one[0] + one[2]
+                && one[1] < other[1] + other[3] && other[1] < one[1] + one[3];
+    }
+
     private interface Check {
         void run(EditorChrome chrome, int width, int height);
     }
@@ -107,16 +185,30 @@ class EditorGeometryTest {
      * width — so the interesting sizes are not round numbers and nobody would have
      * picked them by hand.
      */
-    private void forEverySize(Check check) {
+    private static void forEverySize(Check check) {
+        for (Sized sized : EVERY_SIZE) {
+            check.run(sized.chrome(), sized.width(), sized.height());
+        }
+    }
+
+    private record Sized(EditorChrome chrome, int width, int height) {
+    }
+
+    /** Laid out once for the whole class: no check changes what it looks at. */
+    private static final List<Sized> EVERY_SIZE = everySize();
+
+    private static List<Sized> everySize() {
+        List<Sized> sizes = new ArrayList<>();
         for (int width = 200; width <= 1500; width += 17) {
             for (int height : new int[] {240, 360, 540, 720, 900}) {
-                EditorPreview preview = new EditorPreview()
+                EditorPreview preview = new EditorPreview(EditorPreview.LONGEST_LANGUAGE, true)
                         .withCatalog(EditorPreview.sampleCatalog())
                         .withLayers(5);
                 preview.render(width, height);
-                check.run(preview.chrome(), width, height);
+                sizes.add(new Sized(preview.chrome(), width, height));
             }
         }
+        return sizes;
     }
 
     private static String describe(Element element) {

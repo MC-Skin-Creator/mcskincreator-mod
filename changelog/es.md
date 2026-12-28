@@ -2,13 +2,21 @@
 
 ## Próxima versión
 
+### Novedades
+- Añadido un menú *Tamaño* en la barra superior, para agrandar o reducir el editor sin tocar el Tamaño de interfaz del juego. *Auto* sigue a tu ventana.
+
 ### Mejoras
+- El editor se lee mejor: los nombres, las categorías y los ajustes se escriben ahora hasta el doble de grandes, y el editor crece con tu ventana.
+- Todas las categorías de la biblioteca están ahora en una sola lista junto a los elementos, a un clic, en lugar de dos menús.
+- Las barras de opacidad, tono, saturación y brillo ocupan ahora una línea cada una, lo que deja más sitio a las capas. Haz clic derecho en una barra para restablecerla.
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.
 - Elegir uno de los *Modelos* crea ahora una skin nueva en *Mis skins*, con el nombre del modelo. La skin que estabas editando se queda como estaba.
 - Un panel plegado muestra ahora su nombre a lo largo de una barra fina. Haz clic en cualquier parte de la barra para volver a abrirlo.
 
 ### Correcciones
 - Corregida la búsqueda de la biblioteca, que no encontraba los nombres con acentos hasta que respondía el servidor: al escribir `chatains` aparece «Châtains» enseguida.
+- Corregidos los controles que se solapaban o desaparecían alrededor de la vista previa en ventanas pequeñas.
+- Corregido el Tamaño de interfaz, que volvía a un valor equivocado tras redimensionar la ventana con el editor abierto.
 
 ## 0.6.0 — 2026-12-26
 

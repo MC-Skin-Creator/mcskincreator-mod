@@ -58,7 +58,8 @@ public class PixelButton extends Element {
      * where they are put, and they are the same marks the layer rows already use.
      */
     public enum Glyph {
-        NONE, PLUS, CHEVRON_LEFT, CHEVRON_RIGHT, CROSS, PLAY, PAUSE
+        NONE, PLUS, CHEVRON_LEFT, CHEVRON_RIGHT, CROSS, PLAY, PAUSE, UNDO, REDO,
+        QUESTION
     }
 
     private final Component label;
@@ -79,9 +80,14 @@ public class PixelButton extends Element {
     }
 
     /** What the button says it does — never a restatement of its own label. */
-    @SuppressWarnings("unchecked")
     public <T extends PixelButton> T withTooltip(Component text) {
-        this.tooltip = List.of(text);
+        return withTooltip(List.of(text));
+    }
+
+    /** The same, for an explanation that takes more than one line. */
+    @SuppressWarnings("unchecked")
+    public <T extends PixelButton> T withTooltip(List<Component> lines) {
+        this.tooltip = List.copyOf(lines);
         return (T) this;
     }
 
@@ -210,6 +216,9 @@ public class PixelButton extends Element {
             case CHEVRON_RIGHT -> Surface.chevron(canvas, left, top, size, true, ink);
             case PLAY -> Surface.play(canvas, left, top, size, ink);
             case PAUSE -> Surface.pause(canvas, left, top, size, ink);
+            case UNDO -> Surface.turnBack(canvas, left, top, size, false, ink);
+            case REDO -> Surface.turnBack(canvas, left, top, size, true, ink);
+            case QUESTION -> Surface.question(canvas, left, top, size, ink);
             default -> {
                 // NONE never reaches here.
             }

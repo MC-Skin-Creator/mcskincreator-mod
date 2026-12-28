@@ -106,7 +106,7 @@ import net.minecraft.sounds.SoundEvents;
  * {@link EditorChrome}'s, and nothing here works a pixel out.
  *
  * <p>The widgets are the mod's own rather than the game's, because half of them — a
- * category tab, an element thumbnail, a layer row — have no vanilla equivalent to
+ * line of the category list, an element thumbnail, a layer row — have no vanilla equivalent to
  * dress. The mechanics the game is right about stay the game's: its font, its GUI
  * scale, the player model, and a focus ring a keyboard can walk, which is also how
  * everything the site reveals on hover stays reachable without a mouse.
@@ -307,10 +307,7 @@ public class SkinCreatorScreen extends Screen {
         // Before anything is measured: taking the scale changes what a pixel is, and
         // every size below is in pixels. A resize makes the game recompute the scale
         // from the options, so this runs on every layout rather than once.
-        if (this.scale.apply(this.minecraft)) {
-            this.width = this.minecraft.getWindow().getGuiScaledWidth();
-            this.height = this.minecraft.getWindow().getGuiScaledHeight();
-        }
+        takeScale();
 
         Tiles.ensureRegistered();
 
@@ -318,7 +315,7 @@ public class SkinCreatorScreen extends Screen {
             this.topBar = new TopBar(this.history,
                     this::mark,
                     this::startOver, this::openModels, () -> !catalog.models().isEmpty(),
-                    this::openExport, this::openSkins, this::openAbout);
+                    this::openExport, this::openSkins, this::openAbout, new InterfaceSize());
             this.library = new LibraryPanel(this::relayout, this::name, this.sprites::get,
                     this.project::isSlim, this::isUsed, this::stack, this::wear,
                     this::openProvenance, this::previewItem, this::openFooterLink,
@@ -347,6 +344,42 @@ public class SkinCreatorScreen extends Screen {
         } else {
             loadCatalog();
         }
+    }
+
+    /** Takes the scale the editor is drawn at, and the size of the screen that comes with it. */
+    private void takeScale() {
+        if (this.scale.apply(this.minecraft, InterfaceSettings.get().scale())) {
+            this.width = this.minecraft.getWindow().getGuiScaledWidth();
+            this.height = this.minecraft.getWindow().getGuiScaledHeight();
+        }
+    }
+
+    /** The size menu of the top bar, and the keys that do the same. */
+    private final class InterfaceSize implements TopBar.Size {
+        @Override
+        public List<Integer> choices() {
+            return EditorScale.choices(SkinCreatorScreen.this.minecraft);
+        }
+
+        /** The choice, brought back into what this window holds when it was made in a larger one. */
+        @Override
+        public int chosen() {
+            return Math.min(InterfaceSettings.get().scale(), choices().size() - 1);
+        }
+
+        @Override
+        public void choose(int scale) {
+            InterfaceSettings.get().setScale(scale);
+            takeScale();
+            relayout();
+        }
+    }
+
+    /** One size up or down from what is on screen, whether it was chosen or automatic. */
+    private void stepSize(int step) {
+        InterfaceSize size = new InterfaceSize();
+        size.choose(EditorScale.step((int) this.minecraft.getWindow().getGuiScale(), step,
+                size.choices().size() - 1));
     }
 
     /** An entry's label in the player's language, which the catalogue carries itself. */
@@ -2366,6 +2399,7 @@ public class SkinCreatorScreen extends Screen {
             if (element.overlayActive()) {
                 // The wheel belongs to whatever is open over the screen, not to the
                 // column it happens to be floating above.
+                element.overlayScroll(scrollY);
                 return true;
             }
         }
@@ -2457,6 +2491,18 @@ public class SkinCreatorScreen extends Screen {
         }
         if (control && key == InputConstants.KEY_S) {
             openExport();
+            return true;
+        }
+        if (control && (key == InputConstants.KEY_EQUALS || key == InputConstants.KEY_ADD)) {
+            stepSize(1);
+            return true;
+        }
+        if (control && key == InputConstants.KEY_MINUS) {
+            stepSize(-1);
+            return true;
+        }
+        if (control && (key == InputConstants.KEY_0 || key == InputConstants.KEY_NUMPAD0)) {
+            new InterfaceSize().choose(EditorScale.AUTOMATIC);
             return true;
         }
         return unhandled.getAsBoolean();

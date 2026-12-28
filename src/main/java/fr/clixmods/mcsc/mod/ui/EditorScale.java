@@ -7,6 +7,9 @@
  */
 package fr.clixmods.mcsc.mod.ui;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.Minecraft;
 
@@ -15,51 +18,33 @@ import net.minecraft.client.Minecraft;
  *
  * <p>This screen is a workbench, not a menu. A menu needs six buttons legible from the
  * sofa; this needs three columns, a grid of thumbnails, a stack of layers and four
- * settings at once, and at the scale most people play at it gets 480 by 270 pixels to
- * do that in. The game's font is 8 of those pixels tall — a tenth of the height of a
- * layer row — so everything around it has to be big too, and the result reads as an
- * interface designed for a phone.
+ * settings at once, and at the GUI scale most people play at it would get 480 by 270
+ * pixels to do that in. So it takes the window's scale for as long as it is open, and
+ * gives the player's back when it closes.
  *
- * <p>The font is the floor here and it cannot be lowered: it is a bitmap, and half a
- * pixel of it is not half a letter, it is a broken letter. Drawing the editor smaller
- * within the player's scale would mean scaling by two thirds and mangling every glyph
- * on screen. The only way to fit more interface into the same window is to give the
- * whole window a smaller scale, which is what this does.
+ * <h2>Which scale</h2>
  *
- * <h2>Why it asks for a number of rows and not a number of pixels</h2>
+ * <p>The player's choice when they made one, from the size menu of the top bar or with
+ * Ctrl and the plus, minus and zero keys. Otherwise the <strong>largest</strong> scale
+ * that still leaves the editor {@value #DESIGN_ROWS} rows and {@value #DESIGN_COLUMNS}
+ * columns of its own pixels, and never less than {@value #SMALLEST_READABLE}: below it a
+ * letter is eight screen pixels tall, which is a size nobody reads.
  *
- * <p>The first version of this asked for the largest whole scale that still left the
- * editor 1280 by 720, and that was the wrong question. A 1080p window can hold 1280 by
- * 720 at a scale of <em>one</em> — so that is what it was given, and one game pixel
- * became one screen pixel. The editor was laid out correctly and drawn a third of the
- * size it should have been: every label four screen pixels tall, on a 24 inch monitor.
- * Fitting is not the constraint. <strong>How big a pixel ends up</strong> is.
- *
- * <p>So the question asked here is the other way round: which is the largest scale this
- * window can carry that still leaves the editor {@value #DESIGN_ROWS} rows of its own
- * pixels? More rows than that is not more room, it is the same layout drawn smaller —
- * and past a point, drawn too small to read. Fewer is the layout folding its columns
- * into drawers, which it knows how to do.
- *
- * <p>And the scale is <strong>even</strong>, which is the other half of the answer to
- * "the text is too big". The editor draws its secondary text at half the font's size,
- * and half of an even scale is a whole screen pixel: the bitmap lands on the grid
- * exactly. An odd scale would smear every one of those letters, so an odd scale is not
- * taken, whatever the extra rows would have been worth.
- *
- * <p>Height decides it alone. Width only ever varies the amount of scene between the
- * two columns, and the layout handles a narrow one; height is what the stack of layers
- * and the grid of thumbnails are actually competing for.
+ * <p>Any whole scale will do, odd ones included. The secondary text used to be the font
+ * at a half, which only lands on the screen's grid at an even scale, so a 1440p window
+ * was given the scale of a 1080p one and an interface a quarter smaller than it should
+ * have been. {@link fr.clixmods.mcsc.mod.style.SmallText} now works its size out from
+ * the scale instead, in whole screen pixels at every one of them.
  *
  * <table border="1">
- *   <caption>What that comes to, on the windows people have</caption>
+ *   <caption>What automatic comes to, on the windows people have</caption>
  *   <tr><th>window</th><th>scale</th><th>the editor's own pixels</th></tr>
  *   <tr><td>1280 x 720</td><td>2</td><td>640 x 360</td></tr>
  *   <tr><td>1366 x 768</td><td>2</td><td>683 x 384</td></tr>
  *   <tr><td>1600 x 900</td><td>2</td><td>800 x 450</td></tr>
  *   <tr><td>1920 x 1080</td><td>2</td><td>960 x 540</td></tr>
- *   <tr><td>1920 x 1200</td><td>2</td><td>960 x 600</td></tr>
- *   <tr><td>2560 x 1440</td><td>2</td><td>1280 x 720</td></tr>
+ *   <tr><td>2560 x 1440</td><td>3</td><td>853 x 480</td></tr>
+ *   <tr><td>3440 x 1440</td><td>3</td><td>1147 x 480</td></tr>
  *   <tr><td>3840 x 2160</td><td>4</td><td>960 x 540</td></tr>
  * </table>
  *
@@ -75,40 +60,46 @@ import net.minecraft.client.Minecraft;
  * </ul>
  */
 public final class EditorScale {
-    /**
-     * The number of its own rows the editor is laid out for.
-     *
-     * <p>540 is a 1080p window at a scale of two, and it is the size every picture in
-     * {@code build/ui-preview/} is checked at. It is a target and not a minimum: the
-     * scale nearest it wins, so a window that cannot divide down to 540 rows gets the
-     * closest it can rather than nothing.
-     */
-    public static final int DESIGN_ROWS = 540;
+    /** The rows and columns automatic keeps for the editor before it grows the scale. */
+    public static final int DESIGN_ROWS = 480;
+    public static final int DESIGN_COLUMNS = 800;
 
-    /** The player's own scale, kept from the first time this took it. */
+    /** Below this a letter is eight screen pixels tall. The player may still ask for it. */
+    public static final int SMALLEST_READABLE = 2;
+
+    /** The choice that is not a scale: let the window decide. */
+    public static final int AUTOMATIC = 0;
+
+    /** The player's own scale, as the game last set it. Zero while nothing is taken. */
     private int playersOwn;
+    /** The scale this set last, which is how a scale the game set is told from it. */
+    private int taken;
 
     /**
      * Takes the scale, if it is not already the one the editor wants.
      *
+     * @param chosen the player's choice, or {@link #AUTOMATIC}
      * @return true when the scale moved, which means whatever size the caller was told
      *     about is now stale
      */
-    public boolean apply(Minecraft client) {
+    public boolean apply(Minecraft client, int chosen) {
         if (client == null) {
             return false;
         }
         Window window = client.getWindow();
-        int wanted = scaleFor(window.getHeight(), window.calculateScale(0, false));
-        // The scale is a double before 1.21.9 and an int from it; it only ever holds a
+        // The scale is a double before 1.21.6 and an int from it; it only ever holds a
         // whole number, so the cast reads the same value on every target.
-        if ((int) window.getGuiScale() == wanted) {
+        int current = (int) window.getGuiScale();
+        if (current != this.taken) {
+            // Not a scale this set: the first opening, or a resize, after which the game
+            // recomputed it from the options. Either way it is the player's.
+            this.playersOwn = current;
+        }
+        this.taken = scaleFor(window.getWidth(), window.getHeight(), highest(window), chosen);
+        if (current == this.taken) {
             return false;
         }
-        if (this.playersOwn == 0) {
-            this.playersOwn = (int) window.getGuiScale();
-        }
-        window.setGuiScale(wanted);
+        window.setGuiScale(this.taken);
         return true;
     }
 
@@ -118,48 +109,63 @@ public final class EditorScale {
             return;
         }
         Window window = client.getWindow();
-        if ((int) window.getGuiScale() != this.playersOwn) {
-            window.setGuiScale(this.playersOwn);
+        // Never more than the window holds now: it may have shrunk while the editor was
+        // open, to a size where the player's scale and the editor's were the same one.
+        int back = Math.min(this.playersOwn, highest(window));
+        if ((int) window.getGuiScale() != back) {
+            window.setGuiScale(back);
         }
         this.playersOwn = 0;
+        this.taken = 0;
+    }
+
+    /** What the size menu offers in this window: automatic, then every scale it holds. */
+    public static List<Integer> choices(Minecraft client) {
+        return choices(client == null ? SMALLEST_READABLE : highest(client.getWindow()));
+    }
+
+    static List<Integer> choices(int highest) {
+        List<Integer> choices = new ArrayList<>();
+        choices.add(AUTOMATIC);
+        for (int scale = 1; scale <= highest; scale++) {
+            choices.add(scale);
+        }
+        return choices;
+    }
+
+    private static int highest(Window window) {
+        return Math.max(1, window.calculateScale(0, false));
     }
 
     /**
-     * The largest <strong>even</strong> scale that still leaves {@link #DESIGN_ROWS}
-     * rows; failing that, two; failing that, whatever the window can carry.
+     * The scale of a window, worked out from numbers alone so that a table can check it.
      *
-     * <p>Even is the whole point. The editor's small text is the game's font at a half,
-     * and a half of an even scale is a whole screen pixel — the bitmap lands on the grid
-     * and the letters are as sharp as the screen can draw them. At an odd scale the same
-     * text falls between pixels and smears, so the scale that would have been picked for
-     * a few more rows is not worth the text it ruins.
-     *
-     * <p>Failing that, two. A window too short to give the editor its rows at a scale of
-     * two is a window the layout has to fold for anyway, and folding at a readable size
-     * beats three columns nobody can read: 384 rows at two is a 1366x768 laptop, which
-     * is a small screen and not a broken one.
-     *
-     * <p>Split out from the window so it can be checked against a table rather than a
-     * running game. The bug this replaces was a one-line arithmetic mistake that no test
-     * could have caught, because there was nothing to call.
-     *
-     * @param windowHeight the window's height in screen pixels
-     * @param autoScale what the game itself would pick for this window
+     * @param windowWidth  the window's width in screen pixels
+     * @param windowHeight its height
+     * @param highest      the largest scale the game says this window holds
+     * @param chosen       the player's choice, or {@link #AUTOMATIC}
      */
-    public static int scaleFor(int windowHeight, int autoScale) {
-        int highest = Math.max(1, autoScale);
-        int best = 0;
-        for (int scale = 2; scale <= highest; scale += 2) {
-            if (windowHeight / scale >= DESIGN_ROWS) {
+    public static int scaleFor(int windowWidth, int windowHeight, int highest, int chosen) {
+        int limit = Math.max(1, highest);
+        if (chosen > AUTOMATIC) {
+            return Math.min(chosen, limit);
+        }
+        int best = SMALLEST_READABLE;
+        for (int scale = best + 1; scale <= limit; scale++) {
+            if (windowHeight / scale >= DESIGN_ROWS && windowWidth / scale >= DESIGN_COLUMNS) {
                 best = scale;
             }
         }
-        if (best == 0) {
-            best = 2;
-        }
-        // Never past what the game says this window holds, which on a very small one
-        // leaves the odd scale of one — and there the text is soft, because there is
-        // nothing else to be done with a window that size.
-        return Math.max(1, Math.min(best, highest));
+        return Math.min(best, limit);
+    }
+
+    /**
+     * The next size up or down from the one on screen, for the keyboard.
+     *
+     * @param current the scale in force now, whether it was chosen or automatic
+     * @param step    1 for larger, -1 for smaller
+     */
+    public static int step(int current, int step, int highest) {
+        return Math.max(1, Math.min(Math.max(1, highest), current + step));
     }
 }

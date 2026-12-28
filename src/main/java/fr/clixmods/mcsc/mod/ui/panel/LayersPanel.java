@@ -25,6 +25,7 @@ import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
+import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.ScrollPane;
 import fr.clixmods.mcsc.mod.ui.window.ColorWindow;
@@ -47,11 +48,10 @@ import net.minecraft.network.chat.Component;
  *
  * <p>The list scrolls and the settings do not. They are a fixed panel at the foot of
  * the column: what is being adjusted stays under the hand while the list moves, and a
- * slider that can scroll out from under a drag is a slider nobody can use. What makes
- * that safe is that the editor now takes its own scale, so the column has some 450
- * pixels rather than 360 and the settings fit in what is left with room to spare —
- * they are clipped to their own band regardless, so they can never draw over the list
- * the way they did before.
+ * slider that can scroll out from under a drag is a slider nobody can use. Each
+ * setting is one bar and not two lines, which leaves the list the room it needs on a small
+ * window, and the settings are clipped to their own band regardless, so they can never
+ * draw over it.
  *
  * <p>With no selection the settings area says so rather than leaving an empty box,
  * which is what an empty state is for.
@@ -243,11 +243,11 @@ public class LayersPanel extends Panel {
         }
         // The rule that separates the band from the list is part of the band, or the
         // band's own clip cuts it off.
-        int heading = 1 + Metrics.PAD_TIGHT + canvas.smallLineHeight() + Metrics.PAD;
+        int heading = 1 + Metrics.PAD_TIGHT + canvas.smallLineHeight() + Metrics.PAD_TIGHT;
         if (this.project.selected() == null) {
             return heading + canvas.lineHeight() + Metrics.PAD;
         }
-        return heading + (Slider.heightFor(canvas) + Metrics.PAD_TIGHT) * 4
+        return heading + (Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP) * 4 + Metrics.PAD_TIGHT
                 + swatchesHeight(this.project.selected().colorKeys().size())
                 + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
     }
@@ -276,18 +276,19 @@ public class LayersPanel extends Panel {
             return;
         }
         int cursorY = this.settingsTop + 1 + Metrics.PAD_TIGHT
-                + canvas.smallLineHeight() + Metrics.PAD;
+                + canvas.smallLineHeight() + Metrics.PAD_TIGHT;
         int width = right - left;
 
-        cursorY = addSlider(canvas, left, cursorY, width, "opacity", 0, 100,
+        cursorY = addSlider(left, cursorY, width, "opacity", 0, 100, 100,
                 layer::opacity, layer::setOpacity, value -> Component.literal(value + "%"));
-        cursorY = addSlider(canvas, left, cursorY, width, "hue", -180, 180,
+        cursorY = addSlider(left, cursorY, width, "hue", -180, 180, 0,
                 layer::hue, layer::setHue, value -> Component.literal(value + "°"));
-        cursorY = addSlider(canvas, left, cursorY, width, "saturation", 0, 200,
+        cursorY = addSlider(left, cursorY, width, "saturation", 0, 200, 100,
                 layer::saturation, layer::setSaturation, value -> Component.literal(value + "%"));
-        cursorY = addSlider(canvas, left, cursorY, width, "brightness", -50, 50,
+        cursorY = addSlider(left, cursorY, width, "brightness", -50, 50, 0,
                 layer::brightness, layer::setBrightness,
                 value -> Component.literal(Integer.toString(value)));
+        cursorY += Metrics.PAD_TIGHT;
 
         // One swatch per key the element declares, and only those: the server recolours
         // by these keys and has nothing to apply another to. An element with none shows
@@ -319,8 +320,8 @@ public class LayersPanel extends Panel {
         this.fixed.add(reset);
     }
 
-    private int addSlider(Canvas canvas, int left, int top, int width, String id,
-                          int minimum, int maximum,
+    private int addSlider(int left, int top, int width, String id,
+                          int minimum, int maximum, int resting,
                           java.util.function.IntSupplier read,
                           java.util.function.IntConsumer write,
                           java.util.function.IntFunction<Component> format) {
@@ -332,11 +333,12 @@ public class LayersPanel extends Panel {
                 },
                 format,
                 // One drag is one entry in the history, however many frames it lasts.
-                () -> this.history.beginGesture(id), this.history::endGesture);
-        slider.setBounds(left, top, width, Slider.heightFor(canvas));
+                () -> this.history.beginGesture(id), this.history::endGesture)
+                .restingAt(resting);
+        slider.setBounds(left, top, width, Metrics.SLIDER_BAR);
         this.settings.add(addChild(slider));
         this.fixed.add(slider);
-        return top + Slider.heightFor(canvas) + Metrics.PAD_TIGHT;
+        return top + Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP;
     }
 
     private void select(Layer layer) {
@@ -448,7 +450,7 @@ public class LayersPanel extends Panel {
         canvas.textSmall(Component.literal(title), left, titleY, Palette.INK_MUTED);
         int titleWidth = canvas.smallTextWidth(title);
         int nameRoom = Math.max(0, right - left - titleWidth - Metrics.PAD_TIGHT);
-        canvas.textSmall(Component.literal(fr.clixmods.mcsc.mod.ui.Marquee.cutSmall(
+        canvas.textSmall(Component.literal(Marquee.cutSmall(
                         canvas, layer.name().getString(), nameRoom)),
                 left + titleWidth + Metrics.PAD_TIGHT, titleY, Palette.INK);
 

@@ -85,11 +85,13 @@ src/main/java/fr/clixmods/mcsc/mod/
     ├── Element.java, Paint.java   the widget base and the per-frame context
     ├── EditorChrome.java      where the four zones go: columns, drawers, paint order, hit list
     ├── EditorScale.java       the GUI scale this screen takes for itself, and gives back
+    ├── InterfaceSettings.java the size the player chose for it, kept in the config folder
+    ├── Flow.java              a strip of controls that wraps instead of losing some
     ├── SkinCreatorScreen.java the editor: project, catalogue, requests, windows, input
     ├── Figure.java, PlayerFigure.java   the player in the scene, and the game's way of drawing one
     ├── MenuButtons.java, SkinPanel.java, MenuFigure.java   the entry on the vanilla menus,
     │                           and its figure that watches the pointer
-    ├── widget/                button, tabs, tile, field, slider, checkbox, dropdown, layer row
+    ├── widget/                button, tile, list line, field, slider, checkbox, dropdown, layer row
     ├── panel/                 top bar, library, scene, layers
     └── window/                the modal base and the windows built on it
 ```

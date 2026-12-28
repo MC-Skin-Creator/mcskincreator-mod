@@ -39,7 +39,7 @@ public final class Palette {
     /** --gui-sub: a band inside a panel that is neither stone nor slot. */
     public static final int PANEL_SUB = 0xFF34343B;
 
-    // Inventory slot: thumbnails, layer rows, category tabs, framed areas. Carved in.
+    // Inventory slot: thumbnails, layer rows, the open category, framed areas. Carved in.
     public static final int SLOT = 0xFF1B1B20;
     public static final int SLOT_TOP = 0xFF4A4A54;
     public static final int SLOT_BOTTOM = 0xFF0B0B0E;
