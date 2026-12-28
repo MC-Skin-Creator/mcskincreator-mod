@@ -13,6 +13,8 @@
 - Added *Save a rotation sheet*: every frame of the turn on a single PNG.
 - Added looking up another player's skin: type their name, their UUID or the address of a skin image in the import window. The skin opens as a new skin in *My skins*, or goes on top of the current one as a layer. It never changes your Minecraft account by itself.
 - Added resizable panels: drag the inner edge of the *Library* or of the *Layers* to change its width, and double-click it for the original one. The *Library* shows more or fewer elements per row, and the widths are kept after a restart.
+- Added the website's nine landscapes to the scene's *Backdrop*: meadow, snow, cherry trees, jungle, canyon, lagoon, cave, swamp and inferno.
+- Added a colour picker for the plain *Backdrop*.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.
@@ -22,6 +24,7 @@
 - The library shows each item once instead of four times, and the editor uses much less memory once *Models* is open.
 - Pointing at a skin in *Models* or *My skins* now shows it on the character, with its layers beside it. Both now open on the left instead of over the character, which you can still turn and zoom.
 - Text fields now accept pasted text.
+- The editor now remembers your *Backdrop*, and lets you choose it from the title screen too.
 
 ### Fixed
 - Fixed the editor's text fields ignoring everything you type: the library search, the name of a skin or of an export, and the colour code. (Minecraft 26.3 and later.)

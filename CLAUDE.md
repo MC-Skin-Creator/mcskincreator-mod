@@ -70,7 +70,8 @@ src/main/java/fr/clixmods/mcsc/mod/
 ├── project/                   what is being edited: the layer stack (catalogue elements and drawing
 │                               layers that carry their own pixels), its history, and the
 │                               project in progress that outlives the editor
-├── scene/                     how the character is looked at: the camera, the backdrop,
+├── scene/                     how the character is looked at: the camera, the backdrop and
+│                               the file that remembers it,
 │                               the animations in the game's own terms, the render state
 │                               the game draws from, and the game camera the two world
 │                               views borrow

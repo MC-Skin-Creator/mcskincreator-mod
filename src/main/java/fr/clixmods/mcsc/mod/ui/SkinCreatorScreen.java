@@ -53,6 +53,7 @@ import fr.clixmods.mcsc.mod.remote.ApiException;
 import fr.clixmods.mcsc.mod.remote.ItemCredit;
 import fr.clixmods.mcsc.mod.remote.McscApi;
 import fr.clixmods.mcsc.mod.remote.SearchResults;
+import fr.clixmods.mcsc.mod.scene.BackdropSettings;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
 import fr.clixmods.mcsc.mod.scene.ScenePose;
 import fr.clixmods.mcsc.mod.skin.AppliedSkin;
@@ -77,6 +78,7 @@ import fr.clixmods.mcsc.mod.ui.panel.TopBar;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 import fr.clixmods.mcsc.mod.ui.window.AboutWindow;
+import fr.clixmods.mcsc.mod.ui.window.BackdropColorWindow;
 import fr.clixmods.mcsc.mod.ui.window.CardWindow;
 import fr.clixmods.mcsc.mod.ui.window.ColorWindow;
 import fr.clixmods.mcsc.mod.ui.window.ConfirmWindow;
@@ -360,8 +362,12 @@ public class SkinCreatorScreen extends Screen {
                     this::onCategoriesChanged);
             this.library.createSearch(this::queueSearch);
             this.library.setEmptyMessage(this::libraryMessage);
+            BackdropSettings backdropSettings = BackdropSettings.at(Platform.configDir()
+                    .resolve("mcskincreator").resolve(BackdropSettings.FILE_NAME));
             this.scene = new ScenePanel(this.preview, new PlayerFigure(this.preview),
                     new GameCamera(Minecraft.getInstance()),
+                    new GameLandscape(), backdropSettings,
+                    () -> open(new BackdropColorWindow(backdropSettings)),
                     this::relayout, () -> this.hoveredLabel);
             this.importer = new SkinImporter(this.minecraft, this::relayout);
             this.layers = new LayersPanel(this.project, this::picture,

@@ -7,13 +7,14 @@
  */
 package fr.clixmods.mcsc.mod.scene;
 
+import java.util.Locale;
+
 /**
  * What is behind the figure in the workshop view.
  *
- * <p>The site offers a colour or one of nine landscapes it ships as images. The mod has
- * something better to hand and no images at all: the world the player is standing in,
- * already being drawn behind the editor. So the choice is two-way — a flat panel, or the
- * game.
+ * <p>The site offers a colour or one of nine landscapes it ships as images, and so does
+ * the mod, under the same names. It has one more to hand: the world the player is
+ * standing in, already being drawn behind the editor.
  *
  * <p>It is a separate question from the camera, and deliberately so. The in-game view
  * shows the <em>real</em> character, which is the right thing for judging a skin in
@@ -22,34 +23,61 @@ package fr.clixmods.mcsc.mod.scene;
  * behind the workshop figure is what keeps the animations, the zoom and the pan
  * available with the landscape behind them.
  *
- * <p>A preference, not part of the project: it is never serialised, and a skin saved
- * while the grass was showing does not remember the grass.
+ * <p>A preference, not part of the project: {@link BackdropSettings} keeps it, and a
+ * skin saved while the grass was showing does not remember the grass.
  */
 public enum SceneBackdrop {
-    /** The screen's usual ground, dimmed by the game. Always available, and the default. */
-    PANEL("panel", false),
+    /** One flat colour, the player's to choose. Always available, and the default. */
+    PANEL,
 
     /** The world, live, straight through the editor. */
-    WORLD("world", true);
+    WORLD,
 
-    private final String id;
-    private final boolean needsWorld;
+    // The site's nine landscapes, in the order its menu lists them.
+    MEADOW,
+    SNOW,
+    CHERRY_TREES,
+    JUNGLE,
+    CANYON,
+    LAGOON,
+    CAVE,
+    SWAMP,
+    INFERNO;
 
-    SceneBackdrop(String id, boolean needsWorld) {
-        this.id = id;
-        this.needsWorld = needsWorld;
+    /** What the lang files, the picture and the settings file all call it. */
+    public String id() {
+        return name().toLowerCase(Locale.ROOT);
+    }
+
+    /** The backdrop of this id, or null when there is none: a file may name anything. */
+    public static SceneBackdrop byId(String id) {
+        for (SceneBackdrop backdrop : values()) {
+            if (backdrop.id().equals(id)) {
+                return backdrop;
+            }
+        }
+        return null;
     }
 
     public String labelKey() {
-        return "backdrop.mcskincreator." + this.id;
-    }
-
-    public String tooltipKey() {
-        return labelKey() + ".tooltip";
+        return "backdrop.mcskincreator." + id();
     }
 
     /** Whether there has to be a world loaded for this to show anything. */
     public boolean needsWorld() {
-        return this.needsWorld;
+        return this == WORLD;
+    }
+
+    /** Whether this is a picture the mod ships, at {@link #picturePath()}. */
+    public boolean isLandscape() {
+        return this != PANEL && this != WORLD;
+    }
+
+    /** Where a landscape's picture sits under {@code assets/mcskincreator/}. */
+    public String picturePath() {
+        if (!isLandscape()) {
+            throw new IllegalStateException(this + " has no picture");
+        }
+        return "backdrops/" + id() + ".jpg";
     }
 }

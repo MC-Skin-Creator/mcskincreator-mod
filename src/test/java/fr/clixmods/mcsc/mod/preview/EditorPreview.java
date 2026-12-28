@@ -20,6 +20,7 @@ import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.RandomSkin;
 import fr.clixmods.mcsc.mod.project.SkinProject;
+import fr.clixmods.mcsc.mod.scene.BackdropSettings;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
 import fr.clixmods.mcsc.mod.skin.PreviewSkin;
 import fr.clixmods.mcsc.mod.style.Tiles;
@@ -79,6 +80,11 @@ public final class EditorPreview {
     }
 
     public EditorPreview(String language) {
+        this(language, BackdropSettings.unsaved());
+    }
+
+    /** The editor over a backdrop of the caller's choosing. */
+    public EditorPreview(String language, BackdropSettings backdrop) {
         Translations.install(language);
         this.history.onMoved(this::invalidate);
 
@@ -91,7 +97,7 @@ public final class EditorPreview {
         this.library.setEmptyMessage(
                 () -> Component.translatable("library.mcskincreator.empty"));
         this.scene = new ScenePanel(this.preview, new PreviewFigure(), new GameCamera(null),
-                this::invalidate, () -> null);
+                new PreviewLandscape(), backdrop, () -> { }, this::invalidate, () -> null);
         this.layers = new LayersPanel(this.project, id -> null, this.history,
                 this::invalidate, () -> { }, () -> { }, () -> RandomSkin.available(this.catalog), () -> { },
                 layer -> { }, (layer, key) -> { });

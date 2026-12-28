@@ -13,6 +13,8 @@
 - Añadido *Guardar una hoja de rotación*: todas las imágenes del giro en un solo PNG.
 - Añadida la búsqueda de la skin de otro jugador: escribe su nombre, su UUID o la dirección de una imagen de skin en la ventana de importación. La skin se abre como una skin nueva en *Mis skins*, o se coloca como capa encima de la actual. Nunca cambia tu cuenta de Minecraft por sí sola.
 - Añadido el cambio de ancho de los paneles: arrastra el borde interior de la *Biblioteca* o de las *Capas* para cambiarlo, y haz doble clic en él para volver al original. La *Biblioteca* muestra más o menos elementos por fila, y los anchos se conservan tras reiniciar.
+- Añadidos los nueve paisajes de la web al *Fondo* de la escena: pradera, nieve, cerezos, jungla, cañón, laguna, cueva, pantano e infierno.
+- Añadida la elección del color del *Fondo* liso.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.
@@ -22,6 +24,7 @@
 - La biblioteca muestra cada elemento una sola vez en lugar de cuatro, y el editor usa mucha menos memoria una vez abierto *Modelos*.
 - Pasar el ratón sobre una skin en *Modelos* o *Mis skins* la muestra ahora en el personaje, con sus capas al lado. Las dos se abren ahora a la izquierda y no delante del personaje, que puedes seguir girando y acercando.
 - Los campos de texto aceptan ahora texto pegado.
+- El editor recuerda ahora tu *Fondo*, y te deja elegirlo también desde el menú principal.
 
 ### Correcciones
 - Corregidos los campos de texto del editor, que ignoraban todo lo que escribías: la búsqueda de la biblioteca, el nombre de una skin o de una exportación, y el código de color. (Minecraft 26.3 y posteriores.)

@@ -312,12 +312,20 @@ else; going round the character is therefore done by turning them, and their bod
 pinned so they keep facing the way they were. That is real game state, saved and put
 back. See `DECISIONS.md`, "The local player is only drawn when they are the camera".
 
-**The backdrop is a separate question from the camera.** `scene/SceneBackdrop` puts
-either the editor's own dark (`Palette.VOID`, the site's own scene colour, and the one
-ground the editor paints for itself) or the live world behind the workshop figure — which is
-how the animations and the zoom stay available with a landscape behind them, since the
-in-game view shows the real character and a real character cannot be posed. It is a
-preference, never serialised.
+**The backdrop is a separate question from the camera.** `scene/SceneBackdrop` puts a
+flat colour (`Palette.VOID`, the site's own scene colour, until the player picks another
+from the swatch beside the chooser), one of the site's nine landscapes, or the live world
+behind the workshop figure — which is how the animations and the zoom stay available with
+the world behind them, since the in-game view shows the real character and a real
+character cannot be posed. It is a preference: `scene/BackdropSettings` keeps it in a file
+of its own, and it is never in the project nor in its history. A world chosen and not
+there, on the title screen, shows the colour and stays chosen.
+
+**A landscape covers the scene and is never stretched**: `scene/CoverCrop` cuts off what
+does not fit, evenly, as the site's `background-size: cover` does. It is resampled to the
+scene's exact size before it reaches the graphics card (`skin/LandscapePixels`), because
+the game draws interface textures without smoothing. `ui/Landscape` is an interface so the
+preview can draw it: `build/ui-preview/backdrops/` shows all nine.
 
 A backdrop is **behind**, not **around**: the figure is a GUI element drawn after the
 world, so it takes no world lighting and no shader pack. The view that puts the
