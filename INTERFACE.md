@@ -170,6 +170,12 @@ bracket, and a row of them that wraps is not a tab bar at all — it is a grid o
 So a tab strip ends flush on a rule, and a strip that will not fit on one row becomes a
 dropdown instead of wrapping.
 
+**The style is chosen first, because it decides everything under it.** The catalogue exists
+in four styles, and one shared choice sets the elements, their counts, the outfits, the
+search and the starter models. The four names do not fit across the library column, so by the
+rule above they are a dropdown there; in the Models window they fit, and are a row of tabs
+(`widget/StyleTabs`).
+
 **What scrolls stops at a hard edge.** The layer list runs under the settings band
 pinned at the foot of its column, and the band draws black across the full width where
 it begins. A row cut off by a grey hairline reads as a broken row; cut off by black, it
@@ -296,6 +302,11 @@ which is what `ThumbCrop` exists to prevent. Its rectangles are the library's to
 they used to be written out again here, tighter, so a head was the eight rows of the
 face where the site gives it ten by eleven.
 
+An atlas holds its category in every style, so the models window, which needs them all,
+used to keep a hundred megabytes of pixels in the game's heap. They are kept compressed now
+(`skin/PackedSkin`), which is four, and unpacked one element at a time as something is
+composed.
+
 The stack is composed in the game, out of those same atlas buffers, by
 `mcsc-engine` — the library the site's own composition was taken out into, so the two
 produce the same bytes by running the same code. Nothing on screen waits on it:
@@ -320,6 +331,9 @@ body.
 - Don't lay a panel's contents out from its edge; lay them out from its frame.
 - Don't float a tab. It is drawn to sit on what it opens, and it has no bottom edge.
 - Don't wrap a row of tabs onto a second row. Collapse it to a dropdown.
+- Don't look a layer up in what the library shows. `LibraryPanel.browsed()` is one style;
+  a saved skin can hold several, so opening, composing and crediting go through the whole
+  catalogue.
 - Don't let the settings scroll. The list moves, they stay: a slider that can scroll
   out from under a drag is a slider nobody can use. What makes that safe is the
   editor's own scale, and a band clipped to itself so it can never reach into the list

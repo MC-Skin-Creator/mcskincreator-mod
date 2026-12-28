@@ -15,6 +15,7 @@ import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
+import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.SkinProject;
@@ -56,6 +57,7 @@ public final class EditorPreview {
     private final EditorChrome chrome;
 
     private Catalog catalog = Catalog.EMPTY;
+    private SkinStyle style = SkinStyle.CLASSIC;
     private boolean laidOut;
     private ModalWindow window;
     private int pointerX = -1;
@@ -75,7 +77,7 @@ public final class EditorPreview {
         this.topBar = new TopBar(this.history, EditorPreview::mark, () -> { }, () -> { },
                 () -> !this.catalog.models().isEmpty(), () -> { }, () -> { }, () -> { });
         this.library = new LibraryPanel(this::invalidate, text -> Component.literal(text.base()),
-                id -> null, this.project::isSlim, item -> false, tile -> { }, outfit -> { },
+                () -> this.style, this::chooseStyle, id -> null, this.project::isSlim, item -> false, tile -> { }, outfit -> { },
                 tile -> { }, tile -> { }, link -> { }, () -> { });
         this.library.createSearch(query -> { });
         this.library.setEmptyMessage(
@@ -112,6 +114,16 @@ public final class EditorPreview {
         this.catalog = catalog;
         this.library.setCatalog(catalog);
         return this;
+    }
+
+    /** Chooses a style, the way the screen does when one is picked. */
+    public void chooseStyle(SkinStyle chosen) {
+        this.style = chosen;
+        this.library.showStyle();
+    }
+
+    public SkinStyle style() {
+        return this.style;
     }
 
     /** Stacks a few elements, so the layers column has something to draw. */
@@ -302,6 +314,16 @@ public final class EditorPreview {
             items.add(new CatalogItem(id + "/" + itemName.toLowerCase(java.util.Locale.ROOT),
                     new CatalogText(itemName, itemName, itemName), items.size(),
                     CatalogItem.NONE, null, "", sampleColors(id)));
+        }
+        // Eyes have no twin in the derived styles, on the site either.
+        if (!"eyes".equals(id)) {
+            for (SkinStyle style : List.of(SkinStyle.BARE_BONES, SkinStyle.GRADIENT,
+                    SkinStyle.GRADIENT_DETAILED)) {
+                for (CatalogItem classic : List.copyOf(items.subList(0, itemNames.length))) {
+                    items.add(new CatalogItem(classic.id() + "-" + style.id(), classic.name(),
+                            items.size(), CatalogItem.NONE, null, "", classic.colors(), null, null, style));
+                }
+            }
         }
         return new CatalogCategory(id, region, new CatalogText(name, name, name),
                 "skin".equals(id), crop, "", items);

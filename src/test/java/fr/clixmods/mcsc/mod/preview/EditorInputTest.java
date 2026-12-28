@@ -7,13 +7,22 @@
  */
 package fr.clixmods.mcsc.mod.preview;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
+import fr.clixmods.mcsc.mod.catalog.CatalogItem;
+import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.ui.EditorChrome;
 import fr.clixmods.mcsc.mod.ui.panel.Panel;
+import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
+import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 
 /**
  * Where the pointer's input actually goes, which a picture cannot show.
@@ -95,5 +104,45 @@ class EditorInputTest {
         int middleOfScene = chrome.scene().x() + chrome.scene().width() / 2;
         assertFalse(chrome.library().scroll(middleOfScene, HEIGHT / 2, -1.0));
         assertFalse(chrome.layers().scroll(middleOfScene, HEIGHT / 2, -1.0));
+    }
+
+    /**
+     * Choosing a style shows that style's elements and leaves the player in the
+     * category they were browsing.
+     */
+    @Test
+    void aStyleChangesTheElementsAndNotThePlace() {
+        EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog());
+        preview.render(WIDTH, HEIGHT);
+        List<CatalogItem> classic = tiles(preview);
+        assertFalse(classic.isEmpty());
+        assertTrue(classic.stream().allMatch(item -> item.style() == SkinStyle.CLASSIC),
+                "the library opens on the classic style alone");
+
+        choose(preview, SkinStyle.GRADIENT);
+
+        List<CatalogItem> gradient = tiles(preview);
+        assertEquals(SkinStyle.GRADIENT, preview.style());
+        assertTrue(gradient.stream().allMatch(item -> item.style() == SkinStyle.GRADIENT));
+        assertEquals(classic.stream().map(CatalogItem::name).toList(),
+                gradient.stream().map(CatalogItem::name).toList());
+    }
+
+    private static List<CatalogItem> tiles(EditorPreview preview) {
+        return preview.elements().stream().filter(ItemTile.class::isInstance)
+                .map(element -> ((ItemTile) element).item()).toList();
+    }
+
+    /** Opens the library's first dropdown and picks {@code style} with the keyboard. */
+    private static void choose(EditorPreview preview, SkinStyle style) {
+        Dropdown<?> chooser = preview.chrome().library().hitTargets().stream()
+                .filter(Dropdown.class::isInstance)
+                .map(element -> (Dropdown<?>) element).findFirst().orElseThrow();
+        chooser.activate();
+        for (int steps = style.ordinal() - preview.style().ordinal(); steps > 0; steps--) {
+            chooser.keyDown(InputConstants.KEY_DOWN, 0);
+        }
+        chooser.keyDown(InputConstants.KEY_RETURN, 0);
+        preview.render(WIDTH, HEIGHT);
     }
 }

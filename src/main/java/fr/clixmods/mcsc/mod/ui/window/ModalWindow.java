@@ -149,6 +149,20 @@ public abstract class ModalWindow {
     protected abstract void drawBody(Paint paint, int left, int top, int width);
 
     /**
+     * How tall the band above the body is, the gap under it included; none by default.
+     *
+     * <p>For a control that decides what the body holds, which has to stay in reach
+     * however far the body is scrolled.
+     */
+    protected int bandHeight(Canvas canvas, int width) {
+        return 0;
+    }
+
+    /** Lays that band out, through {@link #addChild}. */
+    protected void layoutBand(Canvas canvas, int left, int top, int width) {
+    }
+
+    /**
      * The footer buttons, right aligned, the primary one last. The primary one is
      * {@link PixelButton.Style#PRIMARY}: in a row of identical grey buttons the one that
      * does the thing is the one nobody can find.
@@ -193,17 +207,20 @@ public abstract class ModalWindow {
         int headerHeight = headerHeight();
         List<PixelButton> footer = footer(canvas, close);
         int footerHeight = footerHeight(!footer.isEmpty());
-        int chrome = headerHeight + Metrics.PAD * 2 + footerHeight;
 
         this.width = Math.min(Metrics.WINDOW_MAX_WIDTH, screenWidth - Metrics.PAD * 4);
         this.bodyWidth = this.width - Metrics.WINDOW_PAD * 2;
+        int bandWidth = this.bodyWidth;
+        int bandHeight = bandHeight(canvas, bandWidth);
+        int chrome = headerHeight + bandHeight + Metrics.PAD * 2 + footerHeight;
         int maximum = (int) (screenHeight * Metrics.WINDOW_MAX_HEIGHT_RATIO);
         int content = contentHeight(canvas);
         this.height = Math.min(maximum, chrome + content);
         this.x = (screenWidth - this.width) / 2;
         this.y = (screenHeight - this.height) / 2;
 
-        this.bodyTop = this.y + headerHeight + Metrics.PAD;
+        int bandTop = this.y + headerHeight + Metrics.PAD;
+        this.bodyTop = bandTop + bandHeight;
         this.bodyHeight = this.height - chrome;
         if (content > this.bodyHeight) {
             // The rail takes its width out of the body rather than out of the text
@@ -222,6 +239,7 @@ public abstract class ModalWindow {
                 this.closeButton.width(), this.closeButton.height());
         addChild(this.closeButton);
 
+        layoutBand(canvas, this.x + Metrics.WINDOW_PAD, bandTop, bandWidth);
         layoutBody(canvas, this.x + Metrics.WINDOW_PAD, this.bodyTop - this.scroll.offset(),
                 this.bodyWidth);
 

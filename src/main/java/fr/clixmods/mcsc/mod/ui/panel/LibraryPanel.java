@@ -24,6 +24,7 @@ import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
 import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
+import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
 import fr.clixmods.mcsc.mod.remote.SearchResults;
 import fr.clixmods.mcsc.mod.skin.CategorySprites;
@@ -38,15 +39,17 @@ import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 import fr.clixmods.mcsc.mod.ui.widget.PanelRail;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
+import fr.clixmods.mcsc.mod.ui.widget.StyleTabs;
 import fr.clixmods.mcsc.mod.ui.widget.TextInput;
 import fr.clixmods.mcsc.mod.ui.widget.Thumbnail;
 import net.minecraft.network.chat.Component;
 
 /**
- * The left column: four bands, of which exactly one scrolls.
+ * The left column: five bands, of which exactly one scrolls.
  *
- * <p>Regions, then categories as a fixed row of icons, then the search box, then the
- * elements. The category row deliberately sits outside the scroll and the body shows
+ * <p>The styles, then regions, then categories, then the search box, then the elements.
+ * A style is chosen first because everything under it depends on it: the counts, the
+ * outfits and the search are all of the chosen style. The category row deliberately sits outside the scroll and the body shows
  * one category at a time — the earlier version of the site stacked every open
  * category inside the scroll, and going from hair to hats meant travelling past forty
  * thumbnails.
@@ -71,6 +74,8 @@ import net.minecraft.network.chat.Component;
 public class LibraryPanel extends Panel {
     private final Runnable relayout;
     private final Function<CatalogText, Component> naming;
+    private final Supplier<SkinStyle> style;
+    private final Consumer<SkinStyle> onStyle;
     private final Function<String, CategorySprites> sprites;
     private final Supplier<Boolean> slim;
     private final Predicate<CatalogItem> used;
@@ -82,12 +87,16 @@ public class LibraryPanel extends Panel {
     private final Runnable onCategoriesChanged;
 
     private final ScrollPane scroll = new ScrollPane();
+    private Dropdown<SkinStyle> styleChooser;
     private final List<PixelButton> regionTabs = new ArrayList<>();
     private Dropdown<CatalogCategory> categoryChooser;
     private final List<PlacedTile> tiles = new ArrayList<>();
     private final List<GroupHeader> headers = new ArrayList<>();
     private final List<PixelButton> footerLinks = new ArrayList<>();
 
+    /** Every style of the library, which is what a worn element is looked up in. */
+    private Catalog whole = Catalog.EMPTY;
+    /** What the chosen style shows of it, which is all the panel browses. */
     private Catalog catalog = Catalog.EMPTY;
     private TextInput search;
     private PixelButton foldButton;
@@ -118,7 +127,12 @@ public class LibraryPanel extends Panel {
     private record PlacedTile(ItemTile tile, int contentY) {
     }
 
+    /**
+     * @param style   the chosen style, which the models window shares
+     * @param onStyle chooses another; {@link #showStyle} is then the caller's to call
+     */
     public LibraryPanel(Runnable relayout, Function<CatalogText, Component> naming,
+                        Supplier<SkinStyle> style, Consumer<SkinStyle> onStyle,
                         Function<String, CategorySprites> sprites, Supplier<Boolean> slim,
                         Predicate<CatalogItem> used, Consumer<ItemTile> onPick,
                         Consumer<CatalogModel> onOutfit, Consumer<ItemTile> onInfo,
@@ -127,6 +141,8 @@ public class LibraryPanel extends Panel {
         super("panel.mcskincreator.library", true);
         this.relayout = relayout;
         this.naming = naming;
+        this.style = style;
+        this.onStyle = onStyle;
         this.sprites = sprites;
         this.slim = slim;
         this.used = used;
@@ -212,12 +228,40 @@ public class LibraryPanel extends Panel {
 
     /** Hands the panel the catalogue. Done once: doing it again resets the browsing. */
     public void setCatalog(Catalog catalog) {
-        this.catalog = catalog;
+        this.whole = catalog;
+        this.catalog = catalog.in(this.style.get());
         this.region = regions().isEmpty() ? null : regions().get(0);
         this.category = firstCategory(this.region);
         this.scroll.reset();
         this.relayout.run();
         this.onCategoriesChanged.run();
+    }
+
+    /**
+     * Shows the style that has just been chosen, staying where the player was browsing:
+     * the same region and the same category, at their top.
+     */
+    public void showStyle() {
+        this.catalog = this.whole.in(this.style.get());
+        if (!regions().contains(this.region)) {
+            this.region = regions().isEmpty() ? null : regions().get(0);
+        }
+        if (this.category != null) {
+            // The shelf and the categories hold the elements of the style they were made
+            // for, so the one on screen is replaced by its namesake.
+            this.category = this.catalog.category(this.category.id())
+                    .orElseGet(() -> firstCategory(this.region));
+        }
+        // Another style's matches: the panel filters on its own until the new ones come.
+        setSearchResults("", List.of());
+        this.scroll.reset();
+        this.relayout.run();
+        this.onCategoriesChanged.run();
+    }
+
+    /** What the chosen style shows of the library: the list the sheets are drawn from. */
+    public Catalog browsed() {
+        return this.catalog;
     }
 
     /** What to say when there is nothing to show — loading, empty, or a failure. */
@@ -302,6 +346,7 @@ public class LibraryPanel extends Panel {
     @Override
     public void layout(Canvas canvas) {
         clearChildren();
+        this.styleChooser = null;
         this.regionTabs.clear();
         this.regionChooser = null;
         this.categoryChooser = null;
@@ -346,6 +391,7 @@ public class LibraryPanel extends Panel {
         int right = contentRight();
         int cursorY = this.y + header + Metrics.PAD_TIGHT;
 
+        cursorY = layoutStyles(left, right, cursorY);
         cursorY = layoutRegions(canvas, left, right, cursorY);
         cursorY = layoutCategories(left, right, cursorY);
 
@@ -360,6 +406,27 @@ public class LibraryPanel extends Panel {
 
         layoutBody(canvas, left, right);
         layoutFooter(canvas, left, right, footerTop);
+    }
+
+    /**
+     * The style, over everything it decides.
+     *
+     * <p>A dropdown at every size: the four names do not fit side by side in this column,
+     * and a row of tabs here collapses rather than wraps. Named, because the regions'
+     * dropdown is right under it and neither value says which of the two it is.
+     */
+    private int layoutStyles(int left, int right, int top) {
+        List<SkinStyle> styles = this.whole.styles();
+        if (styles.size() < 2) {
+            return top;
+        }
+        this.styleChooser = new Dropdown<>(styles, StyleTabs::label, this.style, this.onStyle,
+                candidate -> true);
+        this.styleChooser.withLabel(Component.translatable("gui.mcskincreator.style"));
+        this.styleChooser.setBounds(left, top, right - left, Metrics.TAB_HEIGHT);
+        this.styleChooser.inScreen(this.y + this.height);
+        addChild(this.styleChooser);
+        return top + Metrics.TAB_HEIGHT + Metrics.PAD_TIGHT;
     }
 
     /**
@@ -637,7 +704,7 @@ public class LibraryPanel extends Panel {
             return false;
         }
         for (CatalogModel.Piece piece : outfit.pieces()) {
-            CatalogCategory category = this.catalog.category(piece.categoryId()).orElse(null);
+            CatalogCategory category = this.whole.category(piece.categoryId()).orElse(null);
             CatalogItem piecedItem = category == null ? null : category.items().stream()
                     .filter(candidate -> candidate.id().equals(piece.itemId()))
                     .findFirst().orElse(null);
@@ -667,6 +734,9 @@ public class LibraryPanel extends Panel {
             return;
         }
 
+        if (this.styleChooser != null) {
+            this.styleChooser.draw(paint);
+        }
         for (PixelButton tab : this.regionTabs) {
             tab.draw(paint);
         }
@@ -765,6 +835,9 @@ public class LibraryPanel extends Panel {
                 targets.add(this.rail);
             }
             return targets;
+        }
+        if (this.styleChooser != null) {
+            targets.add(this.styleChooser);
         }
         targets.addAll(this.regionTabs);
         if (this.regionChooser != null) {

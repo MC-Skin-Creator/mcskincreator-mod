@@ -2,10 +2,14 @@
 
 ## Prochaine version
 
+### Nouveautés
+- Ajout des quatre styles du site au-dessus de la bibliothèque et dans *Modèles* : *Classique*, *Bare Bones*, *Dégradé* et *Dégradé +*. Les éléments, les tenues, les modèles et la recherche suivent celui que vous choisissez.
+
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.
 - Choisir un des *Modèles* crée maintenant un nouveau skin dans *Mes skins*, au nom du modèle. Le skin que vous modifiiez reste tel quel.
 - Un panneau replié affiche maintenant son nom le long d'une fine barre. Cliquez n'importe où sur la barre pour le rouvrir.
+- La bibliothèque montre chaque élément une seule fois au lieu de quatre, et l'éditeur prend beaucoup moins de mémoire une fois *Modèles* ouvert.
 
 ### Corrections
 - Correction des champs de texte de l'éditeur qui ignoraient tout ce que vous tapiez : la recherche de la bibliothèque, le nom d'un skin ou d'un export, et le code couleur. (Minecraft 26.3 et plus.)
@@ -14,6 +18,7 @@
 - Correction d'*Annuler* qui restait grisé après avoir masqué un calque ou déplacé un curseur.
 - Correction de neuf couleurs qui affichaient un nom interne, comme `icing` ou `web`, au lieu d'un libellé dans les réglages de couleur, sur les éléments des collections Halloween, Noël et Grand gel.
 - Correction des crédits des skins par défaut de Minecraft, comme Steve et Alex, qui disaient qu'ils ne sont pas publiés ici.
+- Correction de la recherche de la bibliothèque qui laissait des résultats de côté au-delà de 500.
 
 ## 0.6.0 — 2026-12-26
 
