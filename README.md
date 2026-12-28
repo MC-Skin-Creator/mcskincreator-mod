@@ -25,8 +25,8 @@ on your account in one click.
   their colours, opacity, hue, saturation and brightness.
 - **Start from something ready-made.** Take a complete starter character, or add an outfit
   on top of what you are wearing. Changed your mind? Undo brings it back.
-- **Keep your skins.** My skins stores your creations, and they are the same ones you
-  see on the website.
+- **Keep your skins.** My skins stores your creations on your computer, one file per
+  skin. They are separate from the ones you save on the website.
 - **Save a picture of your skin.** Export the skin file, or the character seen from the
   front.
 - **Wear it for real.** Apply the skin to your Minecraft account, classic or slim arms.

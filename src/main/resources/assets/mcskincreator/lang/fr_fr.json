@@ -190,7 +190,7 @@
   "licence.mcskincreator.unknown": "Inconnue",
   "licence.mcskincreator.inconnue": "Inconnue",
   "licence.mcskincreator.proprietaire": "Tous droits réservés",
-  "licence.mcskincreator.mojang": "Contenu Mojang — usage non commercial, non publié ici",
+  "licence.mcskincreator.mojang": "Skin par défaut de Minecraft — © Mojang Studios, usage non commercial",
   "licence.mcskincreator.autorisation": "Autorisation de l'auteur",
   "licence.mcskincreator.cc0": "CC0 — domaine public",
   "licence.mcskincreator.cc-by-4": "CC BY 4.0 — attribution requise",
@@ -381,5 +381,14 @@
   "color.mcskincreator.vent": "Aeration",
   "color.mcskincreator.wing": "Aile",
   "color.mcskincreator.wood": "Bois",
-  "color.mcskincreator.wrap": "Garniture"
+  "color.mcskincreator.wrap": "Garniture",
+  "color.mcskincreator.bandage": "Bandelettes",
+  "color.mcskincreator.blood": "Sang",
+  "color.mcskincreator.ice": "Glace",
+  "color.mcskincreator.icing": "Glaçage",
+  "color.mcskincreator.ivory": "Os",
+  "color.mcskincreator.membrane": "Membrane",
+  "color.mcskincreator.pupil": "Pupille",
+  "color.mcskincreator.straw": "Paille",
+  "color.mcskincreator.web": "Toile"
 }
