@@ -104,7 +104,7 @@ public final class EditorPreview {
         return this;
     }
 
-    /** Chooses a style, the way the screen does when one of its tabs is pressed. */
+    /** Chooses a style, the way the screen does when one is picked. */
     public void chooseStyle(SkinStyle chosen) {
         this.style = chosen;
         this.library.showStyle();

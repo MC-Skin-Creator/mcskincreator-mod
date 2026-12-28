@@ -15,13 +15,14 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.ui.EditorChrome;
 import fr.clixmods.mcsc.mod.ui.panel.Panel;
+import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
-import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
-import fr.clixmods.mcsc.mod.ui.widget.StyleTabs;
 
 /**
  * Where the pointer's input actually goes, which a picture cannot show.
@@ -106,11 +107,11 @@ class EditorInputTest {
     }
 
     /**
-     * Pressing a style tab shows that style's elements and leaves the player in the
+     * Choosing a style shows that style's elements and leaves the player in the
      * category they were browsing.
      */
     @Test
-    void aStyleTabChangesTheElementsAndNotThePlace() {
+    void aStyleChangesTheElementsAndNotThePlace() {
         EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog());
         preview.render(WIDTH, HEIGHT);
         List<CatalogItem> classic = tiles(preview);
@@ -118,7 +119,7 @@ class EditorInputTest {
         assertTrue(classic.stream().allMatch(item -> item.style() == SkinStyle.CLASSIC),
                 "the library opens on the classic style alone");
 
-        press(preview, StyleTabs.label(SkinStyle.GRADIENT).getString());
+        choose(preview, SkinStyle.GRADIENT);
 
         List<CatalogItem> gradient = tiles(preview);
         assertEquals(SkinStyle.GRADIENT, preview.style());
@@ -132,10 +133,16 @@ class EditorInputTest {
                 .map(element -> ((ItemTile) element).item()).toList();
     }
 
-    private static void press(EditorPreview preview, String label) {
-        preview.elements().stream().filter(PixelButton.class::isInstance).map(PixelButton.class::cast)
-                .filter(button -> button.label().getString().equals(label))
-                .findFirst().orElseThrow().activate();
+    /** Opens the library's first dropdown and picks {@code style} with the keyboard. */
+    private static void choose(EditorPreview preview, SkinStyle style) {
+        Dropdown<?> chooser = preview.chrome().library().hitTargets().stream()
+                .filter(Dropdown.class::isInstance)
+                .map(element -> (Dropdown<?>) element).findFirst().orElseThrow();
+        chooser.activate();
+        for (int steps = style.ordinal() - preview.style().ordinal(); steps > 0; steps--) {
+            chooser.keyDown(InputConstants.KEY_DOWN, 0);
+        }
+        chooser.keyDown(InputConstants.KEY_RETURN, 0);
         preview.render(WIDTH, HEIGHT);
     }
 }

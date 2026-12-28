@@ -170,13 +170,11 @@ bracket, and a row of them that wraps is not a tab bar at all — it is a grid o
 So a tab strip ends flush on a rule, and a strip that will not fit on one row becomes a
 dropdown instead of wrapping.
 
-**The style tabs are the one exception, and it is a fixed block.** The catalogue exists in
-four styles, and choosing one decides everything under it: the elements, their counts, the
-outfits, the search, and the starter models. The four names do not fit across the library
-column, so they stand two by two there, as on the site, and on one row in the Models window
-(`widget/StyleTabs`). What the rule above forbids is a strip that takes one more row each
-time the catalogue grows; this is four equal boxes and never more than two rows. A panel too
-short to spare the second row (`Metrics.SHORT_PANEL`) shows a dropdown, like the regions.
+**The style is chosen first, because it decides everything under it.** The catalogue exists
+in four styles, and one shared choice sets the elements, their counts, the outfits, the
+search and the starter models. The four names do not fit across the library column, so by the
+rule above they are a dropdown there; in the Models window they fit, and are a row of tabs
+(`widget/StyleTabs`).
 
 **What scrolls stops at a hard edge.** The layer list runs under the settings band
 pinned at the foot of its column, and the band draws black across the full width where
@@ -332,8 +330,7 @@ body.
 
 - Don't lay a panel's contents out from its edge; lay them out from its frame.
 - Don't float a tab. It is drawn to sit on what it opens, and it has no bottom edge.
-- Don't wrap a row of tabs onto a second row. Collapse it to a dropdown. (The style tabs
-  are a fixed two by two, see above.)
+- Don't wrap a row of tabs onto a second row. Collapse it to a dropdown.
 - Don't look a layer up in what the library shows. `LibraryPanel.browsed()` is one style;
   a saved skin can hold several, so opening, composing and crediting go through the whole
   catalogue.

@@ -219,6 +219,7 @@
   "credits.mcskincreator.elements": "Used here for: %s",
   "credits.mcskincreator.source": "Source",
   "credits.mcskincreator.copy": "Copy",
+  "gui.mcskincreator.style": "Style:",
   "gui.mcskincreator.view": "View:",
   "gui.mcskincreator.camera": "Camera:",
   "gui.mcskincreator.backdrop": "Backdrop:",
