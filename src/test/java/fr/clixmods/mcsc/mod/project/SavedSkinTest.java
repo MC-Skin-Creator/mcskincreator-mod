@@ -112,4 +112,25 @@ class SavedSkinTest {
     void aDrawnIdentifierIsAFileName() {
         assertTrue(SavedSkin.newId().matches("[A-Za-z0-9_-]{1,64}"));
     }
+
+    @Test
+    void anEntryIsFiledOnceUnderItsLastName() {
+        SavedSkin first = new SavedSkin("a1", "New project", 1, new JsonObject());
+        SavedSkin other = new SavedSkin("b2", "Knight", 1, new JsonObject());
+        SavedSkin renamed = new SavedSkin("a1", "Lumberjack", 2, new JsonObject());
+        assertEquals(List.of(other, renamed), renamed.filedIn(List.of(first, other)));
+        assertEquals(List.of(other, first), first.filedIn(List.of(other)));
+    }
+
+    @Test
+    void aFreeNameIsKeptAsItIs() {
+        assertEquals("Lumberjack", SavedSkin.uniqueName("Lumberjack", List.of("Knight")));
+    }
+
+    @Test
+    void aTakenNameGetsTheFirstFreeNumber() {
+        assertEquals("Lumberjack (2)", SavedSkin.uniqueName("Lumberjack", List.of("Lumberjack")));
+        assertEquals("Lumberjack (3)", SavedSkin.uniqueName("Lumberjack",
+                List.of("Lumberjack", "Lumberjack (2)", "Lumberjack (4)")));
+    }
 }
