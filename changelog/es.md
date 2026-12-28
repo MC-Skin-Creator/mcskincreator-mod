@@ -2,10 +2,15 @@
 
 ## Próxima versión
 
+### Novedades
+- Añadidos los nueve paisajes de la web al *Fondo* de la escena: pradera, nieve, cerezos, jungla, cañón, laguna, cueva, pantano e infierno.
+- Añadida la elección del color del *Fondo* liso.
+
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.
 - Elegir uno de los *Modelos* crea ahora una skin nueva en *Mis skins*, con el nombre del modelo. La skin que estabas editando se queda como estaba.
 - Un panel plegado muestra ahora su nombre a lo largo de una barra fina. Haz clic en cualquier parte de la barra para volver a abrirlo.
+- El editor recuerda ahora tu *Fondo*, y te deja elegirlo también desde el menú principal.
 
 ### Correcciones
 - Corregida la búsqueda de la biblioteca, que no encontraba los nombres con acentos hasta que respondía el servidor: al escribir `chatains` aparece «Châtains» enseguida.

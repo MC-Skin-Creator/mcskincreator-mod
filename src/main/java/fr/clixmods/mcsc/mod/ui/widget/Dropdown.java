@@ -187,12 +187,17 @@ public class Dropdown<T> extends Element {
 
     /**
      * The menu hangs below the button, unless there is no room below — in which case
-     * it hangs above it rather than off the bottom of the screen.
+     * it hangs above it rather than off the bottom of the screen. A list too long for
+     * either covers the button instead: a row off the screen is one nobody can choose.
      */
     private int menuTop(Canvas canvas) {
         int height = this.options.size() * rowHeight(canvas) + Metrics.PANEL_INSET * 2;
         int below = this.y + this.height;
-        return below + height > this.screenHeight ? this.y - height : below;
+        if (below + height <= this.screenHeight) {
+            return below;
+        }
+        int above = this.y - height;
+        return above >= 0 ? above : Math.max(0, this.screenHeight - height);
     }
 
     @Override

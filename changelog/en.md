@@ -2,10 +2,15 @@
 
 ## Unreleased
 
+### New
+- Added the website's nine landscapes to the scene's *Backdrop*: meadow, snow, cherry trees, jungle, canyon, lagoon, cave, swamp and inferno.
+- Added a colour picker for the plain *Backdrop*.
+
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.
 - Choosing one of the *Models* now creates a new skin in *My skins*, under the model's name. The skin you were editing stays as it was.
 - A folded panel now shows its name down a thin bar. Click anywhere on the bar to open it again.
+- The editor now remembers your *Backdrop*, and lets you choose it from the title screen too.
 
 ### Fixed
 - Fixed the library search missing names with accents until the server answered: typing `chatains` finds "Châtains" right away.

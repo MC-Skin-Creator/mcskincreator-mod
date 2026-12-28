@@ -10,9 +10,12 @@ package fr.clixmods.mcsc.mod.ui.panel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import fr.clixmods.mcsc.mod.catalog.Rgb;
+import fr.clixmods.mcsc.mod.scene.BackdropSettings;
 import fr.clixmods.mcsc.mod.scene.CameraMode;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
 import fr.clixmods.mcsc.mod.scene.SceneBackdrop;
@@ -27,8 +30,10 @@ import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Figure;
+import fr.clixmods.mcsc.mod.ui.Landscape;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.ScreenCompat;
+import fr.clixmods.mcsc.mod.ui.widget.ColorSwatch;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
 import net.minecraft.network.chat.Component;
@@ -79,6 +84,9 @@ public class ScenePanel extends Element {
     private final PreviewSkin preview;
     private final Figure figure;
     private final GameCamera gameCamera;
+    private final Landscape landscape;
+    private final BackdropSettings settings;
+    private final Runnable chooseColor;
     private final SceneCamera camera = new SceneCamera();
     private final Runnable relayout;
     private final Supplier<Component> hoveredLabel;
@@ -86,7 +94,11 @@ public class ScenePanel extends Element {
 
     private View view = View.MODEL;
     private CameraMode cameraMode = CameraMode.WORKSHOP;
-    private SceneBackdrop backdrop = SceneBackdrop.PANEL;
+    /**
+     * What is behind the figure now. The one the player chose, which the settings keep,
+     * except where that is a world and there is none to show.
+     */
+    private SceneBackdrop backdrop;
     private ScenePose pose = ScenePose.IDLE;
     private boolean playing;
 
@@ -103,13 +115,25 @@ public class ScenePanel extends Element {
     /** Everything below the top bar: how far the figure may paint, columns included. */
     private int[] stage = {0, 0, 0, 0};
 
+    /** @param chooseColor asked to open the window that edits the settings' colour */
     public ScenePanel(PreviewSkin preview, Figure figure, GameCamera gameCamera,
+                      Landscape landscape, BackdropSettings settings, Runnable chooseColor,
                       Runnable relayout, Supplier<Component> hoveredLabel) {
         this.preview = preview;
         this.figure = figure;
         this.gameCamera = gameCamera;
         this.relayout = relayout;
         this.hoveredLabel = hoveredLabel;
+        this.landscape = landscape;
+        this.settings = settings;
+        this.chooseColor = chooseColor;
+        this.backdrop = offered(settings.backdrop()) ? settings.backdrop() : SceneBackdrop.PANEL;
+        gameCamera.take(this.cameraMode, this.backdrop.needsWorld());
+    }
+
+    /** Whether there is anything to show for this backdrop: a world is not always there. */
+    private boolean offered(SceneBackdrop candidate) {
+        return !candidate.needsWorld() || this.gameCamera.available();
     }
 
     public View view() {
@@ -163,15 +187,21 @@ public class ScenePanel extends Element {
             chooseCamera(CameraMode.WORKSHOP);
             return;
         }
-        if (this.backdrop.needsWorld() && !this.gameCamera.available()) {
+        if (!offered(this.backdrop)) {
+            // Not written down: the choice still stands for the next world.
             this.backdrop = SceneBackdrop.PANEL;
             this.gameCamera.take(this.cameraMode, false);
             this.relayout.run();
         }
     }
 
-    /** Gives the game its camera back, and the character their own movements. */
+    /**
+     * Gives the game its camera back, and the character their own movements; lets go of
+     * the landscape and writes the backdrop down.
+     */
     public void release() {
+        this.settings.save();
+        this.landscape.release();
         this.gameCamera.release();
     }
 
@@ -258,18 +288,30 @@ public class ScenePanel extends Element {
                     () -> this.cameraMode, this::chooseCamera));
         }
 
-        if (this.cameraMode == CameraMode.WORKSHOP && this.gameCamera.available()) {
-            // Only where there is a world to put behind the figure. On the title screen
-            // the choice has one answer, and a chooser with one answer is a dead control.
+        int end = this.x + this.width - Metrics.PAD_TIGHT;
+        if (this.cameraMode == CameraMode.WORKSHOP) {
             docked.add(chooser(canvas, "gui.mcskincreator.backdrop",
-                    List.of(SceneBackdrop.values()),
+                    Stream.of(SceneBackdrop.values()).filter(this::offered).toList(),
                     candidate -> Component.translatable(candidate.labelKey()),
                     () -> this.backdrop, this::chooseBackdrop));
+
+            // The flat one's colour, beside it. The first to go when the bar is short:
+            // it sits at the end, and would otherwise push out the choosers it serves.
+            ColorSwatch swatch = new ColorSwatch(
+                    Component.translatable("window.mcskincreator.backdrop_color"),
+                    this.settings::color, this.chooseColor);
+            int needed = swatch.width();
+            for (Element control : docked) {
+                needed += control.width() + Metrics.SEGMENT_GAP;
+            }
+            if (this.backdrop == SceneBackdrop.PANEL && end - needed >= taken) {
+                docked.add(swatch);
+            }
         }
 
         // Laid out right to left from the end of the bar, and anything that would run
         // into the view tabs is dropped rather than drawn over them.
-        int cursorX = this.x + this.width - Metrics.PAD_TIGHT;
+        int cursorX = end;
         for (int index = docked.size() - 1; index >= 0; index--) {
             Element control = docked.get(index);
             if (cursorX - control.width() < taken) {
@@ -357,6 +399,8 @@ public class ScenePanel extends Element {
             return;
         }
         this.backdrop = backdrop;
+        this.settings.setBackdrop(backdrop);
+        this.settings.save();
         // The world backdrop needs the game's camera too: first person so the level
         // renderer leaves the real character out, and no HUD — which takes the hand with
         // it. What should be behind the figure is the world and nothing else.
@@ -418,11 +462,18 @@ public class ScenePanel extends Element {
         SceneShot shot = shot(paint.time());
 
         // The one place in the editor that paints its own ground, and only because the
-        // player asked for it: the backdrop chooser says panel or world, and a panel that
-        // let the world through would be a chooser with one answer.
+        // player asked for it: the backdrop chooser says a colour, a landscape or the
+        // world, and a colour that let the world through would not be one.
+        boolean landscaped = !showsWorld() && this.backdrop.isLandscape();
         if (!showsWorld()) {
             Surface.flat(canvas, this.x, this.viewport[1], this.width, this.viewport[3],
-                    Palette.VOID);
+                    landscaped ? Palette.VOID : Rgb.argb(this.settings.color()));
+        }
+        if (landscaped) {
+            this.landscape.draw(canvas, this.backdrop,
+                    this.x, this.viewport[1], this.width, this.viewport[3]);
+        } else {
+            this.landscape.release();
         }
 
         // A menu open over the screen owns the pointer, so the figure is handed one far
