@@ -264,6 +264,9 @@ public class SkinCreatorScreen extends Screen {
 
     /** The library of saved skins, as the window showing it reads it. */
     private SkinsWindow.Library skins = SkinsWindow.Library.LOADING;
+
+    /** The model chosen before the saved skins were read, opened once they are; or null. */
+    private CatalogModel awaitedModel;
     /** Where they are kept: a folder on this machine, and nowhere else. */
     private final SkinLibrary skinLibrary = new SkinLibrary(
             Platform.configDir().resolve("mcskincreator").resolve("skins"));
@@ -1077,6 +1080,11 @@ public class SkinCreatorScreen extends Screen {
      */
     private void chooseModel(CatalogModel model) {
         closeWindow();
+        if (this.skins.loading()) {
+            // The names already taken are not known yet: loadSkins opens it.
+            this.awaitedModel = model;
+            return;
+        }
         if (this.current == null) {
             applyReadyMade(model);
             return;
@@ -1522,8 +1530,17 @@ public class SkinCreatorScreen extends Screen {
         }
     }
 
-    /** Writes an entry into the library folder, off the render thread. */
+    /**
+     * Writes an entry into the library folder, off the render thread.
+     *
+     * <p>The list already read takes it at once: "My skins" reads the folder again, but
+     * the Models window does not, and would hand out a name this entry has.
+     */
     private void upload(SavedSkin skin) {
+        if (this.skins != SkinsWindow.Library.LOADING) {
+            this.skins = new SkinsWindow.Library(skin.filedIn(this.skins.skins()),
+                    this.skins.loading(), this.skins.failure());
+        }
         CompletableFuture.runAsync(() -> unchecked(() -> {
             this.skinLibrary.save(skin);
             return null;
@@ -1590,6 +1607,7 @@ public class SkinCreatorScreen extends Screen {
                         MCSkinCreatorClient.LOGGER.warn("Reading the saved skins failed", failure);
                         this.skins = new SkinsWindow.Library(List.of(), false,
                                 Component.translatable("skins.mcskincreator.read_failed"));
+                        openAwaitedModel();
                         relayout();
                         return;
                     }
@@ -1600,8 +1618,17 @@ public class SkinCreatorScreen extends Screen {
                         // Only in the config file so far: it goes into the library now.
                         upload(this.current);
                     }
+                    openAwaitedModel();
                     relayout();
                 }));
+    }
+
+    private void openAwaitedModel() {
+        CatalogModel model = this.awaitedModel;
+        this.awaitedModel = null;
+        if (model != null) {
+            chooseModel(model);
+        }
     }
 
     /**

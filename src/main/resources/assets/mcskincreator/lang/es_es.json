@@ -205,7 +205,7 @@
   "toast.mcskincreator.model_opened": "%s está en Mis skins: %s capas",
   "toast.mcskincreator.outfit_applied": "%s puesto: %s capas",
   "toast.mcskincreator.model_empty": "No queda nada de él en el catálogo",
-  "window.mcskincreator.models.notice": "Un personaje entero. Elegir uno reemplaza todo lo que has apilado — deshacer lo devuelve.",
+  "window.mcskincreator.models.notice": "Un personaje entero. Elegir uno crea una skin nueva en Mis skins; la que estás editando se guarda allí.",
   "library.mcskincreator.all_categories": "Todo (%s)",
   "credits.mcskincreator.work_line": "%s — %s",
   "credits.mcskincreator.elements": "Usada aquí para: %s",

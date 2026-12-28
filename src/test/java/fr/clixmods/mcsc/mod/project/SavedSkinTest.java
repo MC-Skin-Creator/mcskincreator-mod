@@ -114,6 +114,15 @@ class SavedSkinTest {
     }
 
     @Test
+    void anEntryIsFiledOnceUnderItsLastName() {
+        SavedSkin first = new SavedSkin("a1", "New project", 1, new JsonObject());
+        SavedSkin other = new SavedSkin("b2", "Knight", 1, new JsonObject());
+        SavedSkin renamed = new SavedSkin("a1", "Lumberjack", 2, new JsonObject());
+        assertEquals(List.of(other, renamed), renamed.filedIn(List.of(first, other)));
+        assertEquals(List.of(other, first), first.filedIn(List.of(other)));
+    }
+
+    @Test
     void aFreeNameIsKeptAsItIs() {
         assertEquals("Lumberjack", SavedSkin.uniqueName("Lumberjack", List.of("Knight")));
     }

@@ -30,11 +30,11 @@ import fr.clixmods.mcsc.mod.ui.widget.Thumbnail;
 import net.minecraft.network.chat.Component;
 
 /**
- * The starter models the catalogue offers: whole characters, each replacing what is
- * being edited.
+ * The starter models the catalogue offers: whole characters, each opening as a new
+ * skin.
  *
  * <p>A window rather than a shelf in the library, because that is what choosing one
- * does — it throws the stack away and starts again, which is not a thing to put a
+ * does — it leaves the skin being edited for another one, which is not a thing to put a
  * click away from the elements. Outfits are the opposite: they stack like any element,
  * so they live in the library, in a region of their own.
  *
