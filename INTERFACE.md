@@ -173,8 +173,8 @@ dropdown instead of wrapping.
 **The style tabs are the one exception, and it is a fixed block.** The catalogue exists in
 four styles, and choosing one decides everything under it: the elements, their counts, the
 outfits, the search, and the starter models. The four names do not fit across the library
-column, so they stand two by two there, as on the site, and on one row in the Models window
-(`widget/StyleTabs`). What the rule above forbids is a strip that takes one more row each
+column, so they stand two by two there, as on the site, and in the Models window too, unless
+it is wide enough for one row (`widget/StyleTabs`). What the rule above forbids is a strip that takes one more row each
 time the catalogue grows; this is four equal boxes and never more than two rows. A panel too
 short to spare the second row (`Metrics.SHORT_PANEL`) shows a dropdown, like the regions.
 
@@ -223,6 +223,35 @@ out of sight. The name comes back under the button instead, as on the site: the 
 column is a **rail** (`widget/PanelRail`) with the panel's name written down it — a
 quarter turn, which keeps every glyph on the pixel grid — and the whole strip unfolds
 the panel. `build/ui-preview/960x540-folded.png` shows it.
+
+### The windows that stand beside the scene
+
+**Models** and **My skins** list whole skins, and pointing at one shows it on the figure, as
+on the site. A window in the middle of the screen would stand in front of the very thing it
+is showing, so these two (`window/SideWindow`) take the library's place on the left and give
+it back on closing. They are wider than the library, because a character is a full-length
+portrait and a saved skin has a name, a date and buttons.
+
+- The scene stays lit and in reach: the figure can be turned, zoomed and posed with the
+  window open, and pressing it closes nothing. The rest is dimmed and closes the window.
+- The layers column shows the stack of the skin pointed at, greyed. It is a second
+  `LayersPanel` over a second project; the player's own is not touched.
+- When the three no longer fit, the layers go and the window takes half the screen: the left
+  half, or the bottom one in portrait. 427 by 240, which is what the game's default window
+  gives, is such a size, so look at the two windows there too:
+  `build/ui-preview/windows/skins-427x240.png`.
+
+**What is pointed at never enters the project.** `skin/StackPreview` stacks it in a project of
+its own, once a tick at most and once per skin, out of the pixels already here. Neither the
+stack, nor the history, nor what is saved can keep a trace of it. A skin whose categories are
+still downloading is not shown until they are all here. They are asked for when the window
+opens, never by a hover.
+
+**The list says what is pointed at, not its entries.** The panel asks once a frame, after
+drawing. A tile reporting its own coming and going lost the preview each time the pointer went
+back to the tile before, and one made again by a layout never reported being left. And the
+library, back under a pointer that has not moved, waits for it to move: the tile that lands
+there was not pointed at, and would cover the skin just chosen.
 
 ## Where the pictures come from
 
@@ -346,7 +375,8 @@ body.
   and neither making sense. It is one control that says what the model is.
 - Don't say the same thing twice in two empty states. With no layers there is nothing
   to select either, and both sentences landed in the same place.
-- Don't put the preview behind anything.
+- Don't put the preview behind anything. A window that shows something on the figure stands
+  beside it (`window/SideWindow`), and its tooltips stay short.
 - Don't show a layer by hiding the others. Pointing at a layer row makes that layer
   **pulse over the composed stack** (`skin/Highlight`); it used to put the layer on the
   model on its own, which showed what the layer was and hid where it was — and turned a

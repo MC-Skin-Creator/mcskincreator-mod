@@ -83,6 +83,12 @@ public class LibraryPanel extends Panel {
     private final Consumer<CatalogModel> onOutfit;
     private final Consumer<ItemTile> onInfo;
     private final Consumer<ItemTile> onHover;
+    /** The tile last reported to {@link #onHover}, null for none. */
+    private ItemTile pointed;
+    /** Whether the panel has just come back under a pointer that has not moved since. */
+    private boolean returning;
+    /** Where that pointer rests, null until the first frame says. */
+    private int[] resting;
     private final Consumer<String> onFooterLink;
     private final Runnable onCategoriesChanged;
 
@@ -590,8 +596,7 @@ public class LibraryPanel extends Panel {
                         outfits ? this::pickOutfit : this.onPick,
                         // No provenance mark on an outfit: the catalogue credits the
                         // elements it is made of, one work each, not the set.
-                        outfits ? null : this.onInfo,
-                        this.onHover);
+                        outfits ? null : this.onInfo);
                 tile.setBounds(left + column * (tileWidth + Metrics.GRID_GAP), cursorY,
                         tileWidth, tileHeight);
                 this.tiles.add(new PlacedTile(addChild(tile), cursorY));
@@ -733,6 +738,49 @@ public class LibraryPanel extends Panel {
         this.relayout.run();
     }
 
+    /**
+     * Says the panel is coming back where a window stood. The tile that lands under the
+     * pointer was not pointed at: shown on the model, it would cover the very skin that
+     * was just chosen. The first movement of the pointer is what counts again.
+     */
+    public void comeBack() {
+        this.returning = true;
+        this.resting = null;
+    }
+
+    /**
+     * Pointing at a tile shows it on the model and leaving takes it straight back off.
+     *
+     * <p>Asked of the panel once a frame rather than of each tile: going back to the tile
+     * before, the one reached reported itself first and the one left then took it off
+     * again; and a tile made again by a layout never reported being left.
+     */
+    private void reportPointed(Paint paint) {
+        if (this.returning) {
+            if (this.resting == null) {
+                this.resting = new int[] {paint.mouseX(), paint.mouseY()};
+            }
+            if (this.resting[0] == paint.mouseX() && this.resting[1] == paint.mouseY()) {
+                return;
+            }
+            this.returning = false;
+        }
+        ItemTile now = null;
+        for (PlacedTile placed : this.tiles) {
+            ItemTile tile = placed.tile();
+            if (onScreen(tile) && paint.hot(tile)) {
+                now = tile;
+                if (tile.contains(paint.mouseX(), paint.mouseY())) {
+                    break;   // the pointer before the keyboard
+                }
+            }
+        }
+        if (now != this.pointed) {
+            this.pointed = now;
+            this.onHover.accept(now);
+        }
+    }
+
     @Override
     public void draw(Paint paint) {
         Canvas canvas = paint.canvas();
@@ -795,6 +843,7 @@ public class LibraryPanel extends Panel {
             canvas.popScissor();
             this.scroll.drawBar(canvas, right, this.bodyTop, this.bodyHeight);
         }
+        reportPointed(paint);
 
         for (PixelButton link : this.footerLinks) {
             link.draw(paint);

@@ -76,6 +76,7 @@ import fr.clixmods.mcsc.mod.ui.window.ModalWindow;
 import fr.clixmods.mcsc.mod.ui.window.CreditsWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModelsWindow;
 import fr.clixmods.mcsc.mod.ui.window.NameWindow;
+import fr.clixmods.mcsc.mod.ui.window.SideWindow;
 import fr.clixmods.mcsc.mod.ui.window.SkinsWindow;
 import fr.clixmods.mcsc.mod.ui.window.TextWindow;
 import net.minecraft.client.Minecraft;
@@ -95,6 +96,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import com.mojang.blaze3d.platform.NativeImage;
 import fr.clixmods.mcsc.mod.skin.SkinBlend;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
+import fr.clixmods.mcsc.mod.skin.StackPreview;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
@@ -232,6 +234,10 @@ public class SkinCreatorScreen extends Screen {
      */
     private boolean showingItem;
 
+    /** The model or saved skin pointed at in its window, shown in the project's place. */
+    private final StackPreview stackPreview = new StackPreview(this::atlasBuffer, this.sprites::containsKey);
+    private LayersPanel previewLayers;
+
     /** The sheet the character in the world is wearing, so it is not re-uploaded. */
     private byte[] previewWorn;
 
@@ -338,6 +344,9 @@ public class SkinCreatorScreen extends Screen {
             this.layers = new LayersPanel(this.project, this.sprites::get,
                     this.history, this::relayout, this::revealLibrary, this::openImport,
                     this::peekLayer, this::openColor);
+            this.previewLayers = new LayersPanel(this.stackPreview.stack(), this.sprites::get,
+                    new History(this.stackPreview.stack()), () -> { }, () -> { }, () -> { },
+                    layer -> { }, (layer, key) -> { });
             this.chrome = new EditorChrome(this.topBar, this.library, this.scene, this.layers,
                     this::relayout);
         }
@@ -373,6 +382,7 @@ public class SkinCreatorScreen extends Screen {
      */
     private void relayout() {
         Canvas canvas = new GameCanvas(null, this.font);
+        this.chrome.host(this.window instanceof SideWindow<?> side ? side : null);
         this.chrome.layout(canvas, this.width, this.height);
 
         // The window is laid out here too, and re-laid out after a scroll, because its
@@ -480,7 +490,7 @@ public class SkinCreatorScreen extends Screen {
      * one being registered sixty times a second.
      */
     private void applyHighlight(long now) {
-        if (this.showingItem) {
+        if (this.showingItem || this.stackPreview.showing()) {
             return;
         }
         Layer layer = this.highlight.layer();
@@ -553,6 +563,39 @@ public class SkinCreatorScreen extends Screen {
         this.preview.show(SkinBlend.over(base, this.hovered));
     }
 
+    private void pointAtModel(CatalogModel model) {
+        if (model == null) {
+            this.stackPreview.leave();
+            return;
+        }
+        this.stackPreview.point(model, name(model.name()),
+                stack -> stack.apply(model, catalog, this.minecraft.options.languageCode));
+    }
+
+    private void pointAtSkin(SavedSkin skin) {
+        if (skin == null) {
+            this.stackPreview.leave();
+            return;
+        }
+        this.stackPreview.point(skin, Component.literal(skin.name()),
+                stack -> ProjectJson.read(skin.data(), stack, catalog, this.minecraft.options.languageCode));
+    }
+
+    /** Puts the skin pointed at on the figure and its stack in the layers, or the project back. */
+    private void showStackPreview() {
+        boolean showing = this.stackPreview.showing();
+        this.chrome.showStack(new GameCanvas(null, this.font), showing ? this.previewLayers : null);
+        this.hoveredLabel = this.stackPreview.title();
+        this.preview.model(showing ? this.stackPreview.stack().model() : this.project.model());
+        if (showing) {
+            show(this.stackPreview.sheet());
+        } else if (this.composed == null) {
+            this.preview.clear();
+        } else {
+            showComposed();
+        }
+    }
+
     private static byte[] buffer(CategorySprites sprites, int index) {
         return sprites == null ? null : sprites.buffer(index);
     }
@@ -598,13 +641,18 @@ public class SkinCreatorScreen extends Screen {
         // Either the stack changed, or pixels it was missing have arrived: a layer can
         // be stacked before its category's atlas is here, and that is the moment it
         // goes into the sheet.
-        if (this.shownRevision != this.project.revision() || this.composedAtlases != this.atlasRevision) {
+        boolean stale = this.shownRevision != this.project.revision()
+                || this.composedAtlases != this.atlasRevision;
+        if (stale) {
             this.shownRevision = this.project.revision();
             this.composedAtlases = this.atlasRevision;
             this.preview.model(this.project.model());
             // What was laid over the old stack no longer fits the new one.
             this.hovered = null;
             compose();
+        }
+        if (this.stackPreview.update(stale)) {
+            showStackPreview();
         }
 
         // Only while what needs them is on screen: a sheet is a few hundred stacks
@@ -646,25 +694,27 @@ public class SkinCreatorScreen extends Screen {
      * once per stack rather than once per frame.
      */
     private void syncWorldPreview() {
-        boolean wanted = this.scene.showsWorld() && this.composed != null
+        boolean previewing = this.stackPreview.showing();
+        byte[] worn = previewing ? this.stackPreview.sheet() : this.composed;
+        boolean wanted = this.scene.showsWorld() && worn != null
                 && this.minecraft != null && this.minecraft.player != null;
         if (!wanted) {
             AppliedSkin.stopPreviewing();
             this.previewWorn = null;
             return;
         }
-        if (this.previewWorn == this.composed) {
+        if (this.previewWorn == worn) {
             return;
         }
         try {
-            AppliedSkin.preview(this.minecraft.player.getUUID(), this.composed,
-                    this.project.model());
-            this.previewWorn = this.composed;
+            AppliedSkin.preview(this.minecraft.player.getUUID(), worn,
+                    previewing ? this.stackPreview.stack().model() : this.project.model());
+            this.previewWorn = worn;
         } catch (IOException | RuntimeException cause) {
             // The scene still shows the skin; only the character in the world does not.
             MCSkinCreatorClient.LOGGER.warn("Wearing the edited skin in the world failed",
                     cause);
-            this.previewWorn = this.composed;
+            this.previewWorn = worn;
         }
     }
 
@@ -1014,6 +1064,7 @@ public class SkinCreatorScreen extends Screen {
     private void open(ModalWindow opened) {
         this.window = opened;
         this.focused = null;
+        this.stackPreview.leave();
         if (opened != null) {
             // A window reopened starts at the top of its scroll, never where it was left.
             opened.reset();
@@ -1075,7 +1126,7 @@ public class SkinCreatorScreen extends Screen {
         requestModelAtlases();
         refreshModelSprites();
         open(new ModelsWindow(() -> this.library.browsed().models(), this::name,
-                () -> this.modelSprites, this::chooseModel,
+                () -> this.modelSprites, this::chooseModel, this::pointAtModel,
                 catalog.styles(), () -> style, this::chooseStyle, null));
     }
 
@@ -1619,7 +1670,7 @@ public class SkinCreatorScreen extends Screen {
         persistNow();
         open(new SkinsWindow(this::library, this::currentId, this.skinThumbnails,
                 new SkinsWindow.Actions(this::openSavedSkin, this::openRename, this::duplicateSkin,
-                        this::askDeleteSavedSkin, this::startOver)));
+                        this::askDeleteSavedSkin, this::startOver), this::pointAtSkin));
         loadSkins();
     }
 
@@ -1657,6 +1708,9 @@ public class SkinCreatorScreen extends Screen {
                     }
                     this.skins = new SkinsWindow.Library(loaded, false, Component.empty());
                     loaded.forEach(this::requestSkinThumbnail);
+                    if (this.window instanceof SkinsWindow) {
+                        requestSkinAtlases(loaded);
+                    }
                     if (this.current != null && !this.project.isEmpty()
                             && loaded.stream().noneMatch(skin -> skin.id().equals(this.current.id()))) {
                         // Only in the config file so far: it goes into the library now.
@@ -1665,6 +1719,19 @@ public class SkinCreatorScreen extends Screen {
                     openAwaitedModel();
                     relayout();
                 }));
+    }
+
+    /**
+     * Asks for the pixels the listed skins are made of, once and as the list opens, so
+     * that pointing at one never waits on the network.
+     */
+    private void requestSkinAtlases(List<SavedSkin> listed) {
+        for (SavedSkin skin : listed) {
+            for (String id : ProjectJson.categories(skin.data())) {
+                catalog.category(id).filter(category -> this.requestedAtlases.add(category.id()))
+                        .ifPresent(this::requestAtlas);
+            }
+        }
     }
 
     private void openAwaitedModel() {
@@ -2188,6 +2255,10 @@ public class SkinCreatorScreen extends Screen {
         List<Element> targets = new ArrayList<>();
         if (this.window != null) {
             targets.addAll(this.window.children());
+            if (this.window instanceof SideWindow) {
+                targets.addAll(this.scene.controls());
+                targets.add(this.scene);
+            }
             return targets;
         }
         targets.addAll(this.chrome.targets());
@@ -2399,6 +2470,9 @@ public class SkinCreatorScreen extends Screen {
     }
 
     private boolean scroll(double mouseX, double mouseY, double scrollY) {
+        if (this.window instanceof SideWindow<?> side && side.overScene(mouseX, mouseY)) {
+            return this.scene.scroll(mouseX, mouseY, scrollY);
+        }
         if (this.window != null) {
             if (!this.window.scroll(scrollY)) {
                 return false;

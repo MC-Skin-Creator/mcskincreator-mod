@@ -10,10 +10,12 @@
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.
 - Choisir un des *Modèles* crée maintenant un nouveau skin dans *Mes skins*, au nom du modèle. Le skin que vous modifiiez reste tel quel.
 - Un panneau replié affiche maintenant son nom le long d'une fine barre. Cliquez n'importe où sur la barre pour le rouvrir.
+- Survoler un skin dans *Modèles* ou *Mes skins* le montre maintenant sur le personnage, avec ses calques à côté. Les deux s'ouvrent désormais à gauche et non plus devant le personnage, que vous pouvez toujours tourner et zoomer.
 
 ### Corrections
 - Correction de la recherche de la bibliothèque qui manquait les noms accentués avant la réponse du serveur : taper `chatains` trouve « Châtains » tout de suite.
 - Correction de la recherche de la bibliothèque qui laissait des résultats de côté au-delà de 500.
+- Correction de l'aperçu d'un élément ou d'une tenue qui disparaissait quand vous reveniez sur le précédent avec la souris.
 
 ## 0.6.0 — 2026-12-26
 

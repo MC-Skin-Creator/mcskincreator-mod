@@ -17,6 +17,7 @@ import fr.clixmods.mcsc.mod.ui.panel.LibraryPanel;
 import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
 import fr.clixmods.mcsc.mod.ui.panel.TopBar;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
+import fr.clixmods.mcsc.mod.ui.window.SideWindow;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -55,6 +56,10 @@ public final class EditorChrome {
     private boolean overlaid;
     private boolean foldedLibrary;
     private boolean foldedLayers;
+    /** The window standing in the library's place, or null. */
+    private SideWindow<?> guest;
+    /** Another stack drawn in the layers' place, or null for the project's own. */
+    private LayersPanel shownStack;
 
     public EditorChrome(TopBar topBar, LibraryPanel library, ScenePanel scene, LayersPanel layers,
                         Runnable relayout) {
@@ -105,7 +110,9 @@ public final class EditorChrome {
         this.topBar.layout(canvas);
 
         int top = Metrics.TOP_BAR_HEIGHT;
-        if (width >= columnsMinimum()) {
+        if (this.guest != null) {
+            layoutBesideGuest(top);
+        } else if (width >= columnsMinimum()) {
             this.drawer = Drawer.NONE;
             this.libraryTab = null;
             this.layersTab = null;
@@ -133,6 +140,66 @@ public final class EditorChrome {
         this.library.layout(canvas);
         this.layers.layout(canvas);
         this.scene.layout(canvas);
+        layoutShownStack(canvas);
+    }
+
+    /** Gives the library's place to a window, or takes it back with null. */
+    public void host(SideWindow<?> guest) {
+        if (this.guest != null && guest == null) {
+            this.library.comeBack();
+        }
+        this.guest = guest;
+    }
+
+    /**
+     * Draws another stack where the layers are: the one of the skin being pointed at in a
+     * window. The project's own panel is left as it is, and null brings it back.
+     */
+    public void showStack(Canvas canvas, LayersPanel stack) {
+        this.shownStack = stack;
+        layoutShownStack(canvas);
+    }
+
+    private void layoutShownStack(Canvas canvas) {
+        if (this.shownStack != null) {
+            this.shownStack.setFolded(this.layers.folded());
+            this.shownStack.setBounds(this.layers.x(), this.layers.y(),
+                    this.layers.width(), this.layers.height());
+            this.shownStack.layout(canvas);
+        }
+    }
+
+    /**
+     * The arrangement around a window that lists skins: the window on the left, in the
+     * library's place and wider than it, and the scene beside it.
+     *
+     * <p>The layers keep their column while there is room for all three. Then they go,
+     * and the window gives the scene half the screen — the half above it in portrait.
+     * The scene never does: it is what the window is being read against. The open drawer
+     * is left alone, so closing the window finds it where it was.
+     */
+    private void layoutBesideGuest(int top) {
+        this.libraryTab = null;
+        this.layersTab = null;
+        this.library.setVisible(false);
+        this.library.setBounds(0, top, Metrics.LIBRARY_WIDTH, this.height - top);
+
+        int layersWidth = this.layers.folded() ? Metrics.COLLAPSED_WIDTH : Metrics.LAYERS_WIDTH;
+        boolean room = this.width >= Metrics.SIDE_WINDOW_WIDTH + layersWidth + Metrics.MIN_SCENE_WIDTH;
+        this.layers.setVisible(room);
+        this.layers.setBounds(this.width - layersWidth, top, layersWidth, this.height - top);
+
+        if (!room && this.height >= this.width) {
+            int sceneHeight = (this.height - top) / 2;
+            this.scene.setBounds(0, top, this.width, sceneHeight);
+            this.guest.place(0, top + sceneHeight, this.width, this.height - top - sceneHeight, this.scene);
+            return;
+        }
+        int guestWidth = room ? Metrics.SIDE_WINDOW_WIDTH
+                : Math.min(Metrics.SIDE_WINDOW_WIDTH, this.width / 2);
+        this.scene.setBounds(guestWidth, top,
+                this.width - guestWidth - (room ? layersWidth : 0), this.height - top);
+        this.guest.place(0, top, guestWidth, this.height - top, this.scene);
     }
 
     /**
@@ -218,13 +285,17 @@ public final class EditorChrome {
      * only when the backdrop chooser says to — that is the player asking.
      */
     public void draw(Paint paint, float delta) {
-        this.topBar.draw(paint);
+        // A window beside the scene leaves the scene in reach and nothing else, so nothing
+        // else may light up under the pointer.
+        Paint around = this.guest == null ? paint
+                : new Paint(paint.canvas(), -1, -1, paint.time(), null);
+        this.topBar.draw(around);
         this.scene.draw(paint, delta);
         if (this.library.visible()) {
             this.library.draw(paint);
         }
         if (this.layers.visible()) {
-            this.layers.draw(paint);
+            (this.shownStack == null ? this.layers : this.shownStack).draw(around);
         }
         drawTabs(paint);
     }

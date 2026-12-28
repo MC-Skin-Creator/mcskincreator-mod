@@ -9,6 +9,8 @@ package fr.clixmods.mcsc.mod.preview;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -125,6 +127,40 @@ class EditorInputTest {
         assertTrue(gradient.stream().allMatch(item -> item.style() == SkinStyle.GRADIENT));
         assertEquals(classic.stream().map(CatalogItem::name).toList(),
                 gradient.stream().map(CatalogItem::name).toList());
+    }
+
+    /**
+     * Going back to the tile before is still pointing at a tile. The one left used to
+     * report it after the one reached had, and took the preview off with it.
+     */
+    @Test
+    void movingBackToThePreviousTileKeepsPointingAtIt() {
+        EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog());
+        preview.render(WIDTH, HEIGHT);
+        List<ItemTile> tiles = preview.elements().stream().filter(ItemTile.class::isInstance)
+                .map(ItemTile.class::cast).toList();
+
+        for (int index : new int[] {1, 0}) {
+            ItemTile tile = tiles.get(index);
+            preview.redraw(tile.x() + tile.width() / 2, tile.y() + tile.height() / 2);
+            assertSame(tile, preview.pointed());
+        }
+        preview.redraw(-1, -1);
+        assertNull(preview.pointed());
+    }
+
+    /** A tile made again under the pointer still has to be left when the pointer goes. */
+    @Test
+    void aLayoutUnderThePointerDoesNotLoseTheLeaving() {
+        EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog());
+        preview.render(WIDTH, HEIGHT);
+        ItemTile tile = preview.elements().stream().filter(ItemTile.class::isInstance)
+                .map(ItemTile.class::cast).findFirst().orElseThrow();
+        preview.redraw(tile.x() + 1, tile.y() + 1);
+        assertSame(tile, preview.pointed());
+
+        preview.render(WIDTH, HEIGHT);
+        assertNull(preview.pointed());
     }
 
     private static List<CatalogItem> tiles(EditorPreview preview) {

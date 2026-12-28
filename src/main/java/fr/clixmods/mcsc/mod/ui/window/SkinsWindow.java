@@ -38,7 +38,9 @@ import net.minecraft.resources.Identifier;
  * first, and the picture on each row is the one kept beside that skin. Nothing is recomposed
  * to draw this window.
  *
- * <p>A row is opened by clicking it. Its actions sit on its right, drawn at rest rather
+ * <p>Pointing at a row shows its skin on the figure, see {@link SideWindow}.
+ *
+ * <p>A row is opened by clicking it. Its actions sit on it, drawn at rest rather
  * than revealed on hover — what can be pressed is visible, and a removal that can be
  * reached without being seen is how a skin goes missing: rename, duplicate, and the
  * cross that removes it. Duplicating is how a version is put aside before it is edited
@@ -49,7 +51,7 @@ import net.minecraft.resources.Identifier;
  * always a project in progress, and removing the one being edited would pull the stack
  * out from under the editor.
  */
-public class SkinsWindow extends ModalWindow {
+public class SkinsWindow extends SideWindow<SavedSkin> {
     /** The height of a row: the front view at two pixels per texel, plus its padding. */
     private static final int ROW = 32 * SkinThumbnails.SCALE + Metrics.PAD_TIGHT * 2 + Metrics.SLOT_INSET * 2;
     private static final int PICTURE_WIDTH = 16 * SkinThumbnails.SCALE;
@@ -86,10 +88,11 @@ public class SkinsWindow extends ModalWindow {
     /**
      * @param currentId the identifier of the project in progress, or null while there
      *                  is none yet
+     * @param onPoint   told the skin pointed at, null for none
      */
     public SkinsWindow(Supplier<Library> library, Supplier<String> currentId, SkinThumbnails thumbnails,
-                       Actions actions) {
-        super("window.mcskincreator.skins", null);
+                       Actions actions, Consumer<SavedSkin> onPoint) {
+        super("window.mcskincreator.skins", null, onPoint);
         this.library = library;
         this.currentId = currentId;
         this.thumbnails = thumbnails;
@@ -121,37 +124,46 @@ public class SkinsWindow extends ModalWindow {
             boolean inProgress = skin.id().equals(current);
             SkinRow row = new SkinRow(skin, inProgress, this.thumbnails, this.onOpen);
             row.setBounds(left, cursorY, width, ROW);
-            addBodyChild(row);
+            addEntry(row, skin);
 
-            // Right to left, so the cross stays on the far edge where it always was. The
-            // project in progress has no cross: there is always one, and it is the one
-            // on the editor.
-            List<PixelButton> actions = new ArrayList<>();
+            // Under the name rather than beside it: the window is a column, and a name
+            // sharing one line with the buttons had no room left in it.
+            PixelButton rename = new PixelButton(Component.translatable("skins.mcskincreator.rename"),
+                    PixelButton.Style.NORMAL, () -> this.onRename.accept(skin));
+            rename.withTooltip(Component.translatable("skins.mcskincreator.rename.tooltip"));
+            PixelButton duplicate = new PixelButton(Component.translatable("skins.mcskincreator.duplicate"),
+                    PixelButton.Style.NORMAL, () -> this.onDuplicate.accept(skin));
+            duplicate.withTooltip(Component.translatable("skins.mcskincreator.duplicate.tooltip"));
+            int right = left + width - Metrics.SLOT_INSET - Metrics.PAD_HAIR;
+            int room = Math.max(2, right - row.textX() - Metrics.PAD_HAIR);
+            rename.fit(canvas);
+            duplicate.fit(canvas);
+            if (rename.width() + duplicate.width() > room) {
+                rename.fitWithin(canvas, room / 2);
+                duplicate.fitWithin(canvas, room / 2);
+            }
+            place(row, rename, row.textX(), row.actionsY(canvas));
+            place(row, duplicate, rename.x() + rename.width() + Metrics.PAD_HAIR, row.actionsY(canvas));
+
+            // The cross alone in the corner, away from the two that cost nothing. The
+            // project in progress has none: there is always one, and it is the one on
+            // the editor.
             if (!inProgress) {
-                actions.add(new PixelButton(Component.literal("x"), PixelButton.Style.NORMAL,
-                        () -> this.onDelete.accept(skin))
-                        .withTooltip(Component.translatable("skins.mcskincreator.delete.tooltip")));
+                PixelButton delete = new PixelButton(Component.literal("x"), PixelButton.Style.NORMAL,
+                        () -> this.onDelete.accept(skin));
+                delete.withTooltip(Component.translatable("skins.mcskincreator.delete.tooltip"));
+                delete.fit(canvas);
+                place(row, delete, right - delete.width(), cursorY + Metrics.SLOT_INSET + Metrics.PAD_HAIR);
+                row.setTextRight(delete.x());
             }
-            actions.add(new PixelButton(Component.translatable("skins.mcskincreator.duplicate"),
-                    PixelButton.Style.NORMAL, () -> this.onDuplicate.accept(skin))
-                    .withTooltip(Component.translatable("skins.mcskincreator.duplicate.tooltip")));
-            actions.add(new PixelButton(Component.translatable("skins.mcskincreator.rename"),
-                    PixelButton.Style.NORMAL, () -> this.onRename.accept(skin))
-                    .withTooltip(Component.translatable("skins.mcskincreator.rename.tooltip")));
-
-            int right = left + width - Metrics.PAD_TIGHT;
-            for (PixelButton action : actions) {
-                action.fit(canvas);
-                right -= action.width();
-                action.setBounds(right, cursorY + (ROW - Metrics.BUTTON_HEIGHT_COMPACT) / 2,
-                        action.width(), Metrics.BUTTON_HEIGHT_COMPACT);
-                addBodyChild(action);
-                right -= Metrics.PAD_TIGHT;
-            }
-            row.setActionsWidth(left + width - right + Metrics.PAD_TIGHT);
 
             cursorY += ROW + Metrics.PAD_TIGHT;
         }
+    }
+
+    private void place(SkinRow row, PixelButton action, int x, int y) {
+        action.setBounds(x, y, action.width(), Metrics.BUTTON_HEIGHT_COMPACT);
+        row.actions.add(addBodyChild(action));
     }
 
     @Override
@@ -187,7 +199,10 @@ public class SkinsWindow extends ModalWindow {
         private final Consumer<SavedSkin> onOpen;
         private final Marquee marquee = new Marquee();
 
-        private int actionsWidth;
+        /** The buttons sitting on the row, whose presses are theirs and not the row's. */
+        private final List<PixelButton> actions = new ArrayList<>();
+        /** Where the name has to stop, when the cross is on its line. */
+        private int textRight = Integer.MAX_VALUE;
 
         private SkinRow(SavedSkin skin, boolean inProgress, SkinThumbnails thumbnails,
                         Consumer<SavedSkin> onOpen) {
@@ -197,8 +212,22 @@ public class SkinsWindow extends ModalWindow {
             this.onOpen = onOpen;
         }
 
-        void setActionsWidth(int actionsWidth) {
-            this.actionsWidth = actionsWidth;
+        void setTextRight(int textRight) {
+            this.textRight = textRight - Metrics.PAD_HAIR;
+        }
+
+        int textX() {
+            return this.x + Metrics.SLOT_INSET + Metrics.PAD_TIGHT + PICTURE_WIDTH + Metrics.PAD;
+        }
+
+        /** The name, the date and the buttons, as one block centred in the row. */
+        private int textY(Canvas canvas) {
+            return this.y + (this.height - canvas.lineHeight() * 2 - Metrics.PAD_TIGHT * 2
+                    - Metrics.BUTTON_HEIGHT_COMPACT) / 2;
+        }
+
+        int actionsY(Canvas canvas) {
+            return textY(canvas) + canvas.lineHeight() * 2 + Metrics.PAD_TIGHT * 2;
         }
 
         @Override
@@ -221,17 +250,20 @@ public class SkinsWindow extends ModalWindow {
                         this.thumbnails.width(this.skin.id()), this.thumbnails.height(this.skin.id()));
             }
 
-            int textX = pictureX + PICTURE_WIDTH + Metrics.PAD;
-            int textWidth = Math.max(0, this.x + this.width - textX - this.actionsWidth);
-            int textY = this.y + (this.height - canvas.lineHeight() * 2 - Metrics.PAD_TIGHT) / 2;
+            int textX = textX();
+            int textWidth = Math.max(0,
+                    Math.min(this.x + this.width - inset, this.textRight) - textX);
+            int textY = textY(canvas);
             this.marquee.draw(paint, Component.literal(this.skin.name()), textX, textY, textWidth,
                     hot ? Palette.INK_HOVERED : Palette.INK, hot);
             int subtitleY = textY + canvas.lineHeight() + Metrics.PAD_TIGHT;
             if (this.inProgress) {
-                canvas.textFlat(Component.translatable("skins.mcskincreator.in_progress"), textX,
+                canvas.textFlat(Component.literal(Marquee.cut(canvas,
+                        Component.translatable("skins.mcskincreator.in_progress").getString(), textWidth)), textX,
                         subtitleY, Palette.LIME);
             } else {
-                canvas.textFlat(Component.literal(changed(this.skin.at())), textX, subtitleY,
+                canvas.textFlat(Component.literal(Marquee.cut(canvas, changed(this.skin.at()), textWidth)),
+                        textX, subtitleY,
                         Palette.INK_FAINT);
             }
         }
@@ -257,9 +289,8 @@ public class SkinsWindow extends ModalWindow {
 
         @Override
         public boolean mouseDown(double mouseX, double mouseY, int button) {
-            // The remove button sits on top of the row, and the row is offered the press
-            // first: the strip it occupies has to be left to the button.
-            boolean onActions = mouseX >= this.x + this.width - this.actionsWidth;
+            // The buttons sit on top of the row, and the row is offered the press first.
+            boolean onActions = this.actions.stream().anyMatch(action -> action.contains(mouseX, mouseY));
             return button == InputConstants.MOUSE_BUTTON_LEFT && contains(mouseX, mouseY)
                     && !onActions && activate();
         }

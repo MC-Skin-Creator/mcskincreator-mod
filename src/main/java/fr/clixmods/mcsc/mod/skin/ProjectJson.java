@@ -7,6 +7,7 @@
  */
 package fr.clixmods.mcsc.mod.skin;
 
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -176,6 +177,20 @@ public final class ProjectJson {
         }
         into.select(null);
         return dropped;
+    }
+
+    /** The categories a stored project draws from: whose pixels it takes to show it. */
+    public static Set<String> categories(JsonObject document) {
+        Set<String> categories = new LinkedHashSet<>();
+        JsonElement layers = document.get("layers");
+        if (layers != null && layers.isJsonArray()) {
+            for (JsonElement layer : layers.getAsJsonArray()) {
+                if (layer.isJsonObject() && !string(layer.getAsJsonObject(), "cat").isEmpty()) {
+                    categories.add(string(layer.getAsJsonObject(), "cat"));
+                }
+            }
+        }
+        return categories;
     }
 
     /** @return false when the layer is not one the mod can put back */
