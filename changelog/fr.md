@@ -2,6 +2,12 @@
 
 ## Prochaine version
 
+### Nouveautés
+- Ajout de *Enregistrer un avatar* : une photo de profil carrée de votre skin, en seize styles, à plat ou en 3D, sur un fond transparent, uni ou dégradé. Deux d'entre eux peuvent s'enregistrer en GIF animé.
+- Ajout de *Enregistrer un rendu* : le personnage entier dans un PNG allant jusqu'à 1536 par 2048 pixels, dans la pose et sous l'angle de votre choix.
+- Ajout de *Enregistrer un GIF tournant* : votre personnage qui tourne sur lui-même, en boucle.
+- Ajout de *Enregistrer une planche de rotation* : toutes les images de la rotation sur un seul PNG.
+
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.
 - Choisir un des *Modèles* crée maintenant un nouveau skin dans *Mes skins*, au nom du modèle. Le skin que vous modifiiez reste tel quel.

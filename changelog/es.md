@@ -2,6 +2,12 @@
 
 ## Próxima versión
 
+### Novedades
+- Añadido *Guardar un avatar*: una foto de perfil cuadrada de tu skin en dieciséis estilos, planos o en 3D, con fondo transparente, liso o degradado. Dos de ellos se pueden guardar como GIF animado.
+- Añadido *Guardar un render*: el personaje entero en un PNG de hasta 1536 por 2048 píxeles, en la pose y desde el ángulo que elijas.
+- Añadido *Guardar un GIF giratorio*: tu personaje girando sobre sí mismo, en bucle.
+- Añadido *Guardar una hoja de rotación*: todas las imágenes del giro en un solo PNG.
+
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.
 - Elegir uno de los *Modelos* crea ahora una skin nueva en *Mis skins*, con el nombre del modelo. La skin que estabas editando se queda como estaba.

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### New
+- Added *Save an avatar*: a square profile picture of your skin in sixteen styles, flat or in 3D, on a transparent, plain or gradient background. Two of them can be saved as a moving GIF.
+- Added *Save a render*: the whole character as a PNG of up to 1536 by 2048 pixels, in the pose and at the angle you choose.
+- Added *Save a turning GIF*: your character turning on the spot, on a loop.
+- Added *Save a rotation sheet*: every frame of the turn on a single PNG.
+
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.
 - Choosing one of the *Models* now creates a new skin in *My skins*, under the model's name. The skin you were editing stays as it was.
