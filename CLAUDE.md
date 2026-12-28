@@ -628,6 +628,9 @@ know before touching it, and `DECISIONS.md`, "The server half", has the reasons:
   accessors may name one, and `ProfilesTest` reads their bytecode to check. The game's classes
   that differ between versions are in `Profiles` and `SkinChange` (the profile library changed
   at 1.20.2, 1.21.9 and 26.3), plus the command's arguments in `SkinRefresh`.
+- **A green build does not say that a server starts.** Twice on 26.4 it did not: the argument
+  types below, and Quilt's mixin. After touching the command or a mixin of the server, start
+  one with the jar.
 - **26.4 refuses Brigadier's own argument types**: `StringArgumentType.word()` compiles there
   and the server does not start. Use `net.minecraft.commands.arguments.StringArgument`.
 
