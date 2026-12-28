@@ -9,9 +9,6 @@ package fr.clixmods.mcsc.mod.account;
 
 import java.lang.ref.WeakReference;
 
-//? if <26.4 {
-import com.mojang.brigadier.tree.CommandNode;
-//?}
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.server.SkinRequest;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
@@ -78,8 +75,8 @@ public final class ServerNotice {
         return connection.commandSuggestions().verifyCommand(request.command(), context, context)
                 == SuggestionBox.CommandCheckResult.NO_ISSUES;
         *///?} else {
-        CommandNode<?> command = connection.getCommands().getRoot().getChild(SkinRequest.COMMAND);
-        return command != null && command.getChild(SkinRequest.REFRESH) != null;
+        // The first word alone: a plugin's commands are listed without the words that follow.
+        return connection.getCommands().getRoot().getChild(SkinRequest.COMMAND) != null;
         //?}
     }
 }
