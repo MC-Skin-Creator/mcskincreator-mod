@@ -621,3 +621,35 @@ profile is the one it started with, and the question is whether the account has 
 since. Neither request carries the session token, which still goes to one address only
 (section 1). The texture is only downloaded when its address is one the mod has not
 already seen.
+
+## 11. Exported pictures are drawn by the mod, not by the game
+
+The avatars, the render, the turning GIF and its sheet of frames could have been taken off
+the game: it already draws the figure in the scene. Both ways were weighed.
+
+| | Taken from the game | Drawn by the mod |
+|---|---|---|
+| Game versions | four ways of drawing a figure in a menu between 1.20 and 26.4, each with its own off-screen target and read-back | one, with no game in it |
+| Thread | the render thread, a frame of the GIF at a time | any |
+| Transparency | the window's target has no alpha of its own to keep | a pixel is see-through or it is not |
+| Size | the target's | any, a strip at a time |
+| Test | needs a client and a GPU | reads the file back |
+| Look | the game's own light, and no perspective | the site's light and lens |
+
+The last line is the only one the game wins, and it is not worth the others: a player of 72
+textured rectangles is a small thing to draw. Put side by side in a client, the two show the
+same character from the same angle; the export is brighter and has some perspective, which is
+how the site draws it. The poses are the site's angles, themselves the game's, so the
+scene's names mean the same thing in both.
+
+What follows from it:
+
+- **`export/` imports nothing of Minecraft.** It runs on a thread of its own at the lowest
+  priority, and never on the one that draws the game;
+- **the flat avatars and the GIF encoder are the site's to the byte**, and a test holds them
+  to it: `src/test/resources/site-exports.txt` was written by running the site's own
+  `engine/avatar.ts` and `engine/gif.ts`. A change over there is a change here;
+- **no AWT.** `ImageIO` could write the files, but it lives in `java.desktop`, which a
+  Minecraft client has no reason to wake; it is what the tests read them with.
+
+The site's landscape backdrops are left out: they are pictures, and the jar carries none.

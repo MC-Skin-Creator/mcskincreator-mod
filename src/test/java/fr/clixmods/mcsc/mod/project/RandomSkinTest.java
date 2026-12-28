@@ -54,9 +54,9 @@ class RandomSkinTest {
         return RandomSkin.draw(catalog, "en_us", new Random(seed));
     }
 
-    private static List<String> describe(List<ElementLayer> layers) {
+    private static List<String> describe(List<? extends Layer> layers) {
         return layers.stream()
-                .map(layer -> layer.itemId() + " " + layer.hue() + " " + layer.brightness()).toList();
+                .map(layer -> ((ElementLayer) layer).itemId() + " " + layer.hue() + " " + layer.brightness()).toList();
     }
 
     @Test

@@ -181,4 +181,21 @@ class PngTest {
         assertThrows(IllegalArgumentException.class, () -> Png.encode(new byte[10], SIZE, SIZE));
         assertThrows(IllegalArgumentException.class, () -> Png.encode(new byte[0], 0, 0));
     }
+
+    /** A picture handed over in strips is the same picture, whatever the strips. */
+    @Test
+    void writesAPictureAFewRowsAtATime() throws IOException {
+        byte[] pixels = rgba(300, 90);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        try (Png.Writer writer = new Png.Writer(out, 300, 90)) {
+            for (int[] strip : new int[][] {{0, 1}, {1, 60}, {60, 90}}) {
+                writer.rows(java.util.Arrays.copyOfRange(pixels, strip[0] * 1200, strip[1] * 1200));
+            }
+            assertThrows(IllegalArgumentException.class, () -> writer.rows(new byte[1200]));
+        }
+        assertEquals("IHDR", chunks(out.toByteArray()).get(0).type());
+        BufferedImage read = ImageIO.read(new ByteArrayInputStream(out.toByteArray()));
+        BufferedImage whole = ImageIO.read(new ByteArrayInputStream(Png.encode(pixels, 300, 90)));
+        assertArrayEquals(whole.getRGB(0, 0, 300, 90, null, 0, 300), read.getRGB(0, 0, 300, 90, null, 0, 300));
+    }
 }

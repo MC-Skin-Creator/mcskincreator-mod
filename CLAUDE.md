@@ -65,6 +65,8 @@ src/main/java/fr/clixmods/mcsc/mod/
 ├── skin/                      pixels: front sprites, category and model sheets, the previewed
 │                               skin, the stack composed through mcsc-engine, textures, and
 │                               reading a skin from a PNG file by the site's rules
+├── export/                    the pictures of the skin: avatars, render, GIF, sheet of frames,
+│                               drawn in plain Java with nothing of the game in it
 ├── project/                   what is being edited: the layer stack (catalogue elements and drawing
 │                               layers that carry their own pixels), its history, and the
 │                               project in progress that outlives the editor

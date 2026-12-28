@@ -54,6 +54,7 @@ import fr.clixmods.mcsc.mod.remote.ItemCredit;
 import fr.clixmods.mcsc.mod.remote.McscApi;
 import fr.clixmods.mcsc.mod.remote.SearchResults;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
+import fr.clixmods.mcsc.mod.scene.ScenePose;
 import fr.clixmods.mcsc.mod.skin.AppliedSkin;
 import fr.clixmods.mcsc.mod.skin.CategorySprites;
 import fr.clixmods.mcsc.mod.skin.Composite;
@@ -215,6 +216,7 @@ public class SkinCreatorScreen extends Screen {
     private LayersPanel layers;
     /** Where the four zones go. The screen owns what is in them, not where they are. */
     private EditorChrome chrome;
+    private PictureExports pictures;
     /** The scale this screen draws at, which is its own rather than the player's. */
     private final EditorScale scale = new EditorScale();
 
@@ -358,6 +360,7 @@ public class SkinCreatorScreen extends Screen {
                     this.history, this::relayout, this::revealLibrary,
                     this::drawRandom, () -> RandomSkin.available(catalog), this::openImport,
                     this::peekLayer, this::openColor);
+            this.pictures = new PictureExports(this.minecraft, pictureHost(), this.toasts);
             this.chrome = new EditorChrome(this.topBar, this.library, this.scene, this.layers,
                     this::relayout);
         }
@@ -1058,6 +1061,9 @@ public class SkinCreatorScreen extends Screen {
     // ------------------------------------------------------------------ windows
 
     private void open(ModalWindow opened) {
+        if (this.window != null && this.window != opened) {
+            this.window.dismissed();
+        }
         this.window = opened;
         this.focused = null;
         if (opened != null) {
@@ -2089,6 +2095,7 @@ public class SkinCreatorScreen extends Screen {
                 "export.mcskincreator.file_detail", this::openExportName));
         cards.add(new CardWindow.Card("export.mcskincreator.front",
                 "export.mcskincreator.front_detail", this::openFrontViewName));
+        cards.addAll(this.pictures.cards());
 
         // Applying is what the window is for, so it leads, green and with the mark; the
         // files are the way round it, under a divider. Without a signed-in session there
@@ -2105,6 +2112,46 @@ public class SkinCreatorScreen extends Screen {
         open(new CardWindow("window.mcskincreator.export", lead, cards,
                 canApply ? null : Component.translatable("export.mcskincreator.no_session"),
                 Component.translatable("export.mcskincreator.or_file"), null));
+    }
+
+    /** What the exported pictures are made from: the skin, and how the scene shows it. */
+    private PictureExports.Host pictureHost() {
+        return new PictureExports.Host() {
+            @Override
+            public byte[] composed() {
+                return SkinCreatorScreen.this.composed;
+            }
+
+            @Override
+            public boolean slim() {
+                return SkinCreatorScreen.this.project.isSlim();
+            }
+
+            @Override
+            public ScenePose pose() {
+                return SkinCreatorScreen.this.scene.pose();
+            }
+
+            @Override
+            public float turn() {
+                return SkinCreatorScreen.this.scene.turn();
+            }
+
+            @Override
+            public ModalWindow window() {
+                return SkinCreatorScreen.this.window;
+            }
+
+            @Override
+            public void open(ModalWindow opened) {
+                SkinCreatorScreen.this.open(opened);
+            }
+
+            @Override
+            public void relayout() {
+                SkinCreatorScreen.this.relayout();
+            }
+        };
     }
 
     /**
@@ -2341,16 +2388,16 @@ public class SkinCreatorScreen extends Screen {
 
         this.chrome.draw(paint, delta);
 
-        // Overlays go over their own panel and take clicks before it, which is what
-        // keeps an open menu from being painted over by the strip it belongs to.
+        if (this.window != null) {
+            this.window.draw(paint, this.width, this.height);
+        }
+
+        // Overlays go over their own panel or window and take clicks before it, which is
+        // what keeps an open menu from being painted over by the strip it belongs to.
         for (Element element : targets) {
             if (element.overlayActive()) {
                 element.drawOverlay(paint.unblocked());
             }
-        }
-
-        if (this.window != null) {
-            this.window.draw(paint, this.width, this.height);
         }
 
         this.toasts.draw(canvas, this.width, this.height, paint.time());
@@ -2799,6 +2846,9 @@ public class SkinCreatorScreen extends Screen {
             this.importer.close();
         }
         this.skinThumbnails.close();
+        if (this.window != null) {
+            this.window.dismissed();
+        }
     }
 
     @Override

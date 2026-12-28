@@ -27,8 +27,8 @@ on your account in one click.
   on top of what you are wearing. Changed your mind? Undo brings it back.
 - **Keep your skins.** My skins stores your creations on your computer, one file per
   skin. They are separate from the ones you save on the website.
-- **Save a picture of your skin.** Export the skin file, or the character seen from the
-  front.
+- **Save a picture of your skin.** Export the skin file, an avatar in one of sixteen styles, a
+  large render of the character, a GIF of them turning or a sheet of its frames.
 - **Wear it for real.** Apply the skin to your Minecraft account, classic or slim arms.
   You see it on your own character right away, no restart. Other players see it a little
   later, once Minecraft's servers catch up.

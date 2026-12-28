@@ -7,6 +7,10 @@
 - Añadida la importación de una skin desde un archivo PNG: suéltalo sobre la ventana del juego con el editor abierto, o ponlo en la carpeta de importación. Se abre como una skin nueva en *Mis skins*, o se coloca como capa encima de la actual.
 - Las skins importadas pueden medir 64 por 64, el formato antiguo de 64 por 32, o ser una versión ampliada de cualquiera de los dos. El editor deduce si los brazos son clásicos o finos, y puedes cambiarlo.
 - Añadido un botón *Aleatorio* encima de las capas, que viste a un personaje al azar en el estilo elegido. La skin que estabas editando se queda en *Mis skins*, y una skin aleatoria que no toques se sustituye por la siguiente.
+- Añadido *Guardar un avatar*: una foto de perfil cuadrada de tu skin en dieciséis estilos, planos o en 3D, con fondo transparente, liso o degradado. Dos de ellos se pueden guardar como GIF animado.
+- Añadido *Guardar un render*: el personaje entero en un PNG de hasta 1536 por 2048 píxeles, en la pose y desde el ángulo que elijas.
+- Añadido *Guardar un GIF giratorio*: tu personaje girando sobre sí mismo, en bucle.
+- Añadido *Guardar una hoja de rotación*: todas las imágenes del giro en un solo PNG.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.

@@ -7,6 +7,10 @@
 - Added importing a skin from a PNG file: drop it on the game window while the editor is open, or put it in the import folder. It opens as a new skin in *My skins*, or goes on top of the current one as a layer.
 - Imported skins can be 64 by 64, the old 64 by 32 format, or an enlarged version of either. The editor works out whether the arms are classic or slim, and you can change it.
 - Added a *Random* button above the layers, which dresses a character at random in the style you chose. The skin you were editing stays in *My skins*, and a random skin you leave untouched is replaced by the next one.
+- Added *Save an avatar*: a square profile picture of your skin in sixteen styles, flat or in 3D, on a transparent, plain or gradient background. Two of them can be saved as a moving GIF.
+- Added *Save a render*: the whole character as a PNG of up to 1536 by 2048 pixels, in the pose and at the angle you choose.
+- Added *Save a turning GIF*: your character turning on the spot, on a loop.
+- Added *Save a rotation sheet*: every frame of the turn on a single PNG.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

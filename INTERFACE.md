@@ -224,7 +224,7 @@ the panel. `build/ui-preview/960x540-folded.png` shows it.
 
 ## Where the pictures come from
 
-Nothing here renders a player. The figure in the scene is drawn by the game, through
+Nothing on the screen renders a player but the game. The figure in the scene is drawn by the game, through
 the same picture-in-picture path the inventory portrait goes through: the mod fills in
 an `AvatarRenderState` — a skin and a situation — and hands it over
 (`Canvas.entity`, `scene/PosedPlayer`). What comes back is the game's own player
@@ -414,8 +414,11 @@ leaves one entry and not twenty; undo goes back through those draws. Editing, re
 exporting or applying a draw, or closing the editor on it, keeps it: the next one opens its
 own entry. The button is absent until the catalogue has something to draw from.
 
-Export writes into `<game>/mcskincreator/`: the composed sheet as a 64x64 PNG, or
-the character seen from the front, which the server draws. There is no language
+Export writes into `<game>/mcskincreator/`: the composed sheet as a 64x64 PNG, the
+character seen from the front, which the server draws, and four kinds of picture the mod
+draws itself (`export/`, and `DECISIONS.md`, section 11): an avatar, a render, a turning GIF
+and a sheet of its frames. Each of the four opens a window that shows, on the left, what the
+file will be, drawn by the code that writes it (`window/PictureWindow`). There is no language
 picker: in the game the language is the game's, and the mod follows it.
 
 ## Applying to the account
@@ -423,7 +426,7 @@ picker: in the game the language is the game's, and the mod follows it.
 The export window is where the skin leaves the editor, and its cards are not alike.
 Applying changes the player's real skin, for everyone, until they change it back — and
 it is what the window is for, so it leads: first, in the primary green, with the mark
-beside it. The cards that keep the skin on this machine — the two files and the folder
+beside it. The cards that keep the skin on this machine — the files and the folder
 they land in — sit under a divider, as the way round it. Three grey cards in a column said the three were equal, and put the one
 people open the window for last. Three rules follow from what that card does, and none
 of them is decoration.
