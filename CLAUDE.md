@@ -569,9 +569,10 @@ which `Platform.unregisteredResources` reads from Quilt Loader, right after the 
 own pack. Building that pack is its one versioned line, at 1.20.5. It is in the Quilt
 mixin config for the same reason as `ScreenMixin`: elsewhere the files would load twice.
 
-**`mixin/ClientPacketListenerMixin`** tells `account/ServerNotice` when the player enters a
-server and when that server has listed its commands. The list is how the client knows the
-server has the mod, and it comes after every event a loader has for joining.
+**`mixin/ClientPacketListenerMixin`** tells `account/ServerNotice` when a server has listed its
+commands. The list is how the client knows the server has the mod, and it comes after every
+event a loader has for joining. From 26.4 the handler is in the parent class,
+`ClientCommonPacketListenerImpl`, and the list itself is a `SuggestionBox`.
 
 **`mixin/PlayerAccessor`, `mixin/ChunkMapAccessor` and `mixin/TrackedEntityAccessor`** are the
 server half's: the profile a player joined with, which is final, and the game's own tracking of
@@ -625,7 +626,8 @@ know before touching it, and `DECISIONS.md`, "The server half", has the reasons:
 - **The player's own client is sent nothing**, see `SkinChange`.
 - **Never load a client class on a server**: nothing in `server/`, `MCSkinCreator` or the
   accessors may name one, and `ProfilesTest` reads their bytecode to check. The game's classes
-  that differ between versions are in `Profiles`, `SkinChange` and nowhere else.
+  that differ between versions are in `Profiles`, `SkinChange` and nowhere else (the profile
+  library changed at 1.20.2, 1.21.9 and 26.3).
 
 ## Dependencies
 

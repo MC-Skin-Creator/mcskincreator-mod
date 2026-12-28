@@ -7,13 +7,20 @@
  */
 package fr.clixmods.mcsc.mod.account;
 
-import com.mojang.brigadier.tree.CommandNode;
+import java.lang.ref.WeakReference;
 
+//? if <26.4 {
+import com.mojang.brigadier.tree.CommandNode;
+//?}
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.server.SkinRequest;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+//? if >=26.4 {
+/*import net.minecraft.commands.SuggestionBox;
+*///?}
 
 /**
  * Tells the server the player is on that their skin has changed, when that server has the
@@ -31,8 +38,12 @@ public final class ServerNotice {
     /** The last skin Mojang took from this game. Null until there is one. */
     private static volatile SkinRequest applied;
 
-    /** What the server being played on has been told. The client thread's alone. */
+    /**
+     * The last skin told, and the world the player was in: a server joined, or passed to by a
+     * proxy, is another world, and has yet to be told. The client thread's alone.
+     */
     private static SkinRequest told;
+    private static WeakReference<ClientLevel> toldIn = new WeakReference<>(null);
 
     private ServerNotice() {
     }
@@ -47,25 +58,28 @@ public final class ServerNotice {
         client.execute(() -> tell(client));
     }
 
-    /** The player has just entered a server, or been passed to another one by a proxy. */
-    public static void joined() {
-        told = null;
-    }
-
     /** The server has just listed its commands: on joining, and whenever they change. */
     public static void tell(Minecraft client) {
         SkinRequest request = applied;
         ClientPacketListener connection = client.getConnection();
-        if (request == null || request.equals(told) || connection == null || !listens(connection)) {
+        if (request == null || connection == null || client.level == null
+                || request.equals(told) && toldIn.get() == client.level || !listens(connection, request)) {
             return;
         }
         told = request;
+        toldIn = new WeakReference<>(client.level);
         connection.sendCommand(request.command());
     }
 
     /** Whether the server has the mod, or anything else that answers the same command. */
-    private static boolean listens(ClientPacketListener connection) {
+    private static boolean listens(ClientPacketListener connection, SkinRequest request) {
+        //? if >=26.4 {
+        /*var context = connection.getSuggestionsProvider();
+        return connection.commandSuggestions().verifyCommand(request.command(), context, context)
+                == SuggestionBox.CommandCheckResult.NO_ISSUES;
+        *///?} else {
         CommandNode<?> command = connection.getCommands().getRoot().getChild(SkinRequest.COMMAND);
         return command != null && command.getChild(SkinRequest.REFRESH) != null;
+        //?}
     }
 }

@@ -13,7 +13,11 @@ import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.Multimap;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.minecraft.InsecurePublicKeyException;
+//? if >=26.3 {
+/*import com.mojang.authlib.minecraft.SessionService;
+*///?} else {
 import com.mojang.authlib.minecraft.MinecraftSessionService;
+//?}
 import com.mojang.authlib.properties.Property;
 import com.mojang.authlib.properties.PropertyMap;
 
@@ -98,11 +102,17 @@ final class Profiles {
         *///?}
     }
 
-    private static MinecraftSessionService sessions(MinecraftServer server) {
-        //? if >=1.21.9 {
+    //? if >=26.3 {
+    /*private static SessionService sessions(MinecraftServer server) {
         return server.services().sessionService();
-        //?} else {
-        /*return server.getSessionService();
-        *///?}
     }
+    *///?} elif >=1.21.9 {
+    private static MinecraftSessionService sessions(MinecraftServer server) {
+        return server.services().sessionService();
+    }
+    //?} else {
+    /*private static MinecraftSessionService sessions(MinecraftServer server) {
+        return server.getSessionService();
+    }
+    *///?}
 }
