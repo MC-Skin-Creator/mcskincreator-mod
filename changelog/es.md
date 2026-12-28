@@ -15,6 +15,7 @@
 - Añadido el cambio de ancho de los paneles: arrastra el borde interior de la *Biblioteca* o de las *Capas* para cambiarlo, y haz doble clic en él para volver al original. La *Biblioteca* muestra más o menos elementos por fila, y los anchos se conservan tras reiniciar.
 - Añadidos los nueve paisajes de la web al *Fondo* de la escena: pradera, nieve, cerezos, jungla, cañón, laguna, cueva, pantano e infierno.
 - Añadida la elección del color del *Fondo* liso.
+- Añadidas dos poses, *Saludando* y *Pose en T*, en el editor, en la vista en el juego y en las imágenes exportadas.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.

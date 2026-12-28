@@ -11,6 +11,7 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import fr.clixmods.mcsc.mod.export.SkinSheet.Part;
+import fr.clixmods.mcsc.mod.scene.ArmBend;
 
 /**
  * How the exported character stands, and one cycle of each movement.
@@ -35,7 +36,9 @@ public enum FigurePose {
     ATTACK(true, 0.15),
     SIT(false, 0),
     SLEEP(false, 0),
-    ELYTRA(false, 0);
+    ELYTRA(false, 0),
+    WAVE(false, 0),
+    T_POSE(false, 0);
 
     /** Ground speed times four, capped at one: what the game drives a stride with. */
     private static final double WALK_SPEED = 0.863;
@@ -182,6 +185,14 @@ public enum FigurePose {
                 bend.tiltY = 16;
                 bend.head[0] = -Math.PI / 4;
             }
+            case WAVE -> {
+                hold(bend, ArmBend.wave(angle, moving));
+                return bend;
+            }
+            case T_POSE -> {
+                hold(bend, ArmBend.T_POSE);
+                return bend;
+            }
             default -> {
                 // Standing: the sway below is the whole of it.
             }
@@ -190,6 +201,14 @@ public enum FigurePose {
             sway(bend, angle);
         }
         return bend;
+    }
+
+    /** The scene's own two gestures, whose z runs the other way: see {@link ArmBend}. */
+    private static void hold(Bend bend, ArmBend arms) {
+        bend.armR[0] = arms.rightX();
+        bend.armR[2] = -arms.rightZ();
+        bend.armL[0] = arms.leftX();
+        bend.armL[2] = -arms.leftZ();
     }
 
     private static void stride(Bend bend, double angle, double speed) {

@@ -15,6 +15,7 @@
 - Added resizable panels: drag the inner edge of the *Library* or of the *Layers* to change its width, and double-click it for the original one. The *Library* shows more or fewer elements per row, and the widths are kept after a restart.
 - Added the website's nine landscapes to the scene's *Backdrop*: meadow, snow, cherry trees, jungle, canyon, lagoon, cave, swamp and inferno.
 - Added a colour picker for the plain *Backdrop*.
+- Added two poses, *Waving* and *T-pose*, in the editor, in the in-game view and in the exported pictures.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

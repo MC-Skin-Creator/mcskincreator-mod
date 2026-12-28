@@ -180,7 +180,7 @@ public final class GameCamera {
             WorldPose.clear();
             return;
         }
-        WorldPose.show(player.getUUID(), pose, playing, seconds, this.pinnedBodyYaw);
+        WorldPose.show(player.getUUID(), player.getId(), pose, playing, seconds, this.pinnedBodyYaw);
     }
 
     /**

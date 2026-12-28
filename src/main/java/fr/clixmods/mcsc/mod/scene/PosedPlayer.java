@@ -94,7 +94,7 @@ public final class PosedPlayer {
 
     private static AvatarRenderState state(SkinLook skin, ScenePose pose, float seconds,
                                            boolean playing) {
-        AvatarRenderState state = new AvatarRenderState();
+        AvatarRenderState state = new PosedState();
         state.skin = GameSkins.figureSkin(skin);
         state.boundingBoxHeight = BOX_HEIGHT;
         state.boundingBoxWidth = BOX_WIDTH;

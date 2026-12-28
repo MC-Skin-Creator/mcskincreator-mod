@@ -34,6 +34,9 @@ public final class WorldPose {
     /** Whose character this applies to. Null when the view is closed: the switch for the lot. */
     private static volatile UUID subject;
 
+    /** The same character by the number the render state carries, which has no UUID. */
+    private static volatile int entity;
+
     private static volatile ScenePose pose = ScenePose.IDLE;
     private static volatile boolean playing;
     private static volatile float seconds;
@@ -45,11 +48,13 @@ public final class WorldPose {
     /**
      * Draws {@code id} in {@code pose} from now until {@link #clear()}.
      *
+     * @param entity  their entity's number in this world
      * @param bodyYaw which way the character faces, held still while the camera goes
      *                round them
      */
-    public static void show(UUID id, ScenePose pose, boolean playing, float seconds,
-                            float bodyYaw) {
+    public static void show(UUID id, int entity, ScenePose pose, boolean playing,
+                            float seconds, float bodyYaw) {
+        WorldPose.entity = entity;
         WorldPose.pose = pose;
         WorldPose.playing = playing;
         WorldPose.seconds = seconds;
@@ -93,5 +98,25 @@ public final class WorldPose {
         state.yRot = 0;
         state.xRot = 0;
         pose.apply(state, seconds, playing);
+    }
+
+    /**
+     * Where the arms go on the model bent from {@code state}: the editor's own figure
+     * carries them, the character in the world is told by its entity's number. Null, for
+     * everybody else and for the poses the game knows, leaves the model as it is.
+     *
+     * <p>Asked when the model is bent rather than noted when the state is filled in: a
+     * shader pack fills in one state for the shadow and another for the picture.
+     */
+    public static ArmBend armsOf(Object state) {
+        if (state instanceof PosedState posed) {
+            return posed.arms;
+        }
+        //? if >=1.21.2 {
+        if (subject != null && state instanceof AvatarRenderState avatar && avatar.id == entity) {
+            return pose.arms(seconds, playing);
+        }
+        //?}
+        return null;
     }
 }
