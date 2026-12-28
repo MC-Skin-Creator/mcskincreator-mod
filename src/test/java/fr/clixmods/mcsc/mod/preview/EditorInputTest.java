@@ -22,6 +22,7 @@ import fr.clixmods.mcsc.mod.catalog.CatalogItem;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.paint.SheetView;
 import fr.clixmods.mcsc.mod.project.PaintLayer;
+import fr.clixmods.mcsc.mod.scene.CameraMode;
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.ui.EditorChrome;
 import fr.clixmods.mcsc.mod.ui.Element;
@@ -443,5 +444,19 @@ class EditorInputTest {
         assertTrue(preview.painting().stroke().active());
         scene.mouseUp(texel[0], texel[1], InputConstants.MOUSE_BUTTON_LEFT);
         assertEquals(255, alpha(preview, 20, 20));
+    }
+
+    /** The game centres the character in the window, so half of it would be under the texture. */
+    @Test
+    void theTextureAndTheWorldAreNeverOnScreenTogether() {
+        ScenePanel scene = new EditorPreview(EditorPreview.LONGEST_LANGUAGE, true).chrome().scene();
+        scene.show(ScenePanel.View.BOTH);
+        scene.chooseCamera(CameraMode.IN_GAME);
+        assertTrue(scene.overlaysGame());
+        assertEquals(ScenePanel.View.MODEL, scene.view());
+
+        scene.show(ScenePanel.View.TEXTURE);
+        assertFalse(scene.overlaysGame());
+        assertEquals(ScenePanel.View.TEXTURE, scene.view());
     }
 }

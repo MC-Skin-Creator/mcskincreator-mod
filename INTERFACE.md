@@ -347,7 +347,9 @@ away, because the game draws the first-person arm exactly where the layers panel
 The player's own fold choice comes back with them. The game's HUD goes too, and not
 through the game's own flag: that flag takes the held hand with it, so the hotbar is
 left undrawn for the frame instead (`scene/HiddenHud`, `mixin/GuiMixin`) and the
-setting the player owns is not touched.
+setting the player owns is not touched. The texture is not one of the layers: the game
+centres the character in the window, half under it, so opening the texture goes back to
+the workshop and choosing a world camera closes the texture.
 
 **Both world cameras borrow the game's own** (`scene/GameCamera`, public API, given
 back on the way out), and both leave it pointed at the player,

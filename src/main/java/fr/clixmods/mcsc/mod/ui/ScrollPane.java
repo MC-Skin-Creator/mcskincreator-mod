@@ -59,6 +59,12 @@ public final class ScrollPane {
         this.offset = 0;
     }
 
+    /** Moves as little as it takes to bring a stretch of the content inside the viewport. */
+    public void reveal(int top, int height) {
+        this.offset = Math.max(0, Math.min(maxOffset(),
+                Math.min(top, Math.max(this.offset, top + height - this.viewportHeight))));
+    }
+
     public boolean scrollable() {
         return maxOffset() > 0;
     }

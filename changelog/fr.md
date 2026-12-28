@@ -45,6 +45,7 @@
 - Correction des crédits des skins par défaut de Minecraft, comme Steve et Alex, qui disaient qu'ils ne sont pas publiés ici.
 - Correction de la recherche de la bibliothèque qui laissait des résultats de côté au-delà de 500.
 - Correction de l'aperçu d'un élément ou d'une tenue qui disparaissait quand vous reveniez sur le précédent avec la souris.
+- Correction des peaux qui cachaient les vêtements quand vous les survoliez dans la bibliothèque.
 - Correction des commandes qui se chevauchaient ou disparaissaient autour de l'aperçu dans les petites fenêtres.
 - Correction de la Taille de l'interface qui revenait à la mauvaise valeur après un redimensionnement de la fenêtre avec l'éditeur ouvert.
 

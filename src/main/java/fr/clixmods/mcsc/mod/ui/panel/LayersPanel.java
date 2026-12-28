@@ -71,6 +71,8 @@ public class LayersPanel extends Panel {
     private final java.util.function.BiConsumer<ElementLayer, String> onColorRequested;
 
     private final ScrollPane scroll = new ScrollPane();
+    /** The layer that was selected when the list was last laid out. */
+    private Layer revealed;
     private final List<PlacedRow> rows = new ArrayList<>();
     /** The header's controls and the settings, none of which scroll. */
     private final List<Element> fixed = new ArrayList<>();
@@ -238,6 +240,7 @@ public class LayersPanel extends Panel {
                 ? ScrollPane.BAR_WIDTH + Metrics.PAD_TIGHT : 0;
         int rowWidth = right - left - gutter;
         int cursorY = 0;
+        int selectedY = -1;
 
         // Topmost first, the whole stack in the order it is composed in.
         for (Layer layer : this.project.displayOrder()) {
@@ -248,9 +251,18 @@ public class LayersPanel extends Panel {
                     this::grab, this.onPeek);
             row.setBounds(left, cursorY, rowWidth, Metrics.LAYER_ROW);
             this.rows.add(new PlacedRow(addChild(row), cursorY));
+            if (layer == this.project.selected()) {
+                selectedY = cursorY;
+            }
             cursorY += Metrics.LAYER_ROW + Metrics.SEGMENT_GAP;
         }
         this.scroll.setContent(cursorY, this.bodyHeight);
+        // A layer lands above the selected one, which can be far down a long stack. Only
+        // when the selection changes: the wheel is free to leave it afterwards.
+        if (selectedY >= 0 && this.project.selected() != this.revealed) {
+            this.scroll.reveal(selectedY, Metrics.LAYER_ROW);
+        }
+        this.revealed = this.project.selected();
     }
 
     /** How tall the stack will come out, worked out before anything is placed. */

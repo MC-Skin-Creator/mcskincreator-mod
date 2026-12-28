@@ -111,4 +111,18 @@ class ScrollPaneTest {
         drag(TOP + HEIGHT);
         assertEquals(released, this.pane.offset());
     }
+
+    @Test
+    void revealingMovesNoFurtherThanItHasTo() {
+        ScrollPane pane = new ScrollPane();
+        pane.setContent(500, 100);
+        pane.reveal(40, 20);
+        assertEquals(0, pane.offset(), "already on screen");
+        pane.reveal(300, 20);
+        assertEquals(220, pane.offset());
+        pane.reveal(150, 20);
+        assertEquals(150, pane.offset());
+        pane.reveal(490, 20);
+        assertEquals(400, pane.offset());
+    }
 }
