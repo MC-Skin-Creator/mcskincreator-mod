@@ -10,9 +10,11 @@ package fr.clixmods.mcsc.mod.skin;
 import java.util.Base64;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.Set;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -20,7 +22,6 @@ import com.google.gson.JsonObject;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
-import fr.clixmods.mcsc.mod.catalog.CatalogParser;
 import fr.clixmods.mcsc.mod.catalog.Rgb;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.Layer;
@@ -53,6 +54,8 @@ import fr.clixmods.mcsc.mod.project.SkinProject;
  * {@code paint}, and its label in the four fields {@link LayerLabel} keeps. What the site
  * writes that is not read here is {@code id}, {@code sel} and {@code seq}: the handles and
  * the selection of one editing session, which its reader draws again when they are absent.
+ * Any other field this class does not know is kept beside the project or the layer it was
+ * found on, and written back with it.
  *
  * <p>Hidden layers are written out like any other, carrying {@code visible: false}: the
  * server skips them when it composes, and a project that dropped them would come back
@@ -69,7 +72,19 @@ public final class ProjectJson {
      */
     private static final Set<String> REGIONS = Set.of("base", "head", "torso", "arms", "legs");
 
-    private static final Gson GSON = new Gson();
+    /** The fields of a document, then of each kind of layer, that are read or left out on purpose. */
+    private static final Set<String> KNOWN = Set.of("v", "slim", "sel", "seq", "layers");
+    private static final Set<String> KNOWN_ELEMENT = Set.of("id", "kind", "cat", "preset", "name",
+            "region", "visible", "opacity", "colors", "adj");
+    private static final Set<String> KNOWN_DRAWING = Set.of("id", "kind", "paint", "name", "nameKey",
+            "nameNum", "dup", "region", "visible", "opacity", "adj");
+    private static final Set<String> KNOWN_ADJUSTMENTS = Set.of("hue", "sat", "lum");
+    /** What the site writes on every layer, and says nothing while it is empty. */
+    private static final Set<String> OFTEN_EMPTY = Set.of("cat", "preset", "colors", "nameKey",
+            "nameNum", "dup");
+
+    /** Nulls are kept: only a field the mod does not know can hold one. */
+    private static final Gson GSON = new GsonBuilder().serializeNulls().create();
 
     private ProjectJson() {
     }
@@ -80,7 +95,9 @@ public final class ProjectJson {
         for (Layer layer : project.layers()) {
             layers.add(layer(layer));
         }
-        return GSON.toJson(document(project.isSlim(), layers));
+        JsonObject document = document(project.isSlim(), layers);
+        merge(project.extras(), document);
+        return GSON.toJson(document);
     }
 
     /** A project holding nothing but {@code itemId} of {@code categoryId}. */
@@ -129,14 +146,46 @@ public final class ProjectJson {
         if (layer.opacity() != 100) {
             entry.addProperty("opacity", factor(layer.opacity()));
         }
-        if (!layer.isUnadjusted()) {
+        // Never in part: the site reads the three numbers whenever the table is there.
+        if (!layer.isUnadjusted() || layer.extras().has("adj")) {
             JsonObject adjustments = new JsonObject();
             adjustments.addProperty("hue", layer.hue());
             adjustments.addProperty("sat", factor(layer.saturation()));
             adjustments.addProperty("lum", factor(layer.brightness()));
             entry.add("adj", adjustments);
         }
+        merge(layer.extras(), entry);
         return entry;
+    }
+
+    /** Adds what was kept aside to what is written, table by table, replacing nothing. */
+    private static void merge(JsonObject extras, JsonObject into) {
+        for (Map.Entry<String, JsonElement> extra : extras.entrySet()) {
+            JsonElement written = into.get(extra.getKey());
+            if (written == null) {
+                into.add(extra.getKey(), extra.getValue());
+            } else if (written.isJsonObject() && extra.getValue().isJsonObject()) {
+                merge(extra.getValue().getAsJsonObject(), written.getAsJsonObject());
+            }
+        }
+    }
+
+    /** The fields of {@code json} outside {@code known}. */
+    private static JsonObject extras(JsonObject json, Set<String> known) {
+        JsonObject extras = new JsonObject();
+        for (Map.Entry<String, JsonElement> field : json.entrySet()) {
+            if (!known.contains(field.getKey())
+                    && !(OFTEN_EMPTY.contains(field.getKey()) && saysNothing(field.getValue()))) {
+                extras.add(field.getKey(), field.getValue());
+            }
+        }
+        return extras;
+    }
+
+    private static boolean saysNothing(JsonElement value) {
+        return value.isJsonNull()
+                || value.isJsonObject() && value.getAsJsonObject().entrySet().isEmpty()
+                || value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber() && value.getAsDouble() == 0;
     }
 
     private static JsonObject paint(PaintLayer layer) {
@@ -201,6 +250,7 @@ public final class ProjectJson {
     public static int read(JsonObject document, SkinProject into, Catalog catalog, String languageCode) {
         into.clear();
         into.setModel(bool(document, "slim") ? SkinModel.SLIM : SkinModel.WIDE);
+        into.setExtras(extras(document, KNOWN));
 
         JsonElement layers = document.get("layers");
         if (layers == null || !layers.isJsonArray()) {
@@ -231,6 +281,12 @@ public final class ProjectJson {
         return categories;
     }
 
+    /** How many layers a stored project has, those the catalogue has dropped included. */
+    public static int layerCount(JsonObject document) {
+        JsonElement layers = document.get("layers");
+        return layers != null && layers.isJsonArray() ? layers.getAsJsonArray().size() : 0;
+    }
+
     /** @return false when the layer is not one the mod can put back */
     private static boolean restore(JsonObject entry, SkinProject into, Catalog catalog, String languageCode) {
         Layer layer = switch (string(entry, "kind")) {
@@ -244,13 +300,25 @@ public final class ProjectJson {
         layer.setVisible(!entry.has("visible") || bool(entry, "visible"));
         layer.setOpacity(percent(entry, "opacity", 100));
 
+        JsonObject extras = extras(entry, layer instanceof PaintLayer ? KNOWN_DRAWING : KNOWN_ELEMENT);
         JsonElement adjustments = entry.get("adj");
         if (adjustments != null && adjustments.isJsonObject()) {
             JsonObject adj = adjustments.getAsJsonObject();
             layer.setHue((int) Math.round(number(adj, "hue", 0)));
             layer.setSaturation(percent(adj, "sat", 100));
             layer.setBrightness(percent(adj, "lum", 0));
+            JsonObject unknown = extras(adj, KNOWN_ADJUSTMENTS);
+            if (!unknown.entrySet().isEmpty()) {
+                extras.add("adj", unknown);
+            }
         }
+        if (layer instanceof ElementLayer element) {
+            JsonObject colors = colors(entry, element);
+            if (!colors.entrySet().isEmpty()) {
+                extras.add("colors", colors);
+            }
+        }
+        layer.setExtras(extras);
         return true;
     }
 
@@ -260,19 +328,83 @@ public final class ProjectJson {
         if (category == null) {
             return null;
         }
-        String itemId = string(entry, "preset");
-        CatalogItem item = category.items().stream()
-                .filter(candidate -> candidate.id().equals(itemId))
-                .findFirst()
-                .orElse(null);
+        CatalogItem item = item(entry, catalog);
         if (item == null) {
             return null;
         }
-        ElementLayer layer = new ElementLayer(category, item, languageCode);
-        // A key the element no longer declares is let go: there is nothing left for
-        // the server to recolour with it.
-        CatalogParser.colors(entry.get("colors")).forEach(layer::setColor);
-        return layer;
+        return new ElementLayer(category, item, languageCode);
+    }
+
+    /**
+     * Gives the element the colours its layer was saved in.
+     *
+     * @return the ones it has no key for: nothing is recoloured by them, and they are kept
+     */
+    private static JsonObject colors(JsonObject entry, ElementLayer layer) {
+        JsonObject unknown = new JsonObject();
+        JsonElement colors = entry.get("colors");
+        if (colors == null || !colors.isJsonObject()) {
+            return unknown;
+        }
+        for (Map.Entry<String, JsonElement> color : colors.getAsJsonObject().entrySet()) {
+            OptionalInt rgb = Rgb.parse(sixDigits(string(colors.getAsJsonObject(), color.getKey())));
+            if (rgb.isEmpty() || !layer.setColor(color.getKey(), rgb.getAsInt())) {
+                unknown.add(color.getKey(), color.getValue());
+            }
+        }
+        return unknown;
+    }
+
+    /** {@code #rgb} and {@code #rrggbbaa} as the {@code #rrggbb} the site recolours by. */
+    private static String sixDigits(String color) {
+        if (color.length() == 4) {
+            return color.replaceAll("([0-9a-fA-F])", "$1$1");
+        }
+        return color.length() == 9 ? color.substring(0, 7) : color;
+    }
+
+    /**
+     * A stored document as the file handed to the player, which the site opens too.
+     *
+     * <p>Every colour of every element is written, moved or not: the site offers the colours
+     * a layer lists and no other, so one left out could no longer be changed over there. The
+     * rest is the document as it is stored, down to a layer the catalogue has dropped.
+     */
+    public static String file(JsonObject document, Catalog catalog) {
+        JsonObject file = document.deepCopy();
+        JsonElement layers = file.get("layers");
+        if (layers != null && layers.isJsonArray()) {
+            for (JsonElement entry : layers.getAsJsonArray()) {
+                if (entry.isJsonObject()) {
+                    listColors(entry.getAsJsonObject(), catalog);
+                }
+            }
+        }
+        return new GsonBuilder().serializeNulls().disableHtmlEscaping().setPrettyPrinting().create().toJson(file);
+    }
+
+    private static void listColors(JsonObject entry, Catalog catalog) {
+        CatalogItem item = "preset".equals(string(entry, "kind")) ? item(entry, catalog) : null;
+        if (item == null) {
+            return;
+        }
+        JsonObject colors = new JsonObject();
+        item.colors().forEach((key, rgb) -> colors.addProperty(key, Rgb.format(rgb)));
+        JsonElement chosen = entry.get("colors");
+        if (chosen != null && chosen.isJsonObject()) {
+            chosen.getAsJsonObject().entrySet().forEach(color -> colors.add(color.getKey(), color.getValue()));
+        }
+        entry.add("colors", colors);
+    }
+
+    /** @return the element a layer names, or null when the catalogue does not carry it */
+    private static CatalogItem item(JsonObject entry, Catalog catalog) {
+        String itemId = string(entry, "preset");
+        return catalog.category(string(entry, "cat")).stream()
+                .flatMap(category -> category.items().stream())
+                .filter(candidate -> candidate.id().equals(itemId))
+                .findFirst()
+                .orElse(null);
     }
 
     /** @return the layer, or null when its pixels are missing, cut short or not base64 */

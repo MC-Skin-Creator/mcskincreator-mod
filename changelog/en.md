@@ -16,6 +16,8 @@
 - Added the website's nine landscapes to the scene's *Backdrop*: meadow, snow, cherry trees, jungle, canyon, lagoon, cave, swamp and inferno.
 - Added a colour picker for the plain *Backdrop*.
 - Added two poses, *Waving* and *T-pose*, in the editor, in the in-game view and in the exported pictures.
+- Added a *.json* button in *My skins* that saves the skin being edited as a project file, with its layers, colours and settings. The website opens it too.
+- Added opening a `.json` project saved here or on the website, by dropping it on the game window or from the import folder. It becomes a new skin in *My skins*, and you are told when one of its elements is no longer in the library.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

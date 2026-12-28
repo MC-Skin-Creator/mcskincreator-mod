@@ -61,7 +61,7 @@ class SideWindowTest {
                 new SavedSkin("b", "A very long name for a skin", 1, new JsonObject()));
         return new SkinsWindow(() -> new SkinsWindow.Library(skins, false, Component.empty()), () -> "a",
                 new SkinThumbnails(), new SkinsWindow.Actions(skin -> { }, skin -> { }, skin -> { },
-                        skin -> { }, () -> { }, () -> { }), this.reports::add);
+                        skin -> { }, () -> { }, () -> { }, () -> { }), this.reports::add);
     }
 
     private static EditorPreview over(SideWindow<?> window) {

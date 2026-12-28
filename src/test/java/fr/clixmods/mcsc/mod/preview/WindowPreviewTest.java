@@ -79,8 +79,12 @@ class WindowPreviewTest {
         write("skins", skinsWindow(), -1, -1);
         write("import", importWindow(new ImportWindow.State(List.of(), false, null, null)), -1, -1);
         write("import-files", importWindow(new ImportWindow.State(
-                List.of(Path.of("chevalier.png"), Path.of("mon-vieux-skin-de-2011.png")), false,
+                List.of(Path.of("bucheron.json"), Path.of("chevalier.png"), Path.of("mon-vieux-skin-de-2011.png")), false,
                 Component.translatable("import.mcskincreator.refused_size", 100, 100), null)), -1, -1);
+        write("import-project-refused", importWindow(new ImportWindow.State(List.of(), false,
+                Component.translatable("project.mcskincreator.refused_layer", 12, "opacity"), null)), -1, -1);
+        write("save-project", new NameWindow("window.mcskincreator.save_project", "Mon skin du dimanche",
+                Component.translatable("skins.mcskincreator.save_file.hint"), name -> { }, () -> { }, null), -1, -1);
         write("import-chosen", importWindow(new ImportWindow.State(List.of(), false, null,
                 new ImportWindow.Choice("mon-vieux-skin-de-2011",
                         new SkinImport.Texture(new byte[PaintLayer.BYTES], 128, 64), SkinModel.WIDE, false))), -1, -1);
@@ -218,7 +222,7 @@ class WindowPreviewTest {
         // The first entry is the project in progress, so the preview shows both kinds of row.
         return new SkinsWindow(() -> new SkinsWindow.Library(skins, false, Component.empty()),
                 () -> "skin0", new SkinThumbnails(), new SkinsWindow.Actions(
-                        skin -> { }, skin -> { }, skin -> { }, skin -> { }, () -> { }, () -> { }), skin -> { });
+                        skin -> { }, skin -> { }, skin -> { }, skin -> { }, () -> { }, () -> { }, () -> { }), skin -> { });
     }
 
     private static void write(String name, ModalWindow window, int pointerX, int pointerY,

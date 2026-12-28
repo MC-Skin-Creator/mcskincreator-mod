@@ -16,6 +16,8 @@
 - Añadidos los nueve paisajes de la web al *Fondo* de la escena: pradera, nieve, cerezos, jungla, cañón, laguna, cueva, pantano e infierno.
 - Añadida la elección del color del *Fondo* liso.
 - Añadidas dos poses, *Saludando* y *Pose en T*, en el editor, en la vista en el juego y en las imágenes exportadas.
+- Añadido un botón *.json* en *Mis skins* que guarda la skin que estás editando en un archivo de proyecto, con sus capas, colores y ajustes. La web también lo abre.
+- Añadida la apertura de un proyecto `.json` guardado aquí o en la web, soltándolo sobre la ventana del juego o desde la carpeta de importación. Se convierte en una skin nueva en *Mis skins*, y se te avisa si alguno de sus elementos ya no está en la biblioteca.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.

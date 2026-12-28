@@ -79,11 +79,12 @@ public class SkinsWindow extends SideWindow<SavedSkin> {
     private final Consumer<SavedSkin> onDelete;
     private final Runnable onNew;
     private final Runnable onImport;
+    private final Runnable onSaveFile;
 
     /** What each row, and the footer, can do. */
     public record Actions(Consumer<SavedSkin> open, Consumer<SavedSkin> rename,
                           Consumer<SavedSkin> duplicate, Consumer<SavedSkin> delete,
-                          Runnable startNew, Runnable importSkin) {
+                          Runnable startNew, Runnable importSkin, Runnable saveFile) {
     }
 
     /**
@@ -103,6 +104,7 @@ public class SkinsWindow extends SideWindow<SavedSkin> {
         this.onDelete = actions.delete();
         this.onNew = actions.startNew();
         this.onImport = actions.importSkin();
+        this.onSaveFile = actions.saveFile();
     }
 
     private List<SavedSkin> skins() {
@@ -186,9 +188,12 @@ public class SkinsWindow extends SideWindow<SavedSkin> {
 
     @Override
     protected List<PixelButton> footer(Canvas canvas, Runnable close) {
-        return List.of(new PixelButton(Component.translatable("gui.mcskincreator.import"),
+        return List.of(new PixelButton(Component.translatable("skins.mcskincreator.save_file"),
+                PixelButton.Style.NORMAL, this.onSaveFile)
+                .withTooltip(Component.translatable("skins.mcskincreator.save_file.tooltip")),
+                new PixelButton(Component.translatable("skins.mcskincreator.import"),
                 PixelButton.Style.NORMAL, this.onImport)
-                .withTooltip(Component.translatable("gui.mcskincreator.import.tooltip")),
+                .withTooltip(Component.translatable("skins.mcskincreator.import.tooltip")),
                 new PixelButton(Component.translatable("skins.mcskincreator.new"),
                 PixelButton.Style.PRIMARY, () -> {
                     this.onNew.run();

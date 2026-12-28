@@ -7,6 +7,8 @@
  */
 package fr.clixmods.mcsc.mod.project;
 
+import com.google.gson.JsonObject;
+
 import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
 import net.minecraft.network.chat.Component;
 
@@ -22,6 +24,8 @@ import net.minecraft.network.chat.Component;
  * an opacity outside 0 to 100 and an adjustment outside its own range, naming the
  * path it refused. They are clamped on the way in rather than checked on the way out,
  * so a slider dragged past its end cannot build a project the server would send back.
+ * The brightness slider stops at half of its range, here as on the site; a project that
+ * goes further is still shown as it was made.
  */
 public abstract sealed class Layer permits ElementLayer, PaintLayer {
     private boolean visible = true;
@@ -29,6 +33,8 @@ public abstract sealed class Layer permits ElementLayer, PaintLayer {
     private int hue;
     private int saturation = 100;
     private int brightness;
+    /** What the project said of this layer that the mod has no use for. Never written into. */
+    private JsonObject extras = new JsonObject();
 
     protected Layer() {
     }
@@ -39,6 +45,7 @@ public abstract sealed class Layer permits ElementLayer, PaintLayer {
         this.hue = source.hue;
         this.saturation = source.saturation;
         this.brightness = source.brightness;
+        this.extras = source.extras;
     }
 
     /** A detached copy, which is what a history snapshot stores. */
@@ -98,7 +105,19 @@ public abstract sealed class Layer permits ElementLayer, PaintLayer {
     }
 
     public void setBrightness(int brightness) {
-        this.brightness = Math.max(-50, Math.min(50, brightness));
+        this.brightness = Math.max(-100, Math.min(100, brightness));
+    }
+
+    /**
+     * The fields of the project this layer came with and the mod does not know, kept so that
+     * they go back out with it. The caller must not write into it.
+     */
+    public JsonObject extras() {
+        return this.extras;
+    }
+
+    public void setExtras(JsonObject extras) {
+        this.extras = extras;
     }
 
     /** True while nothing has been adjusted, which is what lets the JSON stay short. */

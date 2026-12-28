@@ -170,7 +170,7 @@ class ProjectJsonTest {
 
         assertEquals(180, adjustments.get("hue").getAsInt());
         assertEquals(2.0, adjustments.get("sat").getAsDouble(), 1e-9);
-        assertEquals(0.5, adjustments.get("lum").getAsDouble(), 1e-9);
+        assertEquals(1.0, adjustments.get("lum").getAsDouble(), 1e-9);
     }
 
     @Test

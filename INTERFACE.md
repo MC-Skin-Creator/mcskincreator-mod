@@ -478,11 +478,20 @@ leaves one entry and not twenty; undo goes back through those draws. Editing, re
 exporting or applying a draw, or closing the editor on it, keeps it: the next one opens its
 own entry. The button is absent until the catalogue has something to draw from.
 
+**A `.json` project takes the same two ways in** (`skin/ProjectFile`), and asks nothing: it
+opens straight away as a new entry of **My skins**, under the file's name. It is the site's
+own document, held to the rules of the site's validator, and refused whole in the import
+window when it breaks one. The way out is the `.json` button at the foot of **My skins**,
+where the site has it, for the skin being edited. That file lists every colour of every
+element, moved or not, because the site offers the colours a layer lists and no other. A
+field the mod does not know stays with its layer and goes back out with it.
+
 Export writes into `<game>/mcskincreator/`: the composed sheet as a 64x64 PNG, the
 character seen from the front, which the server draws, and four kinds of picture the mod
 draws itself (`export/`, and `DECISIONS.md`, section 11): an avatar, a render, a turning GIF
 and a sheet of its frames. Each of the four opens a window that shows, on the left, what the
-file will be, drawn by the code that writes it (`window/PictureWindow`). There is no language
+file will be, drawn by the code that writes it (`window/PictureWindow`). The `.json` projects
+go there too, and never replace one another. There is no language
 picker: in the game the language is the game's, and the mod follows it.
 
 ## Applying to the account
