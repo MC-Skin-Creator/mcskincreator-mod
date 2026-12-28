@@ -125,3 +125,14 @@ test('every job that runs Gradle can read the texture engine from GitHub Package
     if (steps.length || text.includes('workflows/targets.yml')) assert.match(text, /\n {2}packages: read\n/, file);
   }
 });
+
+test("the release looks for the pull request's jar where its artifact puts it", () => {
+  const targets = fs.readFileSync(path.join(__dirname, '..', 'workflows', 'targets.yml'), 'utf8');
+  const step = (text, name) => text.split(/\n(?= {6}- name: )/).find(s => s.startsWith('      - name: ' + name));
+  const valueOf = (text, key) => new RegExp('^\\s+' + key + ': (.+)$', 'm').exec(text)[1];
+  // upload-artifact keeps the folders below the first wildcard: 0.6.0/<jar> for build/libs/*/*.
+  const uploaded = valueOf(step(WORKFLOW, 'Upload jar'), 'path');
+  assert.strictEqual(uploaded, 'build/libs/*/*');
+  assert.strictEqual(valueOf(step(targets, "Take the pull request's jar"), 'path'), uploaded.split('/*')[0]);
+  assert.match(step(targets, "Check the pull request's jar"), /jars=\(build\/libs\/"\$VERSION"\/mcskincreator-/);
+});
