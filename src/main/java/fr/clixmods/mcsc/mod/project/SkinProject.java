@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.google.gson.JsonObject;
+
 import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
@@ -41,6 +43,8 @@ public final class SkinProject {
     private SkinModel model = SkinModel.WIDE;
     private Layer selected;
     private int revision;
+    /** What the project's document said that the mod has no use for. Never written into. */
+    private JsonObject extras = new JsonObject();
 
     /** Bottom to top. */
     public List<Layer> layers() {
@@ -58,6 +62,15 @@ public final class SkinProject {
     public void setModel(SkinModel model) {
         this.model = model;
         touch();
+    }
+
+    /** The document's fields the mod does not know, kept so that they go back out with it. */
+    public JsonObject extras() {
+        return this.extras;
+    }
+
+    public void setExtras(JsonObject extras) {
+        this.extras = extras;
     }
 
     public Layer selected() {
@@ -128,7 +141,7 @@ public final class SkinProject {
 
     /** Starts over from one layer and nothing else, on the player model given. */
     public void startFrom(Layer layer, SkinModel model) {
-        this.layers.clear();
+        clear();
         this.model = model;
         addOnTop(layer);
     }
@@ -154,8 +167,7 @@ public final class SkinProject {
      */
     public int apply(CatalogModel model, Catalog catalog, String languageCode) {
         if (model.kind() == CatalogModel.Kind.MODEL) {
-            this.layers.clear();
-            this.selected = null;
+            clear();
             this.model = model.slim() ? SkinModel.SLIM : SkinModel.WIDE;
         }
 
@@ -189,8 +201,7 @@ public final class SkinProject {
      * the skin category — rather than to nothing.
      */
     public void startFresh(Catalog catalog, String languageCode) {
-        this.layers.clear();
-        this.selected = null;
+        clear();
         this.model = SkinModel.WIDE;
         CatalogCategory fallback = null;
         for (CatalogCategory category : catalog.categories()) {
@@ -259,6 +270,7 @@ public final class SkinProject {
     public void clear() {
         this.layers.clear();
         this.selected = null;
+        this.extras = new JsonObject();
         touch();
     }
 
@@ -286,7 +298,7 @@ public final class SkinProject {
                 selectedIndex = i;
             }
         }
-        return new Snapshot(copies, this.model, selectedIndex);
+        return new Snapshot(copies, this.model, selectedIndex, this.extras);
     }
 
     public void restore(Snapshot snapshot) {
@@ -295,6 +307,7 @@ public final class SkinProject {
             this.layers.add(layer.copy());
         }
         this.model = snapshot.model();
+        this.extras = snapshot.extras();
         this.selected = snapshot.selectedIndex() >= 0 && snapshot.selectedIndex() < this.layers.size()
                 ? this.layers.get(snapshot.selectedIndex())
                 : null;
@@ -312,6 +325,6 @@ public final class SkinProject {
     }
 
     /** An immutable copy of the whole project. */
-    public record Snapshot(List<Layer> layers, SkinModel model, int selectedIndex) {
+    public record Snapshot(List<Layer> layers, SkinModel model, int selectedIndex, JsonObject extras) {
     }
 }

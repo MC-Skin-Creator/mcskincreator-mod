@@ -74,8 +74,8 @@ class LayerTest {
     }
 
     @ParameterizedTest(name = "brightness {0} is held at {1}")
-    @CsvSource({"0, 0", "-50, -50", "50, 50", "-51, -50", "51, 50"})
-    void brightnessStaysWithinFiftyEitherWay(int asked, int kept) {
+    @CsvSource({"0, 0", "-100, -100", "100, 100", "-101, -100", "101, 100"})
+    void brightnessStaysWithinAHundredEitherWay(int asked, int kept) {
         ElementLayer layer = layer();
 
         layer.setBrightness(asked);

@@ -15,11 +15,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
+import com.google.gson.JsonObject;
+
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
+import fr.clixmods.mcsc.mod.project.SkinProject;
 import fr.clixmods.mcsc.mod.skin.LayerPicture;
 import fr.clixmods.mcsc.mod.skin.PaintSprites;
+import fr.clixmods.mcsc.mod.skin.ProjectFile;
+import fr.clixmods.mcsc.mod.skin.ProjectFileException;
 import fr.clixmods.mcsc.mod.skin.SkinImport;
 import fr.clixmods.mcsc.mod.skin.SkinImportException;
 import fr.clixmods.mcsc.mod.ui.window.ImportWindow;
@@ -43,6 +49,7 @@ final class SkinImporter implements AutoCloseable {
 
     private final Path folder;
     private final Runnable onChange;
+    private final Function<Project, Component> onProject;
     private final PaintSprites sprites = new PaintSprites();
 
     private List<Path> files = List.of();
@@ -52,10 +59,18 @@ final class SkinImporter implements AutoCloseable {
     /** Rises with every file asked for and on closing, so a late answer is dropped. */
     private int generation;
 
-    /** @param onChange called on the client thread whenever the window has more to show */
-    SkinImporter(Minecraft client, Runnable onChange) {
+    /** A project file that was read: there is nothing to ask about it, so it is opened. */
+    record Project(String name, JsonObject document) {
+    }
+
+    /**
+     * @param onChange  called on the client thread whenever the window has more to show
+     * @param onProject opens a project, on the client thread, and says why when it cannot
+     */
+    SkinImporter(Minecraft client, Runnable onChange, Function<Project, Component> onProject) {
         this.folder = Export.folder(client).resolve("import");
         this.onChange = onChange;
+        this.onProject = onProject;
     }
 
     /** Starts over with no file chosen, and builds the window. */
@@ -91,7 +106,7 @@ final class SkinImporter implements AutoCloseable {
                 : this.sprites.of(this.choice.texture().pixels(), this.choice.model().slim());
     }
 
-    /** Reads a file and shows it, or why it was refused. */
+    /** Reads a file and shows it, or why it was refused. A project is opened straight away. */
     void choose(Path file) {
         forget();
         int asked = this.generation;
@@ -101,22 +116,33 @@ final class SkinImporter implements AutoCloseable {
                         return;
                     }
                     this.choice = result.choice();
-                    this.refusal = result.refusal();
+                    this.refusal = result.project() == null ? result.refusal()
+                            : this.onProject.apply(result.project());
                     this.onChange.run();
                 }, task -> Minecraft.getInstance().execute(task));
     }
 
-    private record Attempt(ImportWindow.Choice choice, Component refusal) {
+    private record Attempt(ImportWindow.Choice choice, Project project, Component refusal) {
+    }
+
+    private static boolean hasExtension(Path file, String extension) {
+        return file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(extension);
     }
 
     private static Attempt attempt(Path file) {
         try {
+            if (hasExtension(file, ProjectFile.EXTENSION)) {
+                return new Attempt(null, new Project(nameOf(file), ProjectFile.read(file)), null);
+            }
             SkinImport.Texture texture = SkinImport.read(file);
             return new Attempt(new ImportWindow.Choice(nameOf(file), texture,
-                    SkinImport.modelOf(texture.pixels())), null);
+                    SkinImport.modelOf(texture.pixels())), null, null);
         } catch (SkinImportException refused) {
             MCSkinCreatorClient.LOGGER.info("Not importing {}: {}", file, refused.getMessage());
-            return new Attempt(null, refusalOf(refused));
+            return new Attempt(null, null, refusalOf(refused));
+        } catch (ProjectFileException refused) {
+            MCSkinCreatorClient.LOGGER.info("Not opening {}: {}", file, refused.getMessage());
+            return new Attempt(null, null, refusalOf(refused));
         }
     }
 
@@ -127,6 +153,21 @@ final class SkinImporter implements AutoCloseable {
             case TOO_HEAVY -> Component.translatable("import.mcskincreator.refused_heavy",
                     SkinImport.MAX_BYTES / 1024);
             case UNREADABLE -> Component.translatable("import.mcskincreator.refused_unreadable");
+        };
+    }
+
+    private static Component refusalOf(ProjectFileException refused) {
+        return switch (refused.reason()) {
+            case UNREADABLE -> Component.translatable("project.mcskincreator.refused_unreadable");
+            case TOO_HEAVY -> Component.translatable("project.mcskincreator.refused_heavy",
+                    ProjectFile.MAX_BYTES / (1024 * 1024));
+            case NOT_A_PROJECT -> Component.translatable("project.mcskincreator.refused_other");
+            case VERSION -> Component.translatable("project.mcskincreator.refused_version");
+            case EMPTY -> Component.translatable("project.mcskincreator.refused_empty");
+            case TOO_MANY_LAYERS -> Component.translatable("project.mcskincreator.refused_layers",
+                    refused.number(), SkinProject.MAX_LAYERS);
+            case LAYER -> Component.translatable("project.mcskincreator.refused_layer",
+                    refused.number(), refused.field());
         };
     }
 
@@ -156,7 +197,7 @@ final class SkinImporter implements AutoCloseable {
             return List.of();
         }
         try (Stream<Path> found = Files.list(this.folder)) {
-            return found.filter(file -> file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".png"))
+            return found.filter(file -> hasExtension(file, ".png") || hasExtension(file, ProjectFile.EXTENSION))
                     .sorted(Comparator.comparing(file -> file.getFileName().toString(),
                             String.CASE_INSENSITIVE_ORDER))
                     .toList();

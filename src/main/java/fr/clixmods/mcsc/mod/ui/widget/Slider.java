@@ -126,7 +126,8 @@ public class Slider extends Element {
     }
 
     private float fraction(int value) {
-        return (value - this.minimum) / (float) (this.maximum - this.minimum);
+        // A project file can hold a value past the rail, and the handle stays on it.
+        return (clamp(value) - this.minimum) / (float) (this.maximum - this.minimum);
     }
 
     @Override

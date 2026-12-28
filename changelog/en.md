@@ -5,6 +5,8 @@
 ### New
 - Added importing a skin from a PNG file: drop it on the game window while the editor is open, or put it in the import folder. It opens as a new skin in *My skins*, or goes on top of the current one as a layer.
 - Imported skins can be 64 by 64, the old 64 by 32 format, or an enlarged version of either. The editor works out whether the arms are classic or slim, and you can change it.
+- Added a *.json* button in *My skins* that saves the skin being edited as a project file, with its layers, colours and settings. The website opens it too.
+- Added opening a `.json` project saved here or on the website, by dropping it on the game window or from the import folder. It becomes a new skin in *My skins*, and you are told when one of its elements is no longer in the library.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

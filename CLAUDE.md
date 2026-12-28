@@ -64,7 +64,8 @@ src/main/java/fr/clixmods/mcsc/mod/
 │                               and the ready-made models and outfits it offers
 ├── skin/                      pixels: front sprites, category and model sheets, the previewed
 │                               skin, the stack composed through mcsc-engine, textures, and
-│                               reading a skin from a PNG file by the site's rules
+│                               reading a skin from a PNG file, or a project from a .json, by
+│                               the site's rules
 ├── project/                   what is being edited: the layer stack (catalogue elements and drawing
 │                               layers that carry their own pixels), its history, and the
 │                               project in progress that outlives the editor

@@ -61,6 +61,7 @@ import fr.clixmods.mcsc.mod.skin.PaintSprites;
 import fr.clixmods.mcsc.mod.skin.ReadyMadeSheet;
 import fr.clixmods.mcsc.mod.skin.ReadyMadeSkins;
 import fr.clixmods.mcsc.mod.skin.PreviewSkin;
+import fr.clixmods.mcsc.mod.skin.ProjectFile;
 import fr.clixmods.mcsc.mod.skin.ProjectJson;
 import fr.clixmods.mcsc.mod.skin.SkinPixels;
 import fr.clixmods.mcsc.mod.skin.SkinThumbnails;
@@ -338,7 +339,7 @@ public class SkinCreatorScreen extends Screen {
             this.scene = new ScenePanel(this.preview, new PlayerFigure(this.preview),
                     new GameCamera(Minecraft.getInstance()),
                     this::relayout, () -> this.hoveredLabel);
-            this.importer = new SkinImporter(this.minecraft, this::relayout);
+            this.importer = new SkinImporter(this.minecraft, this::relayout, this::openProject);
             this.layers = new LayersPanel(this.project, this::picture,
                     this.history, this::relayout, this::revealLibrary, this::openImport,
                     this::peekLayer, this::openColor);
@@ -1167,7 +1168,10 @@ public class SkinCreatorScreen extends Screen {
     private boolean untouched(String language) {
         SkinProject fresh = new SkinProject();
         fresh.startFresh(catalog, language);
-        return ProjectJson.project(fresh).equals(ProjectJson.project(this.project));
+        // A layer the catalogue has dropped is not on the stack, and still in what is stored.
+        return ProjectJson.project(fresh).equals(ProjectJson.project(this.project))
+                && (this.current == null
+                        || ProjectJson.layerCount(this.current.data()) == this.project.layers().size());
     }
 
     /** The names "My skins" already shows, but for the entry {@code exceptId}. */
@@ -1625,7 +1629,8 @@ public class SkinCreatorScreen extends Screen {
         persistNow();
         open(new SkinsWindow(this::library, this::currentId, this.skinThumbnails,
                 new SkinsWindow.Actions(this::openSavedSkin, this::openRename, this::duplicateSkin,
-                        this::askDeleteSavedSkin, this::startOver, this::openImport)));
+                        this::askDeleteSavedSkin, this::startOver, this::openImport,
+                        this::openProjectName)));
         loadSkins();
     }
 
@@ -1952,14 +1957,19 @@ public class SkinCreatorScreen extends Screen {
      */
     private void importAsSkin(ImportWindow.Choice choice) {
         open(null);
-        if (this.skins.loading()) {
-            this.awaitedSkin = () -> openImported(choice);
-            return;
-        }
-        openImported(choice);
+        onceNamesAreKnown(() -> openImported(choice));
     }
 
-    private void openImported(ImportWindow.Choice choice) {
+    private void onceNamesAreKnown(Runnable opening) {
+        if (this.skins.loading()) {
+            this.awaitedSkin = opening;
+        } else {
+            opening.run();
+        }
+    }
+
+    /** Before a file replaces the stack: what was on it, or about to be, is put away. */
+    private void makeWay() {
         // The player has said what to edit: a comparison still running with the account's
         // skin must not start something else over it.
         if (this.settling != null && this.settling.fingerprint() != null) {
@@ -1974,10 +1984,76 @@ public class SkinCreatorScreen extends Screen {
                 && this.skins.skins().stream().noneMatch(skin -> skin.id().equals(left.project().id()))) {
             upload(left.project());
         }
+    }
+
+    private void openImported(ImportWindow.Choice choice) {
+        makeWay();
         String name = openAsNewSkin(choice.name().isEmpty() ? untitled() : choice.name(),
                 () -> this.project.startFrom(PaintLayer.imported(choice.texture().pixels()), choice.model()));
         this.toasts.ok(Component.translatable("toast.mcskincreator.import_skin", name));
         relayout();
+    }
+
+    /**
+     * Opens a project file as a new skin of "My skins", like an imported picture.
+     *
+     * @return why it cannot be opened, or null when it is
+     */
+    private Component openProject(SkinImporter.Project file) {
+        if (catalog.isEmpty() && ProjectFile.needsCatalog(file.document())) {
+            return Component.translatable("project.mcskincreator.refused_early");
+        }
+        open(null);
+        onceNamesAreKnown(() -> fileProject(file));
+        return null;
+    }
+
+    /**
+     * Files the document as it was read, not as the stack can hold it: a layer whose element
+     * the catalogue has dropped stays in the entry until the skin is edited, as it does in
+     * any saved skin.
+     */
+    private void fileProject(SkinImporter.Project file) {
+        makeWay();
+        persistNow();
+        boolean untouched = this.current != null && untouched(this.minecraft.options.languageCode);
+        String id = untouched ? this.current.id() : SavedSkin.newId();
+        String name = SavedSkin.uniqueName(file.name().isEmpty() ? untitled() : file.name(), takenNames(id));
+        SavedSkin opened = new SavedSkin(id, name, System.currentTimeMillis(), file.document());
+        this.toasts.succeeded("skin_open");
+        resume(opened);
+        upload(opened);
+        this.toasts.ok(Component.translatable("toast.mcskincreator.import_skin", name));
+    }
+
+    /** Asks what to call the file of the skin being edited, then gives the library back. */
+    private void openProjectName() {
+        persistNow();
+        if (this.current == null || ProjectJson.layerCount(this.current.data()) == 0) {
+            this.toasts.error(Component.translatable("toast.mcskincreator.nothing_to_export"));
+            return;
+        }
+        open(new NameWindow("window.mcskincreator.save_project", this.current.name(),
+                Component.translatable("skins.mcskincreator.save_file.hint"),
+                this::saveProject, () -> { }, this.window));
+    }
+
+    private void saveProject(String name) {
+        Path folder = Export.folder(this.minecraft);
+        String json = ProjectJson.file(this.current.data(), catalog);
+        CompletableFuture.supplyAsync(() -> unchecked(() -> ProjectFile.write(folder, name, json)))
+                .whenComplete((written, failure) -> Minecraft.getInstance().execute(() -> {
+                    if (this.closed) {
+                        return;
+                    }
+                    if (failure != null) {
+                        MCSkinCreatorClient.LOGGER.warn("Could not save the project file", failure);
+                        this.toasts.error(Component.translatable("toast.mcskincreator.export_failed"));
+                        return;
+                    }
+                    this.toasts.ok(Component.translatable("toast.mcskincreator.project_saved",
+                            written.getFileName().toString()));
+                }));
     }
 
     private void openExport() {
