@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.clixmods.mcsc.mod.project.Layer;
-import fr.clixmods.mcsc.mod.skin.CategorySprites;
+import fr.clixmods.mcsc.mod.skin.LayerPicture;
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
@@ -45,8 +45,7 @@ import net.minecraft.network.chat.Component;
  */
 public class LayerRow extends Element {
     private final Layer layer;
-    private final Supplier<CategorySprites> sprites;
-    private final Supplier<Boolean> slim;
+    private final Supplier<LayerPicture> picture;
     private final java.util.function.Supplier<Layer> selection;
     private final Consumer<Layer> onSelect;
     private final Consumer<Layer> onToggleVisible;
@@ -59,14 +58,13 @@ public class LayerRow extends Element {
     private boolean dragging;
     private boolean wasHot;
 
-    public LayerRow(Layer layer, Supplier<CategorySprites> sprites, Supplier<Boolean> slim,
+    public LayerRow(Layer layer, Supplier<LayerPicture> picture,
                     java.util.function.Supplier<Layer> selection,
                     Consumer<Layer> onSelect, Consumer<Layer> onToggleVisible,
                     Consumer<Layer> onDuplicate, Consumer<Layer> onRemove,
                     Consumer<Layer> onGrab, Consumer<Layer> onPeek) {
         this.layer = layer;
-        this.sprites = sprites;
-        this.slim = slim;
+        this.picture = picture;
         this.selection = selection;
         this.onSelect = onSelect;
         this.onToggleVisible = onToggleVisible;
@@ -148,13 +146,16 @@ public class LayerRow extends Element {
         int previewY = this.y + (this.height - preview) / 2;
         Surface.slot(canvas, cursorX, previewY, preview, preview);
         int inner = Metrics.SLOT_INSET;
-        int picture = preview - inner * 2;
-        Surface.checker(canvas, cursorX + inner, previewY + inner, picture, picture);
+        int side = preview - inner * 2;
+        Surface.checker(canvas, cursorX + inner, previewY + inner, side, side);
         // The layer's own crop, the same one the library tile used. Asking for the
         // whole body here drew the middle fifteen rows of it — the torso — so every
         // hat, every pair of eyes and every hairstyle came out blank.
-        Thumbnail.draw(canvas, this.sprites.get(), this.layer.atlasIndex(this.slim.get()),
-                this.layer.thumbCrop(), cursorX + inner, previewY + inner, picture, picture);
+        LayerPicture picture = this.picture.get();
+        if (picture != null) {
+            Thumbnail.draw(canvas, picture.sprites(), picture.index(),
+                    this.layer.thumbCrop(), cursorX + inner, previewY + inner, side, side);
+        }
         cursorX += preview + Metrics.PAD_TIGHT;
 
         // The actions keep their room whether or not they are drawn, so a name does not

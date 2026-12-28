@@ -13,8 +13,8 @@ import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 
 import fr.clixmods.mcsc.mod.catalog.Rgb;
+import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
-import fr.clixmods.mcsc.mod.project.Layer;
 import fr.clixmods.mcsc.mod.project.SkinProject;
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
@@ -51,7 +51,7 @@ public class ColorWindow extends ModalWindow {
 
     private final SkinProject project;
     private final History history;
-    private final Layer layer;
+    private final ElementLayer layer;
     private final String key;
     private final Component keyName;
     private final int opening;
@@ -62,7 +62,7 @@ public class ColorWindow extends ModalWindow {
     /** True while the field is being rewritten from the sliders, so it does not answer itself. */
     private boolean syncing;
 
-    public ColorWindow(SkinProject project, History history, Layer layer, String key) {
+    public ColorWindow(SkinProject project, History history, ElementLayer layer, String key) {
         super("window.mcskincreator.color", null);
         this.project = project;
         this.history = history;

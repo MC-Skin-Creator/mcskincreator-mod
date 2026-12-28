@@ -22,12 +22,16 @@ import com.google.gson.JsonObject;
 
 import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
+import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.project.SavedSkin;
+import fr.clixmods.mcsc.mod.skin.SkinImport;
+import fr.clixmods.mcsc.mod.skin.SkinModel;
 import fr.clixmods.mcsc.mod.skin.SkinThumbnails;
 import fr.clixmods.mcsc.mod.ui.EditorScale;
 import fr.clixmods.mcsc.mod.ui.window.AboutWindow;
 import fr.clixmods.mcsc.mod.ui.window.CardWindow;
 import fr.clixmods.mcsc.mod.ui.window.ConfirmWindow;
+import fr.clixmods.mcsc.mod.ui.window.ImportWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModalWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModelsWindow;
 import fr.clixmods.mcsc.mod.ui.window.NameWindow;
@@ -66,6 +70,18 @@ class WindowPreviewTest {
         write("about", new AboutWindow("0.3.0", "clixmods", uri -> { }), -1, -1);
         write("models", modelsWindow(), -1, -1);
         write("skins", skinsWindow(), -1, -1);
+        write("import", importWindow(new ImportWindow.State(List.of(), null, null)), -1, -1);
+        write("import-files", importWindow(new ImportWindow.State(
+                List.of(Path.of("chevalier.png"), Path.of("mon-vieux-skin-de-2011.png")),
+                Component.translatable("import.mcskincreator.refused_size", 100, 100), null)), -1, -1);
+        write("import-chosen", importWindow(new ImportWindow.State(List.of(), null,
+                new ImportWindow.Choice("mon-vieux-skin-de-2011",
+                        new SkinImport.Texture(new byte[PaintLayer.BYTES], 128, 64), SkinModel.WIDE))), -1, -1);
+    }
+
+    private static ModalWindow importWindow(ImportWindow.State state) {
+        return new ImportWindow(() -> state, () -> null, new ImportWindow.Actions(
+                file -> { }, () -> { }, model -> { }, () -> { }, () -> { }, () -> { }), null);
     }
 
     /** The export window with the pointer on its first card, to see the lit state. */
@@ -115,7 +131,7 @@ class WindowPreviewTest {
         // The first entry is the project in progress, so the preview shows both kinds of row.
         return new SkinsWindow(() -> new SkinsWindow.Library(skins, false, Component.empty()),
                 () -> "skin0", new SkinThumbnails(), new SkinsWindow.Actions(
-                        skin -> { }, skin -> { }, skin -> { }, skin -> { }, () -> { }));
+                        skin -> { }, skin -> { }, skin -> { }, skin -> { }, () -> { }, () -> { }));
     }
 
     private static void write(String name, ModalWindow window, int pointerX, int pointerY)

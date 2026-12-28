@@ -35,7 +35,7 @@ class SkinProjectTest {
     private List<String> stack() {
         List<String> ids = new ArrayList<>();
         for (Layer layer : this.project.layers()) {
-            ids.add(layer.itemId());
+            ids.add(((ElementLayer) layer).itemId());
         }
         return ids;
     }
@@ -229,8 +229,8 @@ class SkinProjectTest {
 
             List<Layer> shown = project.displayOrder();
 
-            assertEquals("crown", shown.get(0).itemId());
-            assertEquals("cap", shown.get(1).itemId());
+            assertEquals("crown", ((ElementLayer) shown.get(0)).itemId());
+            assertEquals("cap", ((ElementLayer) shown.get(1)).itemId());
         }
 
         @Test
@@ -242,7 +242,7 @@ class SkinProjectTest {
 
             List<String> shown = new ArrayList<>();
             for (Layer layer : project.displayOrder()) {
-                shown.add(layer.itemId());
+                shown.add(((ElementLayer) layer).itemId());
             }
 
             assertEquals(List.of("crown", "tee", "cap"), shown);
@@ -341,7 +341,7 @@ class SkinProjectTest {
             project.clear();
             project.restore(snapshot);
 
-            assertEquals("crown", project.selected().itemId());
+            assertEquals("crown", ((ElementLayer) project.selected()).itemId());
             assertSame(project.layers().get(1), project.selected());
         }
 

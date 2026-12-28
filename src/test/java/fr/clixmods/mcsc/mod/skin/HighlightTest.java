@@ -21,7 +21,7 @@ import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
-import fr.clixmods.mcsc.mod.project.Layer;
+import fr.clixmods.mcsc.mod.project.ElementLayer;
 
 /**
  * What the layer highlight paints, and when it stops painting it.
@@ -34,13 +34,13 @@ import fr.clixmods.mcsc.mod.project.Layer;
 class HighlightTest {
     private static final int TEXELS = FrontSprite.SKIN_SIZE * FrontSprite.SKIN_SIZE;
 
-    private static Layer layer() {
+    private static ElementLayer layer() {
         CatalogItem item = new CatalogItem("cap", new CatalogText("Casquette", "Cap", "Gorra"),
                 4, 5, null, "");
         CatalogCategory category = new CatalogCategory("hats", "head",
                 new CatalogText("Chapeaux", "Hats", "Sombreros"),
                 false, ThumbCrop.HEAD, "", List.of(item));
-        return new Layer(category, item, "en");
+        return new ElementLayer(category, item, "en");
     }
 
     private static byte[] filled(int red, int green, int blue, int alpha) {
@@ -131,7 +131,7 @@ class HighlightTest {
     @Test
     void theBeatRisesFromNothing() {
         Highlight highlight = new Highlight();
-        Layer layer = layer();
+        ElementLayer layer = layer();
         highlight.show(layer, 1_000);
 
         assertSame(layer, highlight.layer());

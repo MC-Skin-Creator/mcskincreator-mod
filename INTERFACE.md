@@ -374,7 +374,6 @@ project only ever sees a real `CatalogModel`.
 |---|---|
 | The pixel drawing tools and their shortcuts | issues #7, #8 |
 | Composing locally instead of over the network | issue #8 |
-| Importing a texture | issue #8 |
 | The fitting room: the skin on your own client only | issue #11 |
 
 The saved-skin list is built: **My skins** in the top bar lists the skins kept on
@@ -383,6 +382,16 @@ is edited, like the site's open skin. A new start never writes over it: **New** 
 starter model from **Models** each open a new entry — the model under its own name,
 "Lumberjack (2)" when that one is taken — and the skin that was being edited stays
 in the list as it was left.
+
+**Import takes a PNG** (`window/ImportWindow`, `SkinImporter`), from the layers column,
+from **My skins**, or by dropping the file anywhere on the editor. There is no file
+dialog, on purpose: the game ships TinyFD up to 26.2 and SDL from 26.3, so it would be two
+of them, and a system dialog opens behind a full-screen game. Dropping a file and
+reading a folder, `<game>/mcskincreator/import/`, are the same code everywhere. The file
+is shown before anything is done with it, with the arms it was guessed to have, and then
+becomes a new entry of **My skins** or a layer on the stack. Either way it is a
+`PaintLayer`: a layer that carries its own pixels, has no colour keys, and answers to the
+same four settings as any other.
 
 Export writes into `<game>/mcskincreator/`: the composed sheet as a 64x64 PNG, or
 the character seen from the front, which the server draws. There is no language
