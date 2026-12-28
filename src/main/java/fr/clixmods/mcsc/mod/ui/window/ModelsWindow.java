@@ -111,7 +111,7 @@ public class ModelsWindow extends ModalWindow {
     @Override
     protected int bandHeight(Canvas canvas, int width) {
         return this.styles.size() < 2 ? 0
-                : StyleTabs.height(canvas, this.styles, width) + Metrics.PAD;
+                : Metrics.TAB_HEIGHT + Metrics.PAD;
     }
 
     @Override
@@ -119,7 +119,7 @@ public class ModelsWindow extends ModalWindow {
         if (this.styles.size() < 2) {
             return;
         }
-        StyleTabs.layout(canvas, this.styles, this.style.get(), picked -> {
+        StyleTabs.layout(this.styles, this.style.get(), picked -> {
             reset();   // another style is another list, read from its top
             this.onStyle.accept(picked);
         }, left, top, width).forEach(this::addChild);

@@ -87,7 +87,6 @@ public class LibraryPanel extends Panel {
     private final Runnable onCategoriesChanged;
 
     private final ScrollPane scroll = new ScrollPane();
-    private final List<PixelButton> styleTabs = new ArrayList<>();
     private Dropdown<SkinStyle> styleChooser;
     private final List<PixelButton> regionTabs = new ArrayList<>();
     private Dropdown<CatalogCategory> categoryChooser;
@@ -347,7 +346,6 @@ public class LibraryPanel extends Panel {
     @Override
     public void layout(Canvas canvas) {
         clearChildren();
-        this.styleTabs.clear();
         this.styleChooser = null;
         this.regionTabs.clear();
         this.regionChooser = null;
@@ -393,7 +391,7 @@ public class LibraryPanel extends Panel {
         int right = contentRight();
         int cursorY = this.y + header + Metrics.PAD_TIGHT;
 
-        cursorY = layoutStyles(canvas, left, right, cursorY);
+        cursorY = layoutStyles(left, right, cursorY);
         cursorY = layoutRegions(canvas, left, right, cursorY);
         cursorY = layoutCategories(left, right, cursorY);
 
@@ -411,33 +409,24 @@ public class LibraryPanel extends Panel {
     }
 
     /**
-     * The style tabs, over everything they decide.
+     * The style, over everything it decides.
      *
-     * <p>In a panel too short to spare a second row they become a dropdown, like the
-     * regions under them: a drawer on a small window has more use for a row of elements.
+     * <p>A dropdown at every size: the four names do not fit side by side in this column,
+     * and a row of tabs here collapses rather than wraps. Named, because the regions'
+     * dropdown is right under it and neither value says which of the two it is.
      */
-    private int layoutStyles(Canvas canvas, int left, int right, int top) {
+    private int layoutStyles(int left, int right, int top) {
         List<SkinStyle> styles = this.whole.styles();
         if (styles.size() < 2) {
             return top;
         }
-        int height;
-        if (this.height < Metrics.SHORT_PANEL
-                && !StyleTabs.fitOneRow(canvas, styles, right - left)) {
-            height = Metrics.TAB_HEIGHT;
-            this.styleChooser = new Dropdown<>(styles, StyleTabs::label, this.style, this.onStyle,
-                    candidate -> true);
-            this.styleChooser.setBounds(left, top, right - left, height);
-            this.styleChooser.inScreen(this.y + this.height);
-            addChild(this.styleChooser);
-        } else {
-            height = StyleTabs.height(canvas, styles, right - left);
-            for (PixelButton tab : StyleTabs.layout(canvas, styles, this.style.get(), this.onStyle,
-                    left, top, right - left)) {
-                this.styleTabs.add(addChild(tab));
-            }
-        }
-        return top + height + Metrics.PAD_TIGHT;
+        this.styleChooser = new Dropdown<>(styles, StyleTabs::label, this.style, this.onStyle,
+                candidate -> true);
+        this.styleChooser.withLabel(Component.translatable("gui.mcskincreator.style"));
+        this.styleChooser.setBounds(left, top, right - left, Metrics.TAB_HEIGHT);
+        this.styleChooser.inScreen(this.y + this.height);
+        addChild(this.styleChooser);
+        return top + Metrics.TAB_HEIGHT + Metrics.PAD_TIGHT;
     }
 
     /**
@@ -745,9 +734,6 @@ public class LibraryPanel extends Panel {
             return;
         }
 
-        for (PixelButton tab : this.styleTabs) {
-            tab.draw(paint);
-        }
         if (this.styleChooser != null) {
             this.styleChooser.draw(paint);
         }
@@ -850,7 +836,6 @@ public class LibraryPanel extends Panel {
             }
             return targets;
         }
-        targets.addAll(this.styleTabs);
         if (this.styleChooser != null) {
             targets.add(this.styleChooser);
         }
