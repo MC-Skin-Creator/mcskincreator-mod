@@ -13,11 +13,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.lang.reflect.Field;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-import net.minecraft.SharedConstants;
 //? if >=1.21.11 {
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
@@ -58,11 +58,16 @@ class FigureAimTest {
     private static final FigureAim.Seen BODY = (shell, x, y) -> shell == SkinShell.INNER;
     private static final FigureAim.Seen CLOTHES = (shell, x, y) -> shell == SkinShell.OUTER;
 
-    /** A render state names items, which are not there until the game's registries are. */
+    /**
+     * A render state names items, and the game refuses to so much as declare its registries
+     * before it has started. Saying that it has is enough here, where they are never read;
+     * starting it for real takes a loader, which Forge and NeoForge do not have in a test.
+     */
     @BeforeAll
-    static void startTheRegistries() {
-        SharedConstants.tryDetectVersion();
-        Bootstrap.bootStrap();
+    static void letTheRegistriesBeDeclared() throws ReflectiveOperationException {
+        Field started = Bootstrap.class.getDeclaredField("isBootstrapped");
+        started.setAccessible(true);
+        started.setBoolean(null, true);
     }
 
     private static int[] aim(SkinModel model, ScenePose pose, SceneCamera camera, double x, double y,
