@@ -149,8 +149,9 @@ final class SkinImporter implements AutoCloseable {
             return new Attempt(new ImportWindow.Choice(name, found.texture(), found.model(),
                     found.player()), null);
         } catch (PlayerSkinException refused) {
-            // Not what was typed: an address can hold a key of its own.
-            MCSkinCreatorClient.LOGGER.info("No skin found: {}", refused.reason(), refused.getCause());
+            // Never the address that was typed, which can hold a key: its host at the most.
+            MCSkinCreatorClient.LOGGER.info("No skin found: {} ({})", refused.reason(),
+                    String.valueOf(refused.getCause()));
             return new Attempt(null, refusalOf(refused));
         } catch (SkinImportException refused) {
             MCSkinCreatorClient.LOGGER.info("The image found is not a skin: {}", refused.getMessage());
