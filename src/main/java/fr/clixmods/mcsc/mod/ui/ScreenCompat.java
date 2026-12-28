@@ -84,20 +84,6 @@ public final class ScreenCompat {
     }
 
     /**
-     * Whether shift is held: asked of the client from 1.21.9, of {@code Screen} as a
-     * static before it.
-     */
-    public static boolean hasShiftDown() {
-        // Null outside a running game: the editor's preview, in the tests.
-        Minecraft client = Minecraft.getInstance();
-        //? if >=1.21.9 {
-        return client != null && client.hasShiftDown();
-        //?} else {
-        /*return client != null && Screen.hasShiftDown();
-        *///?}
-    }
-
-    /**
      * The game's text input, opened and closed on behalf of {@code screen}. Only from
      * 26.3, whose SDL sends no character until it is open. Before it, GLFW always sends
      * them and there is nothing to do.
@@ -126,5 +112,19 @@ public final class ScreenCompat {
                 *///?}
             }
         };
+    }
+
+    /**
+     * Whether shift is held: asked of the client from 1.21.9, of {@code Screen} as a
+     * static before it.
+     */
+    public static boolean hasShiftDown() {
+        // Null outside a running game: the editor's preview, in the tests.
+        Minecraft client = Minecraft.getInstance();
+        //? if >=1.21.9 {
+        return client != null && client.hasShiftDown();
+        //?} else {
+        /*return client != null && Screen.hasShiftDown();
+        *///?}
     }
 }
