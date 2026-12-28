@@ -53,6 +53,11 @@ public final class PaintLayer extends Layer {
         return new PaintLayer(LayerLabel.translated(LayerLabel.IMPORTED, 0), WHOLE_BODY, pixels);
     }
 
+    /** A player's skin, over the whole body, under their name. */
+    public static PaintLayer ofPlayer(String name, byte[] pixels) {
+        return new PaintLayer(new LayerLabel(name, "", 0, 0), WHOLE_BODY, pixels);
+    }
+
     @Override
     public PaintLayer copy() {
         return new PaintLayer(this, this.label);

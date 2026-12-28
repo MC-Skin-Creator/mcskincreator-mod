@@ -13,6 +13,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
+import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.skin.FrontSprite;
 import fr.clixmods.mcsc.mod.skin.LayerPicture;
 import fr.clixmods.mcsc.mod.skin.SkinImport;
@@ -21,22 +22,25 @@ import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
+import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.Prose;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
+import fr.clixmods.mcsc.mod.ui.widget.TextInput;
 import fr.clixmods.mcsc.mod.ui.widget.Thumbnail;
 import net.minecraft.network.chat.Component;
 
 /**
- * Importing a skin made elsewhere: finding the file, then saying what to do with it.
+ * Importing a skin made elsewhere: finding it, then saying what to do with it.
  *
- * <p>The file is dropped on the editor, or picked from the list of what is in the import
+ * <p>It is either a player's, looked up by their name, their UUID or the address of an
+ * image, or a file's. The file is dropped on the editor, or picked from the list of what is in the import
  * folder. The mod opens no file dialog: the two the game ships are not on the same
  * versions, and a dialog of the system opens behind a full-screen game.
  *
- * <p>Once a file is read the window shows it, with the arms it was taken to have, which the
- * player can correct since a skin file does not say. Then it is one of two things: a new
+ * <p>Once a skin is read the window shows it, with the arms it was taken to have, which the
+ * player can correct since a skin file does not say. A player's own profile does. Then it is one of two things: a new
  * skin of its own, or one more layer on the stack.
  */
 public class ImportWindow extends ModalWindow {
@@ -45,38 +49,73 @@ public class ImportWindow extends ModalWindow {
     private static final int PICTURE_WIDTH = FrontSprite.WIDTH * PICTURE_SCALE + Metrics.SLOT_INSET * 2;
     private static final int PICTURE_HEIGHT = FrontSprite.HEIGHT * PICTURE_SCALE + Metrics.SLOT_INSET * 2;
 
-    /** A file that was read, and the arms chosen for it. */
-    public record Choice(String name, SkinImport.Texture texture, SkinModel model) {
+    /** The longest query: the address of an image, and then some. */
+    private static final int MAX_QUERY_CHARS = 300;
+
+    /**
+     * A skin that was read, and the arms chosen for it.
+     *
+     * @param player whether it is a player's, found under {@code name}: its arms are then
+     *               known rather than guessed, and its layer carries that name
+     */
+    public record Choice(String name, SkinImport.Texture texture, SkinModel model, boolean player) {
+        /** The layer this skin becomes. */
+        public PaintLayer layer() {
+            return this.player
+                    ? PaintLayer.ofPlayer(this.name, this.texture.pixels())
+                    : PaintLayer.imported(this.texture.pixels());
+        }
     }
 
     /**
      * What the window has to show right now.
      *
-     * @param files   the images waiting in the import folder
-     * @param refusal why the last file was not taken, or null
-     * @param choice  the file that was, or null while there is none
+     * @param files     the images waiting in the import folder
+     * @param searching whether a player's skin is being looked up
+     * @param refusal   why the last skin was not taken, or null
+     * @param choice    the one that was, or null while there is none
      */
-    public record State(List<Path> files, Component refusal, Choice choice) {
+    public record State(List<Path> files, boolean searching, Component refusal, Choice choice) {
+        /** What the last thing asked for has come to, or null when there is nothing to say. */
+        private Component notice() {
+            return this.searching ? Component.translatable("import.mcskincreator.searching") : this.refusal;
+        }
     }
 
-    public record Actions(Consumer<Path> pick, Runnable openFolder, Consumer<SkinModel> model,
+    public record Actions(Consumer<String> find, Consumer<Path> pick, Runnable openFolder, Consumer<SkinModel> model,
                           Runnable back, Runnable asLayer, Runnable asSkin) {
     }
 
     private final Supplier<State> state;
     private final Supplier<LayerPicture> picture;
     private final Actions actions;
+    private final TextInput query;
 
-    /** @param picture the front view of the chosen file, which may be null */
+    /** @param picture the front view of the chosen skin, which may be null */
     public ImportWindow(Supplier<State> state, Supplier<LayerPicture> picture, Actions actions,
                         ModalWindow returnsTo) {
         super("window.mcskincreator.import", returnsTo);
         this.state = state;
         this.picture = picture;
         this.actions = actions;
+        this.query = new TextInput(Component.translatable("import.mcskincreator.player_placeholder"),
+                MAX_QUERY_CHARS, typed -> {
+                }).onEnter(this::find);
+        this.query.takeFocus();
     }
 
-    // ------------------------------------------------------------------ finding the file
+    // ------------------------------------------------------------------ finding the skin
+
+    private void find() {
+        if (!this.query.value().isBlank() && !this.state.get().searching()) {
+            this.actions.find().accept(this.query.value());
+        }
+    }
+
+    @Override
+    public Element initialFocus() {
+        return this.state.get().choice() == null ? this.query : null;
+    }
 
     private static int rowHeight() {
         return Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_HAIR;
@@ -103,11 +142,17 @@ public class ImportWindow extends ModalWindow {
                 : "import.mcskincreator.folder_files");
     }
 
+    /** The sentence over the field. */
+    private static int playerHeight(Canvas canvas, int width) {
+        return proseHeight(canvas, Component.translatable("import.mcskincreator.player_body"), width);
+    }
+
     /** Everything above the files. */
     private static int introHeight(Canvas canvas, State shown, int width) {
-        int height = proseHeight(canvas, Component.translatable("import.mcskincreator.body"), width)
+        int height = playerHeight(canvas, width) + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD
+                + proseHeight(canvas, Component.translatable("import.mcskincreator.body"), width)
                 + proseHeight(canvas, filesHeading(shown), width);
-        return shown.refusal() == null ? height : height + proseHeight(canvas, shown.refusal(), width);
+        return shown.notice() == null ? height : height + proseHeight(canvas, shown.notice(), width);
     }
 
     // ------------------------------------------------------------------ the window
@@ -140,13 +185,32 @@ public class ImportWindow extends ModalWindow {
     private static int detailHeight(Canvas canvas, Choice choice, int width) {
         return armsTop(canvas, choice, width) + canvas.lineHeight() + Metrics.PAD_TIGHT
                 + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD
-                + proseHeight(canvas, Component.translatable("import.mcskincreator.arms_note"), width);
+                + proseHeight(canvas, armsNote(choice), width);
+    }
+
+    private static Component armsNote(Choice choice) {
+        return Component.translatable(choice.player()
+                ? "import.mcskincreator.arms_note_player"
+                : "import.mcskincreator.arms_note");
     }
 
     @Override
     protected void layoutBody(Canvas canvas, int left, int top, int width) {
         State shown = this.state.get();
         if (shown.choice() == null) {
+            PixelButton find = new PixelButton(Component.translatable("import.mcskincreator.find"),
+                    PixelButton.Style.NORMAL, this::find);
+            find.withTooltip(Component.translatable("import.mcskincreator.find.tooltip"));
+            find.setEnabled(!shown.searching());
+            find.fit(canvas);
+            int fieldTop = top + playerHeight(canvas, width);
+            int fieldWidth = width - find.width() - Metrics.PAD_HAIR;
+            this.query.setBounds(left, fieldTop, fieldWidth, Metrics.BUTTON_HEIGHT_COMPACT);
+            addBodyChild(this.query);
+            find.setBounds(left + fieldWidth + Metrics.PAD_HAIR, fieldTop, find.width(),
+                    Metrics.BUTTON_HEIGHT_COMPACT);
+            addBodyChild(find);
+
             int cursorY = top + introHeight(canvas, shown, width);
             for (Path file : shown.files()) {
                 PixelButton button = new PixelButton(Component.literal(file.getFileName().toString()),
@@ -180,11 +244,15 @@ public class ImportWindow extends ModalWindow {
         Canvas canvas = paint.canvas();
         State shown = this.state.get();
         if (shown.choice() == null) {
-            int cursorY = prose(canvas, Component.translatable("import.mcskincreator.body"),
-                    left, top, width, Palette.INK_MUTED);
-            if (shown.refusal() != null) {
-                cursorY = prose(canvas, shown.refusal(), left, cursorY, width, Palette.INK_FAILURE);
+            int cursorY = prose(canvas, Component.translatable("import.mcskincreator.player_body"),
+                    left, top, width, Palette.INK_MUTED) + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD;
+            // Between the two ways in, so it is next to whichever was used.
+            if (shown.notice() != null) {
+                cursorY = prose(canvas, shown.notice(), left, cursorY, width,
+                        shown.searching() ? Palette.INK : Palette.INK_FAILURE);
             }
+            cursorY = prose(canvas, Component.translatable("import.mcskincreator.body"),
+                    left, cursorY, width, Palette.INK_MUTED);
             prose(canvas, filesHeading(shown), left, cursorY, width, Palette.INK);
             return;
         }
@@ -207,7 +275,7 @@ public class ImportWindow extends ModalWindow {
                 Palette.INK_MUTED);
         int armsY = top + armsTop(canvas, choice, room);
         canvas.text(Component.translatable("import.mcskincreator.arms"), detailLeft, armsY, Palette.INK);
-        prose(canvas, Component.translatable("import.mcskincreator.arms_note"), detailLeft,
+        prose(canvas, armsNote(choice), detailLeft,
                 armsY + canvas.lineHeight() + Metrics.PAD_TIGHT + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD,
                 room, Palette.INK_MUTED);
     }

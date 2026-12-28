@@ -5,8 +5,10 @@
 ### Novedades
 - Añadida la importación de una skin desde un archivo PNG: suéltalo sobre la ventana del juego con el editor abierto, o ponlo en la carpeta de importación. Se abre como una skin nueva en *Mis skins*, o se coloca como capa encima de la actual.
 - Las skins importadas pueden medir 64 por 64, el formato antiguo de 64 por 32, o ser una versión ampliada de cualquiera de los dos. El editor deduce si los brazos son clásicos o finos, y puedes cambiarlo.
+- Añadida la búsqueda de la skin de otro jugador: escribe su nombre, su UUID o la dirección de una imagen de skin en la ventana de importación. La skin se abre como una skin nueva en *Mis skins*, o se coloca como capa encima de la actual. Nunca cambia tu cuenta de Minecraft por sí sola.
 
 ### Mejoras
+- Los campos de texto aceptan ahora texto pegado.
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.
 - Elegir uno de los *Modelos* crea ahora una skin nueva en *Mis skins*, con el nombre del modelo. La skin que estabas editando se queda como estaba.
 - Un panel plegado muestra ahora su nombre a lo largo de una barra fina. Haz clic en cualquier parte de la barra para volver a abrirlo.

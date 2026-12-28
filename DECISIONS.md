@@ -596,7 +596,8 @@ What starts a new project:
   it *is* one of the catalogue's models. So its pixels are compared with every model's
   picture, composed locally from the atlases through `mcsc-engine` (section 9),
   and a match opens that model. Anything else starts from the plain skin
-  (`skin-uni`).
+  (`skin-uni`), and the message says how to bring the account's own skin in: as one
+  drawing layer, looked up by name in the import window.
 - **"New"**, which starts from the plain skin. The project left behind stays in the
   library; a project nobody touched is reused rather than filed away.
 - **The account changing elsewhere.** The file remembers a fingerprint of the skin the

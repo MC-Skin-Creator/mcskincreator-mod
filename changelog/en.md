@@ -5,8 +5,10 @@
 ### New
 - Added importing a skin from a PNG file: drop it on the game window while the editor is open, or put it in the import folder. It opens as a new skin in *My skins*, or goes on top of the current one as a layer.
 - Imported skins can be 64 by 64, the old 64 by 32 format, or an enlarged version of either. The editor works out whether the arms are classic or slim, and you can change it.
+- Added looking up another player's skin: type their name, their UUID or the address of a skin image in the import window. The skin opens as a new skin in *My skins*, or goes on top of the current one as a layer. It never changes your Minecraft account by itself.
 
 ### Improved
+- Text fields now accept pasted text.
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.
 - Choosing one of the *Models* now creates a new skin in *My skins*, under the model's name. The skin you were editing stays as it was.
 - A folded panel now shows its name down a thin bar. Click anywhere on the bar to open it again.
