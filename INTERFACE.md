@@ -403,8 +403,7 @@ is local (`project/RandomSkin`), in the style the library shows, and it opens a 
 too. Pressing it again replaces a draw nobody has touched, so looking for a good one
 leaves one entry and not twenty; undo goes back through those draws. Editing, renaming,
 exporting or applying a draw, or closing the editor on it, keeps it: the next one opens its
-own entry. The button is
-absent until the catalogue has something to draw from.
+own entry. The button is absent until the catalogue has something to draw from.
 
 Export writes into `<game>/mcskincreator/`: the composed sheet as a 64x64 PNG, or
 the character seen from the front, which the server draws. There is no language
