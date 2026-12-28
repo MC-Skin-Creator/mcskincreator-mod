@@ -39,7 +39,7 @@ import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 import fr.clixmods.mcsc.mod.ui.widget.PanelRail;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
-import fr.clixmods.mcsc.mod.ui.widget.StyleTabs;
+import fr.clixmods.mcsc.mod.ui.widget.StyleChooser;
 import fr.clixmods.mcsc.mod.ui.widget.TextInput;
 import fr.clixmods.mcsc.mod.ui.widget.Thumbnail;
 import net.minecraft.network.chat.Component;
@@ -93,7 +93,6 @@ public class LibraryPanel extends Panel {
     private final Runnable onCategoriesChanged;
 
     private final ScrollPane scroll = new ScrollPane();
-    private final List<PixelButton> styleTabs = new ArrayList<>();
     private Dropdown<SkinStyle> styleChooser;
     private final List<PixelButton> regionTabs = new ArrayList<>();
     private Dropdown<CatalogCategory> categoryChooser;
@@ -353,7 +352,6 @@ public class LibraryPanel extends Panel {
     @Override
     public void layout(Canvas canvas) {
         clearChildren();
-        this.styleTabs.clear();
         this.styleChooser = null;
         this.regionTabs.clear();
         this.regionChooser = null;
@@ -399,7 +397,7 @@ public class LibraryPanel extends Panel {
         int right = contentRight();
         int cursorY = this.y + header + Metrics.PAD_TIGHT;
 
-        cursorY = layoutStyles(canvas, left, right, cursorY);
+        cursorY = layoutStyles(left, right, cursorY);
         cursorY = layoutRegions(canvas, left, right, cursorY);
         cursorY = layoutCategories(left, right, cursorY);
 
@@ -416,34 +414,16 @@ public class LibraryPanel extends Panel {
         layoutFooter(canvas, left, right, footerTop);
     }
 
-    /**
-     * The style tabs, over everything they decide.
-     *
-     * <p>In a panel too short to spare a second row they become a dropdown, like the
-     * regions under them: a drawer on a small window has more use for a row of elements.
-     */
-    private int layoutStyles(Canvas canvas, int left, int right, int top) {
+    /** The style, over everything it decides. */
+    private int layoutStyles(int left, int right, int top) {
         List<SkinStyle> styles = this.whole.styles();
         if (styles.size() < 2) {
             return top;
         }
-        int height;
-        if (this.height < Metrics.SHORT_PANEL
-                && !StyleTabs.fitOneRow(canvas, styles, right - left)) {
-            height = Metrics.TAB_HEIGHT;
-            this.styleChooser = new Dropdown<>(styles, StyleTabs::label, this.style, this.onStyle,
-                    candidate -> true);
-            this.styleChooser.setBounds(left, top, right - left, height);
-            this.styleChooser.inScreen(this.y + this.height);
-            addChild(this.styleChooser);
-        } else {
-            height = StyleTabs.height(canvas, styles, right - left);
-            for (PixelButton tab : StyleTabs.layout(canvas, styles, this.style.get(), this.onStyle,
-                    left, top, right - left)) {
-                this.styleTabs.add(addChild(tab));
-            }
-        }
-        return top + height + Metrics.PAD_TIGHT;
+        this.styleChooser = StyleChooser.of(styles, this.style, this.onStyle, this.y + this.height);
+        this.styleChooser.setBounds(left, top, right - left, Metrics.TAB_HEIGHT);
+        addChild(this.styleChooser);
+        return top + Metrics.TAB_HEIGHT + Metrics.PAD_TIGHT;
     }
 
     /**
@@ -793,9 +773,6 @@ public class LibraryPanel extends Panel {
             return;
         }
 
-        for (PixelButton tab : this.styleTabs) {
-            tab.draw(paint);
-        }
         if (this.styleChooser != null) {
             this.styleChooser.draw(paint);
         }
@@ -899,7 +876,6 @@ public class LibraryPanel extends Panel {
             }
             return targets;
         }
-        targets.addAll(this.styleTabs);
         if (this.styleChooser != null) {
             targets.add(this.styleChooser);
         }

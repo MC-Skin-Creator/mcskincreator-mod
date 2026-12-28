@@ -27,7 +27,8 @@ import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.Prose;
-import fr.clixmods.mcsc.mod.ui.widget.StyleTabs;
+import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
+import fr.clixmods.mcsc.mod.ui.widget.StyleChooser;
 import fr.clixmods.mcsc.mod.ui.widget.Thumbnail;
 import net.minecraft.network.chat.Component;
 
@@ -66,7 +67,7 @@ public class ModelsWindow extends SideWindow<CatalogModel> {
     /**
      * @param models  the models of the chosen style
      * @param onPoint told the model pointed at, null for none
-     * @param styles  the styles there is a choice between; one alone shows no tab
+     * @param styles  the styles there is a choice between; one alone shows no choice
      * @param style   the chosen one, which the library shares
      * @param onStyle chooses another, and lays the screen out again
      */
@@ -114,7 +115,7 @@ public class ModelsWindow extends SideWindow<CatalogModel> {
     @Override
     protected int bandHeight(Canvas canvas, int width) {
         return this.styles.size() < 2 ? 0
-                : StyleTabs.height(canvas, this.styles, width) + Metrics.PAD;
+                : Metrics.TAB_HEIGHT + Metrics.PAD;
     }
 
     @Override
@@ -122,10 +123,12 @@ public class ModelsWindow extends SideWindow<CatalogModel> {
         if (this.styles.size() < 2) {
             return;
         }
-        StyleTabs.layout(canvas, this.styles, this.style.get(), picked -> {
+        Dropdown<SkinStyle> chooser = StyleChooser.of(this.styles, this.style, picked -> {
             reset();   // another style is another list, read from its top
             this.onStyle.accept(picked);
-        }, left, top, width).forEach(this::addChild);
+        }, bodyTop() + bodyHeight());
+        chooser.setBounds(left, top, width, Metrics.TAB_HEIGHT);
+        addChild(chooser);
     }
 
     @Override

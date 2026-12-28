@@ -2213,16 +2213,16 @@ public class SkinCreatorScreen extends Screen {
 
         this.chrome.draw(paint, delta);
 
-        // Overlays go over their own panel and take clicks before it, which is what
+        if (this.window != null) {
+            this.window.draw(paint, this.width, this.height);
+        }
+
+        // Overlays go over their own panel or window and take clicks before it, which is what
         // keeps an open menu from being painted over by the strip it belongs to.
         for (Element element : targets) {
             if (element.overlayActive()) {
                 element.drawOverlay(paint.unblocked());
             }
-        }
-
-        if (this.window != null) {
-            this.window.draw(paint, this.width, this.height);
         }
 
         this.toasts.draw(canvas, this.width, this.height, paint.time());

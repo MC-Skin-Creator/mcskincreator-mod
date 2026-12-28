@@ -27,6 +27,7 @@ import fr.clixmods.mcsc.mod.project.SavedSkin;
 import fr.clixmods.mcsc.mod.skin.SkinThumbnails;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
+import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
 import fr.clixmods.mcsc.mod.ui.window.ModelsWindow;
@@ -67,9 +68,9 @@ class SideWindowTest {
         return new EditorPreview().withCatalog(EditorPreview.sampleCatalog()).withLayers(5).withWindow(window);
     }
 
-    /** The controls of the body: neither the cross nor the style tabs. */
+    /** The controls of the body: neither the cross nor the style. */
     private static List<Element> tiles(SideWindow<?> window) {
-        return window.children().stream().filter(child -> !(child instanceof PixelButton)).toList();
+        return window.children().stream().filter(child -> !(child instanceof PixelButton) && !(child instanceof Dropdown<?>)).toList();
     }
 
     private static void pointAt(EditorPreview preview, Element element) {
