@@ -634,6 +634,15 @@ know before touching it, and `DECISIONS.md`, "The server half", has the reasons:
 - **26.4 refuses Brigadier's own argument types**: `StringArgumentType.word()` compiles there
   and the server does not start. Use `net.minecraft.commands.arguments.StringArgument`.
 
+### The Paper plugin
+
+`paper/` is the same half for Paper, which loads no mod: `./gradlew -p paper build`, a build of
+its own beside the Stonecutter one, with one jar for every version from 1.20.1 on. It compiles
+`SkinRequest`, `SignedSkin`, `LookupPlan` and `SkinModel` **from the mod's sources**, so those
+four stay free of the game and of Stonecutter directives. The `paper` job of `build.yml` builds
+it on every pull request; no release publishes it yet. Do not use `PlayerProfile.update()` or
+`complete()` in it: they answer from Paper's cache, with the skin the player joined with.
+
 ## Dependencies
 
 Per-version dependency versions live in `stonecutter.properties.toml`, never
