@@ -73,6 +73,10 @@ after Mojang has accepted a skin, and only to a server that lists that command.
   allows one look every 5 seconds and 60 an hour for a player, whatever they send.
 - The server's only address is `https://sessionserver.mojang.com/session/minecraft/profile/`,
   through the game's own library, with the player's public UUID. It stores nothing.
+- The [Paper plugin](paper/src/main/java/fr/clixmods/mcsc/mod/server) does the same with the
+  same checks, but asks that address itself, over https. It refuses a skin with no signature,
+  and leaves it to the players' games to check the signature against Mojang's key, as they do
+  for every skin.
 
 ## Every address the mod talks to
 

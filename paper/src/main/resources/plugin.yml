@@ -1,0 +1,11 @@
+name: MCSkinCreator
+version: '${version}'
+main: fr.clixmods.mcsc.mod.server.SkinRefreshPlugin
+api-version: '1.20'
+description: Shows everyone the skin a player has just applied, without reconnecting.
+author: clixmods
+website: https://mcskincreator.app/
+commands:
+  mcskincreator:
+    description: Shows everyone your current Minecraft skin.
+    usage: /mcskincreator refresh

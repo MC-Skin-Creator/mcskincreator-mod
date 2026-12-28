@@ -160,7 +160,12 @@ reconnecting.
 - **Offline mode**: nothing happens, since the server does not know the players' accounts.
   Behind Velocity or BungeeCord, install it on the servers behind the proxy, with player
   information forwarding on.
-- **Paper, Spigot and Bukkit do not load mods**, so this does not work there.
+- **Paper does not load mods**: it has a small plugin of its own instead, one jar for every
+  Minecraft version from 1.20.1 on. It goes into the server's `plugins/` folder, and
+  everything above holds. One difference: on Paper, the player who applies a skin sees the
+  world reload for an instant, which closes the editor on recent versions. The plugin is not published yet; it is
+  built from [`paper/`](paper) with `./gradlew -p paper build`, into `paper/build/libs/`.
+- Spigot and CraftBukkit are not supported.
 
 What the server does with it is in [`SECURITY.md`](SECURITY.md#what-the-mod-does-on-a-server).
 

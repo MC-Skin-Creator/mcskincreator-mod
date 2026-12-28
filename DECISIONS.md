@@ -134,6 +134,12 @@ the server again, unless they were respawned, which closes their screen and relo
 The mod already draws their skin; only their own face in their own player list stays the old
 one until they reconnect.
 
+**Paper has a plugin, not a mod.** Paper's API has all it takes (`setPlayerProfile` shows the
+player again to everyone), so the plugin is one class, one request to Mojang and what it shares
+with the mod. Two things were found by running it: `PlayerProfile.update()` answers from the
+server's cache, so the plugin asks Mojang itself; and `setPlayerProfile` respawns the player on
+their own screen too, which closes the editor (seen on 1.21.11 and 26.4.1, not on 1.20.1). Paper has no call without that.
+
 **Offline mode and proxies.** A server in offline mode makes UUIDs up from the names (version 3),
 which Mojang does not know: the request ends there. Behind Velocity or BungeeCord a server is in
 offline mode too, but is forwarded the real UUID (version 4) and works. A proxy also hands every

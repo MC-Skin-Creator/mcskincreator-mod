@@ -368,6 +368,43 @@ jobs:
           # request merges; past that, the release builds again.
           retention-days: 14
 
+  # The Paper plugin, one jar for every game version: a build of its own (paper/), quick, so
+  # it runs with the tests and with the full build alike.
+  paper:
+    needs: version
+    if: needs.version.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDKs
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          # The plugin is compiled on 17; the last entry runs Gradle itself.
+          java-version: |
+            17
+            21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+
+      - name: Build
+        run: .github/scripts/gradle.sh -p paper build
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          # Not "mcskincreator-<node>", which the release takes for a target's jar.
+          name: paper-plugin
+          path: paper/build/libs/*.jar
+          retention-days: 14
+
   # Only once every target built: the marker tells the release that this run holds the
   # jars of every target for these files (the merge's tree) at this version. Skipped with
   # the build, and without a version (into develop without the `testing` or
