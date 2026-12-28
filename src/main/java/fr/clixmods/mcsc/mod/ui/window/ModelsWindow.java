@@ -16,6 +16,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
+import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
 import fr.clixmods.mcsc.mod.skin.CategorySprites;
 import fr.clixmods.mcsc.mod.skin.FrontSprite;
@@ -26,6 +27,7 @@ import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.Prose;
+import fr.clixmods.mcsc.mod.ui.widget.StyleTabs;
 import fr.clixmods.mcsc.mod.ui.widget.Thumbnail;
 import net.minecraft.network.chat.Component;
 
@@ -55,11 +57,24 @@ public class ModelsWindow extends ModalWindow {
     private final Function<CatalogText, Component> naming;
     private final Supplier<CategorySprites> sprites;
     private final Consumer<CatalogModel> onChoose;
+    private final List<SkinStyle> styles;
+    private final Supplier<SkinStyle> style;
+    private final Consumer<SkinStyle> onStyle;
 
+    /**
+     * @param models  the models of the chosen style
+     * @param styles  the styles there is a choice between; one alone shows no tab
+     * @param style   the chosen one, which the library shares
+     * @param onStyle chooses another, and lays the screen out again
+     */
     public ModelsWindow(Supplier<List<CatalogModel>> models, Function<CatalogText, Component> naming,
                         Supplier<CategorySprites> sprites, Consumer<CatalogModel> onChoose,
+                        List<SkinStyle> styles, Supplier<SkinStyle> style, Consumer<SkinStyle> onStyle,
                         ModalWindow returnsTo) {
         super("window.mcskincreator.models", returnsTo);
+        this.styles = styles;
+        this.style = style;
+        this.onStyle = onStyle;
         this.models = models;
         this.naming = naming;
         this.sprites = sprites;
@@ -91,6 +106,23 @@ public class ModelsWindow extends ModalWindow {
 
     private static Component notice() {
         return Component.translatable("window.mcskincreator.models.notice");
+    }
+
+    @Override
+    protected int bandHeight(Canvas canvas, int width) {
+        return this.styles.size() < 2 ? 0
+                : StyleTabs.height(canvas, this.styles, width) + Metrics.PAD;
+    }
+
+    @Override
+    protected void layoutBand(Canvas canvas, int left, int top, int width) {
+        if (this.styles.size() < 2) {
+            return;
+        }
+        StyleTabs.layout(canvas, this.styles, this.style.get(), picked -> {
+            reset();   // another style is another list, read from its top
+            this.onStyle.accept(picked);
+        }, left, top, width).forEach(this::addChild);
     }
 
     @Override

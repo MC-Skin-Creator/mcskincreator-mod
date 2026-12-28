@@ -2,13 +2,18 @@
 
 ## Próxima versión
 
+### Novedades
+- Añadidos los cuatro estilos del sitio encima de la biblioteca y en *Modelos*: *Clásico*, *Bare Bones*, *Degradado* y *Degradado +*. Los elementos, los conjuntos, los modelos y la búsqueda siguen el que elijas.
+
 ### Mejoras
+- La biblioteca muestra cada elemento una sola vez en lugar de cuatro, y el editor usa mucha menos memoria una vez abierto *Modelos*.
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.
 - Elegir uno de los *Modelos* crea ahora una skin nueva en *Mis skins*, con el nombre del modelo. La skin que estabas editando se queda como estaba.
 - Un panel plegado muestra ahora su nombre a lo largo de una barra fina. Haz clic en cualquier parte de la barra para volver a abrirlo.
 
 ### Correcciones
 - Corregida la búsqueda de la biblioteca, que no encontraba los nombres con acentos hasta que respondía el servidor: al escribir `chatains` aparece «Châtains» enseguida.
+- Corregida la búsqueda de la biblioteca, que dejaba resultados fuera cuando había más de 500.
 
 ## 0.6.0 — 2026-12-26
 

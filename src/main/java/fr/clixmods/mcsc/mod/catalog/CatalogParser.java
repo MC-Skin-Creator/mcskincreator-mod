@@ -134,7 +134,8 @@ public final class CatalogParser {
             // An outfit is worn by the body already on screen, so it carries no model
             // of its own even if the catalogue were to grow the field.
             boolean slim = kind == CatalogModel.Kind.MODEL && truthy(json, "slim");
-            models.add(new CatalogModel(id, text(json, "name"), kind, slim, pieces));
+            models.add(new CatalogModel(id, text(json, "name"), kind, slim, pieces,
+                    SkinStyle.of(string(json, "style"))));
         }
         return List.copyOf(models);
     }
@@ -225,7 +226,8 @@ public final class CatalogParser {
                 items.add(new CatalogItem(id, text(json, "name"), atlasIndex, slimIndex,
                         crop.isBlank() ? null : ThumbCrop.of(crop), string(json, "credit"),
                         colors(json.get("colors")), blankToNull(string(json, "map")),
-                        blankToNull(string(json, "mapSlim"))));
+                        blankToNull(string(json, "mapSlim")),
+                        SkinStyle.of(string(json, "style"))));
             }
         }
         return List.copyOf(items);

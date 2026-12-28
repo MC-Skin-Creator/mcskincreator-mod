@@ -31,6 +31,7 @@ import fr.clixmods.mcsc.mod.Platform;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogParser;
+import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 
 /**
  * The mod's side of the MC Skin Creator HTTP API.
@@ -190,9 +191,12 @@ public final class McscApi implements AutoCloseable {
      * <p>Worth a round trip rather than filtering what is already in memory, because
      * the loaded names are only the ones the player's language shows: a French label
      * matches here and cannot match there.
+     *
+     * @param style the style to look in, as the library's tab shows it
      */
-    public CompletableFuture<SearchResults> search(String query, int page, int size) {
+    public CompletableFuture<SearchResults> search(String query, SkinStyle style, int page, int size) {
         String path = "/search?q=" + URLEncoder.encode(query, StandardCharsets.UTF_8)
+                + "&style=" + segment(style.id())
                 + "&page=" + Math.max(0, page) + "&size=" + Math.max(1, size);
         return getJson(path).thenApply(json -> unchecked(() -> SearchResults.parse(json)));
     }

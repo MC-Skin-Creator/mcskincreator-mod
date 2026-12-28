@@ -2,13 +2,18 @@
 
 ## Unreleased
 
+### New
+- Added the site's four styles above the library and in *Models*: *Classic*, *Bare Bones*, *Gradient* and *Gradient +*. Items, outfits, models and the search follow the one you choose.
+
 ### Improved
+- The library shows each item once instead of four times, and the editor uses much less memory once *Models* is open.
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.
 - Choosing one of the *Models* now creates a new skin in *My skins*, under the model's name. The skin you were editing stays as it was.
 - A folded panel now shows its name down a thin bar. Click anywhere on the bar to open it again.
 
 ### Fixed
 - Fixed the library search missing names with accents until the server answered: typing `chatains` finds "Châtains" right away.
+- Fixed the library search leaving matches out when there were more than 500.
 
 ## 0.6.0 — 2026-12-26
 

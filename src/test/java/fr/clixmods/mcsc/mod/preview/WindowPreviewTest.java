@@ -22,6 +22,7 @@ import com.google.gson.JsonObject;
 
 import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
+import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.project.SavedSkin;
 import fr.clixmods.mcsc.mod.skin.SkinThumbnails;
 import fr.clixmods.mcsc.mod.ui.EditorScale;
@@ -101,7 +102,9 @@ class WindowPreviewTest {
                     new CatalogText(name, name, name), CatalogModel.Kind.MODEL, false, List.of()));
         }
         return new ModelsWindow(() -> models, text -> Component.literal(text.base()),
-                () -> null, model -> { }, null);
+                () -> null, model -> { },
+                List.of(SkinStyle.CLASSIC, SkinStyle.BARE_BONES, SkinStyle.GRADIENT, SkinStyle.GRADIENT_DETAILED),
+                () -> SkinStyle.CLASSIC, style -> { }, null);
     }
 
     private static ModalWindow skinsWindow() {

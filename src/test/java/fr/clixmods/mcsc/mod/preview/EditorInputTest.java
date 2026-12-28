@@ -7,13 +7,21 @@
  */
 package fr.clixmods.mcsc.mod.preview;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
+import fr.clixmods.mcsc.mod.catalog.CatalogItem;
+import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.ui.EditorChrome;
 import fr.clixmods.mcsc.mod.ui.panel.Panel;
+import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
+import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
+import fr.clixmods.mcsc.mod.ui.widget.StyleTabs;
 
 /**
  * Where the pointer's input actually goes, which a picture cannot show.
@@ -95,5 +103,39 @@ class EditorInputTest {
         int middleOfScene = chrome.scene().x() + chrome.scene().width() / 2;
         assertFalse(chrome.library().scroll(middleOfScene, HEIGHT / 2, -1.0));
         assertFalse(chrome.layers().scroll(middleOfScene, HEIGHT / 2, -1.0));
+    }
+
+    /**
+     * Pressing a style tab shows that style's elements and leaves the player in the
+     * category they were browsing.
+     */
+    @Test
+    void aStyleTabChangesTheElementsAndNotThePlace() {
+        EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog());
+        preview.render(WIDTH, HEIGHT);
+        List<CatalogItem> classic = tiles(preview);
+        assertFalse(classic.isEmpty());
+        assertTrue(classic.stream().allMatch(item -> item.style() == SkinStyle.CLASSIC),
+                "the library opens on the classic style alone");
+
+        press(preview, StyleTabs.label(SkinStyle.GRADIENT).getString());
+
+        List<CatalogItem> gradient = tiles(preview);
+        assertEquals(SkinStyle.GRADIENT, preview.style());
+        assertTrue(gradient.stream().allMatch(item -> item.style() == SkinStyle.GRADIENT));
+        assertEquals(classic.stream().map(CatalogItem::name).toList(),
+                gradient.stream().map(CatalogItem::name).toList());
+    }
+
+    private static List<CatalogItem> tiles(EditorPreview preview) {
+        return preview.elements().stream().filter(ItemTile.class::isInstance)
+                .map(element -> ((ItemTile) element).item()).toList();
+    }
+
+    private static void press(EditorPreview preview, String label) {
+        preview.elements().stream().filter(PixelButton.class::isInstance).map(PixelButton.class::cast)
+                .filter(button -> button.label().getString().equals(label))
+                .findFirst().orElseThrow().activate();
+        preview.render(WIDTH, HEIGHT);
     }
 }

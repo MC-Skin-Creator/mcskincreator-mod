@@ -38,6 +38,7 @@ import fr.clixmods.mcsc.mod.catalog.CatalogItem;
 import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.CatalogWork;
+import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.project.CurrentProject;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.Layer;
@@ -147,8 +148,8 @@ public class SkinCreatorScreen extends Screen {
      */
     private static final long MATCH_TIMEOUT_MS = 15_000;
 
-    /** How many matches to ask for: the whole library rather than a first page. */
-    private static final int SEARCH_PAGE_SIZE = 500;
+    /** How many matches to ask for: a whole style, and the most the server gives at once. */
+    private static final int SEARCH_PAGE_SIZE = 2000;
 
     /** The magnification of an exported front view: 16 by 32 texels, eight times. */
     private static final int FRONT_VIEW_SCALE = 8;
@@ -159,6 +160,12 @@ public class SkinCreatorScreen extends Screen {
      * here — the atlases are pixels, and pixels belong to the screen that uploaded them.
      */
     private static Catalog catalog = Catalog.EMPTY;
+
+    /**
+     * The style the library, its search, the outfits and the starter models show. One
+     * choice for all of them, kept for the session like the catalogue.
+     */
+    private static SkinStyle style = SkinStyle.CLASSIC;
 
     private final Screen parent;
     private final SkinProject project = new SkinProject();
@@ -319,8 +326,8 @@ public class SkinCreatorScreen extends Screen {
                     this::mark,
                     this::startOver, this::openModels, () -> !catalog.models().isEmpty(),
                     this::openExport, this::openSkins, this::openAbout);
-            this.library = new LibraryPanel(this::relayout, this::name, this.sprites::get,
-                    this.project::isSlim, this::isUsed, this::stack, this::wear,
+            this.library = new LibraryPanel(this::relayout, this::name, () -> style, this::chooseStyle,
+                    this.sprites::get, this.project::isSlim, this::isUsed, this::stack, this::wear,
                     this::openProvenance, this::previewItem, this::openFooterLink,
                     this::onCategoriesChanged);
             this.library.createSearch(this::queueSearch);
@@ -744,8 +751,9 @@ public class SkinCreatorScreen extends Screen {
     }
 
     private void requestAtlas(CatalogCategory category) {
-        // Projected on the thread that read it, so only the upload is left to this one.
-        McscApi.shared().atlas(category).thenApply(CategorySprites::prepare)
+        // Projected and packed on another thread, so only the upload is left to this one.
+        // Async, because an atlas kept on disk is already here and would do it all now.
+        McscApi.shared().atlas(category).thenApplyAsync(CategorySprites::prepare)
                 .whenComplete((prepared, failure) -> Minecraft.getInstance().execute(() -> {
                     if (this.closed) {
                         return;
@@ -768,6 +776,33 @@ public class SkinCreatorScreen extends Screen {
                     }
                     this.atlasRevision++;
                 }));
+    }
+
+    /**
+     * Shows another style everywhere at once. Nothing on the stack moves: a style is
+     * what the library offers, not what the skin is made of.
+     */
+    private void chooseStyle(SkinStyle chosen) {
+        if (chosen == style) {
+            return;
+        }
+        style = chosen;
+        // Their pictures are filed by place in the list, and the lists have changed: no
+        // picture for a moment rather than another outfit's.
+        this.modelSprites = closed(this.modelSprites);
+        closed(this.sprites.remove(LibraryPanel.OUTFIT_SHEET));
+        this.library.showStyle();
+
+        this.searchGeneration++;   // an answer on its way is about the other style
+        this.searchPending = false;
+        search();
+    }
+
+    private static CategorySprites closed(CategorySprites sheet) {
+        if (sheet != null) {
+            sheet.close();
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------ searching
@@ -794,7 +829,7 @@ public class SkinCreatorScreen extends Screen {
         }
         int generation = ++this.searchGeneration;
 
-        McscApi.shared().search(asked, 0, SEARCH_PAGE_SIZE).whenComplete((results, failure) ->
+        McscApi.shared().search(asked, style, 0, SEARCH_PAGE_SIZE).whenComplete((results, failure) ->
                 Minecraft.getInstance().execute(() -> {
                     if (this.closed || generation != this.searchGeneration) {
                         return;
@@ -1039,8 +1074,9 @@ public class SkinCreatorScreen extends Screen {
         }
         requestModelAtlases();
         refreshModelSprites();
-        open(new ModelsWindow(catalog::models, this::name, () -> this.modelSprites,
-                this::chooseModel, null));
+        open(new ModelsWindow(() -> this.library.browsed().models(), this::name,
+                () -> this.modelSprites, this::chooseModel,
+                catalog.styles(), () -> style, this::chooseStyle, null));
     }
 
     private void requestModelAtlases() {
@@ -1163,45 +1199,53 @@ public class SkinCreatorScreen extends Screen {
      * map of atlases is this screen's to change under it.
      */
     private void refreshModelSprites() {
-        if (catalog.models().isEmpty() || !this.modelSheet.stale(stamp())) {
+        List<CatalogModel> models = this.library.browsed().models();
+        if (models.isEmpty() || !this.modelSheet.stale(stamp())) {
             return;
         }
         Catalog drawn = catalog;
+        SkinStyle drawnStyle = style;
         Map<String, CategorySprites> atlases = Map.copyOf(this.sprites);
         boolean slim = this.project.isSlim();
         // A model carries its own skin, so nothing is stood under it.
         this.modelSheet.redraw(stamp(),
-                blends -> blends.of(drawn.models(), drawn, atlases::get, slim, null),
+                blends -> blends.of(models, drawn, atlases::get, slim, null),
                 sheet -> {
-                    if (this.modelSprites != null) {
-                        this.modelSprites.close();
+                    if (drawnStyle != style) {
+                        sheet.close();
+                        return;
                     }
+                    closed(this.modelSprites);
                     this.modelSprites = sheet;
                 });
     }
 
     private void refreshOutfitSprites() {
-        if (catalog.outfits().isEmpty() || !this.outfitSheet.stale(stamp())) {
+        List<CatalogModel> outfits = this.library.browsed().outfits();
+        if (outfits.isEmpty() || !this.outfitSheet.stale(stamp())) {
             return;
         }
         Catalog drawn = catalog;
+        SkinStyle drawnStyle = style;
         Map<String, CategorySprites> atlases = Map.copyOf(this.sprites);
         boolean slim = this.project.isSlim();
         // An outfit is clothes and nothing else: no body is stood under it, because the
         // first skin of the catalogue is a candy-pink one and showed through every picture.
         this.outfitSheet.redraw(stamp(),
-                blends -> blends.of(drawn.outfits(), drawn, atlases::get, slim, null),
+                blends -> blends.of(outfits, drawn, atlases::get, slim, null),
                 sheet -> {
-                    CategorySprites previous = this.sprites.put(LibraryPanel.OUTFIT_SHEET, sheet);
-                    if (previous != null) {
-                        previous.close();
+                    if (drawnStyle != style) {
+                        sheet.close();
+                        return;
                     }
+                    closed(this.sprites.put(LibraryPanel.OUTFIT_SHEET, sheet));
                 });
     }
 
-    /** What a sheet of ready-made pictures depends on: the atlases here, and the model. */
+    /** What a sheet of ready-made pictures depends on: the atlases here, the model, the style. */
     private int stamp() {
-        return this.atlasRevision * 2 + (this.project.isSlim() ? 1 : 0);
+        return (this.atlasRevision * 2 + (this.project.isSlim() ? 1 : 0)) * SkinStyle.values().length
+                + style.ordinal();
     }
 
     /** The mod's mark, for the top bar and the export window's lead card. */

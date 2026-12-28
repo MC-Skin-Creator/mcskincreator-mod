@@ -168,6 +168,11 @@ public final class Metrics {
     public static final int LIBRARY_WIDTH = Math.max(share(300), threeTiles());
     /** {@code 318px} of about 1900 — wider than the library, because a layer row holds more. */
     public static final int LAYERS_WIDTH = share(318);
+    /**
+     * Below this height a panel gives up a second row of tabs for a dropdown: with the
+     * header, the choosers and the search box over it, the grid keeps two rows of tiles.
+     */
+    public static final int SHORT_PANEL = ui(400);
 
     /** {@code .workspace.lib-collapsed { grid-template-columns: 40px … }}. */
     public static final int COLLAPSED_WIDTH = ui(40);
