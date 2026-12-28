@@ -251,12 +251,12 @@ class EditorInputTest {
     void eachColumnFollowsItsEdge() {
         EditorPreview preview = editor(WIDTH);
         drag(preview, WIDTH, libraryEdge(preview) - 1, libraryEdge(preview) + 49);
-        assertEquals(Metrics.LIBRARY_WIDTH + 50, preview.chrome().library().width());
-        assertEquals(Metrics.LAYERS_WIDTH, preview.chrome().layers().width());
+        assertEquals(Metrics.libraryWidth(WIDTH) + 50, preview.chrome().library().width());
+        assertEquals(Metrics.layersWidth(WIDTH), preview.chrome().layers().width());
 
         drag(preview, WIDTH, layersEdge(preview), layersEdge(preview) - 40);
-        assertEquals(Metrics.LAYERS_WIDTH + 40, preview.chrome().layers().width());
-        assertEquals(Metrics.LIBRARY_WIDTH + 50, preview.chrome().library().width());
+        assertEquals(Metrics.layersWidth(WIDTH) + 40, preview.chrome().layers().width());
+        assertEquals(Metrics.libraryWidth(WIDTH) + 50, preview.chrome().library().width());
         assertEquals(WIDTH, preview.chrome().layers().x() + preview.chrome().layers().width());
     }
 
@@ -266,7 +266,7 @@ class EditorInputTest {
         EditorPreview preview = editor(width);
         drag(preview, width, libraryEdge(preview), width);
         assertEquals(Metrics.MIN_SCENE_WIDTH, preview.chrome().scene().width());
-        assertEquals(Metrics.LAYERS_WIDTH, preview.chrome().layers().width(),
+        assertEquals(Metrics.layersWidth(width), preview.chrome().layers().width(),
                 "dragging one column moved the other");
         drag(preview, width, libraryEdge(preview), 0);
         assertEquals(Metrics.LIBRARY_MIN_WIDTH, preview.chrome().library().width());
@@ -282,21 +282,21 @@ class EditorInputTest {
             edge.mouseUp(0, 0, InputConstants.MOUSE_BUTTON_LEFT);
         }
         preview.render(WIDTH, HEIGHT);
-        assertEquals(Metrics.LIBRARY_WIDTH, preview.chrome().library().width());
+        assertEquals(Metrics.libraryWidth(WIDTH), preview.chrome().library().width());
     }
 
     /** A click in a window too small for the choice must not make the small width the choice. */
     @Test
     void aClickThatGoesNowhereChoosesNothing() {
-        EditorPreview preview = editor(1280);
-        preview.widths().choose(PanelWidths.Side.LIBRARY, 280);
-        preview.render(600, HEIGHT);
-        assertTrue(preview.chrome().library().width() < 280);
+        EditorPreview preview = editor(1480);
+        preview.widths().choose(PanelWidths.Side.LIBRARY, 480);
+        preview.render(620, HEIGHT);
+        assertTrue(preview.chrome().library().width() < 480);
         Element edge = press(preview, libraryEdge(preview));
         edge.mouseDrag(libraryEdge(preview), 10, 0, 0, InputConstants.MOUSE_BUTTON_LEFT);
         edge.mouseUp(libraryEdge(preview), 10, InputConstants.MOUSE_BUTTON_LEFT);
-        preview.render(1280, HEIGHT);
-        assertEquals(280, preview.chrome().library().width());
+        preview.render(1480, HEIGHT);
+        assertEquals(480, preview.chrome().library().width());
     }
 
     /** The scroll rail and the layer rows run along the edges, and keep all their pixels. */
@@ -358,8 +358,8 @@ class EditorInputTest {
             assertTrue(edge.keyDown(InputConstants.KEY_RIGHT, 0));
         }
         preview.render(WIDTH, HEIGHT);
-        assertTrue(preview.chrome().library().width() > Metrics.LIBRARY_WIDTH);
-        assertTrue(preview.chrome().layers().width() < Metrics.LAYERS_WIDTH);
+        assertTrue(preview.chrome().library().width() > Metrics.libraryWidth(WIDTH));
+        assertTrue(preview.chrome().layers().width() < Metrics.layersWidth(WIDTH));
     }
 
     // ------------------------------------------------------------------ drawing with the mouse

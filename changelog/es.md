@@ -20,6 +20,7 @@
 - Añadida la apertura de un proyecto `.json` guardado aquí o en la web, soltándolo sobre la ventana del juego o desde la carpeta de importación. Se convierte en una skin nueva en *Mis skins*, y se te avisa si alguno de sus elementos ya no está en la biblioteca.
 - Añadido el dibujo sobre la textura de la skin: lápiz, goma, bote de pintura, cuentagotas, líneas, rectángulos y herramienta de sombreado, con varios tamaños de pincel, un espejo izquierda/derecha y tus últimos colores. Elige la vista *Textura* o *Ambos*, y acerca con la rueda.
 - Añadida la pintura directamente sobre el personaje en 3D, en la vista *Ambos*. *Solo externa* y *Solo interna* limitan el pincel a la ropa o a la piel de debajo.
+- Añadido un menú *Tamaño* en la barra superior, para agrandar o reducir el editor sin tocar el Tamaño de interfaz del juego. *Auto* sigue a tu ventana.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.
@@ -30,6 +31,9 @@
 - Pasar el ratón sobre una skin en *Modelos* o *Mis skins* la muestra ahora en el personaje, con sus capas al lado. Las dos se abren ahora a la izquierda y no delante del personaje, que puedes seguir girando y acercando.
 - Los campos de texto aceptan ahora texto pegado.
 - El editor recuerda ahora tu *Fondo*, y te deja elegirlo también desde el menú principal.
+- El editor se lee mejor: los nombres, las categorías y los ajustes se escriben ahora hasta el doble de grandes, y el editor crece con tu ventana.
+- Todas las categorías de la biblioteca están ahora en una sola lista junto a los elementos, a un clic, en lugar de dos menús.
+- Las barras de opacidad, tono, saturación y brillo ocupan ahora una línea cada una, lo que deja más sitio a las capas. Haz clic derecho en una barra para restablecerla.
 
 ### Correcciones
 - Corregidos los campos de texto del editor, que ignoraban todo lo que escribías: la búsqueda de la biblioteca, el nombre de una skin o de una exportación, y el código de color. (Minecraft 26.3 y posteriores.)
@@ -40,6 +44,8 @@
 - Corregidos los créditos de las skins predeterminadas de Minecraft, como Steve y Alex, que decían que no están publicadas aquí.
 - Corregida la búsqueda de la biblioteca, que dejaba resultados fuera cuando había más de 500.
 - Corregida la vista previa de un elemento o de un conjunto, que desaparecía al volver con el ratón al anterior.
+- Corregidos los controles que se solapaban o desaparecían alrededor de la vista previa en ventanas pequeñas.
+- Corregido el Tamaño de interfaz, que volvía a un valor equivocado tras redimensionar la ventana con el editor abierto.
 
 ## 0.6.0 — 2026-12-26
 

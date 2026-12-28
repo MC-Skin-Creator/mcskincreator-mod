@@ -16,6 +16,7 @@ import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
+import fr.clixmods.mcsc.mod.ui.Flow;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.ScrollPane;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
@@ -57,6 +58,7 @@ public abstract class ModalWindow {
     private int bodyWidth;
     private int screenHeight;
     private boolean pressStartedOnBackdrop;
+    private int footerHeight;
     private boolean hasFooter;
 
     protected ModalWindow(String titleKey, ModalWindow returnsTo) {
@@ -221,9 +223,9 @@ public abstract class ModalWindow {
     }
 
     /** The footer, from its rule to the window's bottom edge; just the frame without one. */
-    private static int footerHeight(boolean buttons) {
-        return buttons
-                ? 1 + Metrics.PAD + Metrics.BUTTON_HEIGHT + Metrics.PAD_TIGHT + FRAME
+    private static int footerHeight(int lines) {
+        return lines > 0
+                ? 1 + Metrics.PAD + Flow.height(lines, Metrics.BUTTON_HEIGHT) + Metrics.PAD_TIGHT + FRAME
                 : FRAME;
     }
 
@@ -233,15 +235,20 @@ public abstract class ModalWindow {
 
         int headerHeight = headerHeight();
         List<PixelButton> footer = footer(canvas, close);
-        int footerHeight = footerHeight(!footer.isEmpty());
 
         int[] placement = placement();
         this.width = placement != null ? placement[2]
                 : Math.min(Metrics.WINDOW_MAX_WIDTH, screenWidth - Metrics.PAD * 4);
         this.bodyWidth = this.width - Metrics.WINDOW_PAD * 2;
+        for (PixelButton button : footer) {
+            button.fit(canvas);
+        }
+        // Buttons that do not fit side by side go on a second line rather than off the window.
+        List<List<PixelButton>> footerLines = Flow.lines(footer, this.bodyWidth);
+        this.footerHeight = footerHeight(footerLines.size());
         int bandWidth = this.bodyWidth;
         int bandHeight = bandHeight(canvas, bandWidth);
-        int chrome = headerHeight + bandHeight + Metrics.PAD * 2 + footerHeight;
+        int chrome = headerHeight + bandHeight + Metrics.PAD * 2 + this.footerHeight;
         int maximum = (int) (screenHeight * Metrics.WINDOW_MAX_HEIGHT_RATIO);
         int content = contentHeight(canvas);
         this.height = placement != null ? placement[3] : Math.min(maximum, chrome + content);
@@ -272,17 +279,12 @@ public abstract class ModalWindow {
         layoutBody(canvas, this.x + Metrics.WINDOW_PAD, this.bodyTop - this.scroll.offset(),
                 this.bodyWidth);
 
-        int cursorX = this.x + this.width - Metrics.WINDOW_PAD;
-        List<PixelButton> reversed = new ArrayList<>(footer);
-        java.util.Collections.reverse(reversed);
-        for (PixelButton button : reversed) {
-            button.fit(canvas);
-            cursorX -= button.width();
-            button.setBounds(cursorX,
-                    this.y + this.height - FRAME - Metrics.PAD_TIGHT - Metrics.BUTTON_HEIGHT,
-                    button.width(), Metrics.BUTTON_HEIGHT);
-            addChild(button);
-            cursorX -= Metrics.PAD_TIGHT;
+        int footerTop = this.y + this.height - this.footerHeight + 1 + Metrics.PAD;
+        for (List<PixelButton> line : footerLines) {
+            Flow.place(line, Flow.From.RIGHT, this.x + Metrics.WINDOW_PAD,
+                    this.x + this.width - Metrics.WINDOW_PAD, footerTop, Metrics.BUTTON_HEIGHT);
+            line.forEach(this::addChild);
+            footerTop += Metrics.BUTTON_HEIGHT + Metrics.SEGMENT_GAP;
         }
         this.hasFooter = !footer.isEmpty();
     }
@@ -305,7 +307,7 @@ public abstract class ModalWindow {
                 Palette.INK, Metrics.TITLE_TRACKING);
 
         if (this.hasFooter) {
-            Surface.rule(canvas, this.x + FRAME, this.y + this.height - footerHeight(true),
+            Surface.rule(canvas, this.x + FRAME, this.y + this.height - this.footerHeight,
                     innerWidth);
         }
 

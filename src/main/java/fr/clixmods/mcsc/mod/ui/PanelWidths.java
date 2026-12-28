@@ -13,6 +13,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.function.IntUnaryOperator;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -41,17 +42,22 @@ public final class PanelWidths {
 
     /** The two columns that can be resized. */
     public enum Side {
-        LIBRARY(Metrics.LIBRARY_MIN_WIDTH, Metrics.LIBRARY_WIDTH, Metrics.LIBRARY_MAX_WIDTH),
-        LAYERS(Metrics.LAYERS_MIN_WIDTH, Metrics.LAYERS_WIDTH, Metrics.LAYERS_MAX_WIDTH);
+        LIBRARY(Metrics.LIBRARY_MIN_WIDTH, Metrics::libraryWidth, Metrics.LIBRARY_MAX_WIDTH),
+        LAYERS(Metrics.LAYERS_MIN_WIDTH, Metrics::layersWidth, Metrics.LAYERS_MAX_WIDTH);
 
         private final int narrowest;
-        private final int original;
+        private final IntUnaryOperator original;
         private final int widest;
 
-        Side(int narrowest, int original, int widest) {
+        Side(int narrowest, IntUnaryOperator original, int widest) {
             this.narrowest = narrowest;
             this.original = original;
             this.widest = widest;
+        }
+
+        /** The width the column has on a screen this wide while the player has chosen none. */
+        private int original(int screenWidth) {
+            return this.original.applyAsInt(screenWidth);
         }
     }
 
@@ -100,9 +106,9 @@ public final class PanelWidths {
         }
     }
 
-    private int wanted(Side side) {
+    private int wanted(Side side, int screenWidth) {
         int chosen = side == Side.LIBRARY ? this.library : this.layers;
-        return chosen == DEFAULT ? side.original
+        return chosen == DEFAULT ? side.original(screenWidth)
                 : Math.max(side.narrowest, Math.min(side.widest, chosen));
     }
 
@@ -119,12 +125,13 @@ public final class PanelWidths {
         if (libraryFolded || layersFolded) {
             int beside = room - Metrics.COLLAPSED_WIDTH;
             return new Columns(
-                    libraryFolded ? Metrics.COLLAPSED_WIDTH : Math.min(wanted(Side.LIBRARY), beside),
-                    layersFolded ? Metrics.COLLAPSED_WIDTH : Math.min(wanted(Side.LAYERS), beside));
+                    libraryFolded ? Metrics.COLLAPSED_WIDTH : Math.min(wanted(Side.LIBRARY, screenWidth), beside),
+                    layersFolded ? Metrics.COLLAPSED_WIDTH : Math.min(wanted(Side.LAYERS, screenWidth), beside));
         }
         Side other = this.latest == Side.LIBRARY ? Side.LAYERS : Side.LIBRARY;
-        int first = Math.min(wanted(this.latest), room - Math.min(wanted(other), other.original));
-        int second = Math.min(wanted(other), room - first);
+        int first = Math.min(wanted(this.latest, screenWidth),
+                room - Math.min(wanted(other, screenWidth), other.original(screenWidth)));
+        int second = Math.min(wanted(other, screenWidth), room - first);
         return this.latest == Side.LIBRARY ? new Columns(first, second) : new Columns(second, first);
     }
 

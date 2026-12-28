@@ -71,7 +71,7 @@ public class BackdropColorWindow extends ModalWindow {
     @Override
     protected int contentHeight(Canvas canvas) {
         return Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD
-                + (Slider.heightFor(canvas) + Metrics.PAD_TIGHT) * 3;
+                + (Metrics.SLIDER_BAR + Metrics.PAD_TIGHT) * 3;
     }
 
     @Override
@@ -97,9 +97,9 @@ public class BackdropColorWindow extends ModalWindow {
                     syncField();
                 },
                 format, () -> { }, () -> { });
-        slider.setBounds(left, top, width, Slider.heightFor(canvas));
+        slider.setBounds(left, top, width, Metrics.SLIDER_BAR);
         addBodyChild(slider);
-        return top + Slider.heightFor(canvas) + Metrics.PAD_TIGHT;
+        return top + Metrics.SLIDER_BAR + Metrics.PAD_TIGHT;
     }
 
     @Override

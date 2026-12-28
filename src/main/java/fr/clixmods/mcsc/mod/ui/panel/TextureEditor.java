@@ -167,7 +167,7 @@ public final class TextureEditor {
         Slider size = new Slider(Component.translatable("setting.mcskincreator.brush_size"),
                 Brush.SIZE_MIN, Brush.SIZE_MAX, brush::size, brush::setSize,
                 value -> Component.literal(Integer.toString(value)), () -> { }, () -> { });
-        size.setBounds(0, 0, SLIDER_WIDTH, Slider.heightFor(canvas));
+        size.setBounds(0, 0, SLIDER_WIDTH, Metrics.SLIDER_BAR);
         tools.add(size);
 
         tools.add(new Checkbox(Component.translatable("gui.mcskincreator.mirror"),

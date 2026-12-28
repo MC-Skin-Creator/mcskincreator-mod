@@ -17,6 +17,7 @@ import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
+import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import net.minecraft.network.chat.Component;
 
@@ -32,6 +33,9 @@ import net.minecraft.network.chat.Component;
  * <p>It is fully navigable from the keyboard — arrows, Home, End, Enter, Escape — and
  * Escape closes the menu and stops there. Closing the window underneath as well is
  * the kind of thing that loses someone's work.
+ *
+ * <p>A menu longer than the room on its side of the button shows what fits and scrolls,
+ * with the wheel or with the arrows.
  *
  * <p>An option may be null, which is how a list offers "any of them": the naming
  * function is asked what to call it like any other.
@@ -51,6 +55,11 @@ public class Dropdown<T> extends Element {
     private Component label;
     private boolean open;
     private int highlighted;
+    /** The first row shown, when the menu holds more than there is room for. */
+    private int firstRow;
+    /** How many fitted, the last time the menu was measured. */
+    private int rowsShown = 1;
+    private List<Component> tooltip = List.of();
     private int screenHeight = Integer.MAX_VALUE;
 
     public Dropdown(List<T> options,
@@ -105,13 +114,13 @@ public class Dropdown<T> extends Element {
             // is the answer, and the answer is what the eye should land on.
             int labelWidth = canvas.textWidth(this.label);
             if (labelWidth + Metrics.PAD_TIGHT < room) {
-                canvas.text(this.label, cursorX, textY, Palette.INK_FAINT);
+                canvas.text(this.label, cursorX, textY, Palette.INK_MUTED);
                 cursorX += labelWidth + Metrics.PAD_TIGHT;
                 room -= labelWidth + Metrics.PAD_TIGHT;
             }
         }
         Component current = this.naming.apply(this.read.get());
-        canvas.text(Component.literal(fr.clixmods.mcsc.mod.ui.Marquee.cut(
+        canvas.text(Component.literal(Marquee.cut(
                         canvas, current.getString(), room)),
                 cursorX, textY, hot ? Palette.INK_HOVERED : Palette.INK);
 
@@ -134,18 +143,22 @@ public class Dropdown<T> extends Element {
         }
         Canvas canvas = paint.canvas();
         int row = rowHeight(canvas);
-        int top = menuTop(canvas);
+        Menu menu = menu(canvas);
+        int top = menu.top();
         int inset = Metrics.PANEL_INSET;
-        int height = this.options.size() * row + inset * 2;
+        int height = menu.height(row);
 
         // A hard shadow, offset down and right. No blur: the game has none anywhere.
         canvas.fill(this.x + Metrics.PAD_TIGHT, top + Metrics.PAD_TIGHT,
                 this.width, height, Palette.SHADOW);
         Surface.panel(canvas, this.x, top, this.width, height);
 
-        for (int index = 0; index < this.options.size(); index++) {
+        boolean scrolls = menu.rows() < this.options.size();
+        int rowWidth = this.width - inset * 2 - (scrolls ? Metrics.RAIL_WIDTH : 0);
+        for (int shown = 0; shown < menu.rows(); shown++) {
+            int index = this.firstRow + shown;
             T option = this.options.get(index);
-            int rowY = top + inset + index * row;
+            int rowY = top + inset + shown * row;
             boolean usable = this.available.test(option);
             boolean current = java.util.Objects.equals(option, this.read.get());
             boolean lit = usable && (index == this.highlighted
@@ -154,14 +167,28 @@ public class Dropdown<T> extends Element {
             // The chosen row is the game's selected tab; a row under the pointer takes
             // the plain one. Neither needs a colour the game does not use.
             if (current || lit) {
-                Surface.tab(canvas, this.x + inset, rowY,
-                        this.width - inset * 2, row, current, lit);
+                Surface.tab(canvas, this.x + inset, rowY, rowWidth, row, current, lit);
             }
 
             int ink = !usable ? Palette.INK_FAINT : lit ? Palette.INK_HOVERED : Palette.INK;
-            canvas.text(this.naming.apply(option), this.x + inset + Metrics.PAD_TIGHT,
+            canvas.text(Component.literal(Marquee.cut(canvas,
+                            this.naming.apply(option).getString(), rowWidth - Metrics.PAD_TIGHT * 2)),
+                    this.x + inset + Metrics.PAD_TIGHT,
                     rowY + (row - canvas.lineHeight()) / 2, ink);
         }
+        if (scrolls) {
+            drawRail(canvas, this.x + inset + rowWidth, top + inset, menu.rows() * row, menu.rows());
+        }
+    }
+
+    /** How much of the list is on screen, and where: a sign that there is more of it. */
+    private void drawRail(Canvas canvas, int railX, int railY, int railHeight, int rows) {
+        int count = this.options.size();
+        int handle = Math.max(Metrics.RAIL_WIDTH, railHeight * rows / count);
+        Surface.slot(canvas, railX, railY, Metrics.RAIL_WIDTH, railHeight);
+        Surface.button(canvas, railX,
+                railY + (railHeight - handle) * this.firstRow / Math.max(1, count - rows),
+                Metrics.RAIL_WIDTH, handle, Surface.State.NORMAL);
     }
 
     /**
@@ -185,19 +212,47 @@ public class Dropdown<T> extends Element {
         return this;
     }
 
-    /**
-     * The menu hangs below the button, unless there is no room below — in which case
-     * it hangs above it rather than off the bottom of the screen. A list too long for
-     * either covers the button instead: a row off the screen is one nobody can choose.
-     */
-    private int menuTop(Canvas canvas) {
-        int height = this.options.size() * rowHeight(canvas) + Metrics.PANEL_INSET * 2;
-        int below = this.y + this.height;
-        if (below + height <= this.screenHeight) {
-            return below;
+    /** Where the open menu is, and how many of the options it shows at once. */
+    private record Menu(int top, int rows) {
+        int height(int rowHeight) {
+            return this.rows * rowHeight + Metrics.PANEL_INSET * 2;
         }
-        int above = this.y - height;
-        return above >= 0 ? above : Math.max(0, this.screenHeight - height);
+    }
+
+    /**
+     * The menu hangs below the button while it fits there or there is no more room above;
+     * otherwise it hangs above. It never leaves the screen on either side: what does not
+     * fit is reached by scrolling.
+     */
+    private Menu menu(Canvas canvas) {
+        int row = rowHeight(canvas);
+        int frame = Metrics.PANEL_INSET * 2;
+        int below = this.screenHeight - (this.y + this.height);
+        int above = this.y;
+        int count = this.options.size();
+        boolean down = count * row + frame <= below || below >= above;
+        int rows = Math.min(count, Math.max(1, ((down ? below : above) - frame) / row));
+        this.rowsShown = rows;
+        this.firstRow = Math.max(0, Math.min(count - rows, this.firstRow));
+        Menu menu = new Menu(this.y + this.height, rows);
+        return down ? menu : new Menu(this.y - menu.height(row), rows);
+    }
+
+    @Override
+    public void overlayScroll(double amount) {
+        // A wheel notch is one row whatever the device calls it; the next frame clamps it.
+        this.firstRow -= (int) Math.signum(amount);
+    }
+
+    /** What the control decides, for one whose label cannot say it all. */
+    public Dropdown<T> withTooltip(Component text) {
+        this.tooltip = List.of(text);
+        return this;
+    }
+
+    @Override
+    public List<Component> tooltip() {
+        return this.tooltip;
     }
 
     @Override
@@ -228,9 +283,7 @@ public class Dropdown<T> extends Element {
         if (!contains(mouseX, mouseY)) {
             return false;
         }
-        this.open = true;
-        this.highlighted = Math.max(0, this.options.indexOf(this.read.get()));
-        return true;
+        return activate();
     }
 
     /** Called by the screen with the row height it drew the menu at. */
@@ -239,11 +292,11 @@ public class Dropdown<T> extends Element {
             return false;
         }
         int row = rowHeight(canvas);
-        int top = menuTop(canvas) + Metrics.PANEL_INSET;
-        int index = (int) ((mouseY - top) / row);
+        Menu menu = menu(canvas);
+        int shown = (int) Math.floor((mouseY - menu.top() - Metrics.PANEL_INSET) / row);
         if (mouseX >= this.x && mouseX < this.x + this.width
-                && index >= 0 && index < this.options.size()) {
-            T option = this.options.get(index);
+                && shown >= 0 && shown < menu.rows()) {
+            T option = this.options.get(this.firstRow + shown);
             if (this.available.test(option)) {
                 this.write.accept(option);
                 this.open = false;
@@ -270,19 +323,19 @@ public class Dropdown<T> extends Element {
                 return true;
             }
             case InputConstants.KEY_UP -> {
-                this.highlighted = step(-1);
+                highlight(step(-1));
                 return true;
             }
             case InputConstants.KEY_DOWN -> {
-                this.highlighted = step(1);
+                highlight(step(1));
                 return true;
             }
             case InputConstants.KEY_HOME -> {
-                this.highlighted = 0;
+                highlight(0);
                 return true;
             }
             case InputConstants.KEY_END -> {
-                this.highlighted = this.options.size() - 1;
+                highlight(this.options.size() - 1);
                 return true;
             }
             case InputConstants.KEY_RETURN, InputConstants.KEY_SPACE -> {
@@ -297,6 +350,12 @@ public class Dropdown<T> extends Element {
                 return false;
             }
         }
+    }
+
+    /** Moves the keyboard's row, and brings it into the menu when it is out of it. */
+    private void highlight(int index) {
+        this.highlighted = index;
+        this.firstRow = Math.max(index - this.rowsShown + 1, Math.min(index, this.firstRow));
     }
 
     /** Steps over options that cannot be chosen rather than stopping on them. */
@@ -315,7 +374,9 @@ public class Dropdown<T> extends Element {
     public boolean activate() {
         this.open = !this.open;
         if (this.open) {
+            // Opened on what it holds, a row or two down so the ones above it show too.
             this.highlighted = Math.max(0, this.options.indexOf(this.read.get()));
+            this.firstRow = Math.max(0, this.highlighted - 2);
         }
         return true;
     }

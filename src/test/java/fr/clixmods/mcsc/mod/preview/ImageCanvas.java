@@ -16,6 +16,7 @@ import java.util.Map;
 
 import com.google.gson.JsonObject;
 
+import fr.clixmods.mcsc.mod.style.SmallText;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -44,8 +45,8 @@ public final class ImageCanvas implements Canvas {
 
     /**
      * @param scale screen pixels to one interface pixel — the GUI scale that window
-     *              takes. The picture comes out at screen size, because the half-size
-     *              text only exists there.
+     *              takes. The picture comes out at screen size, because the small text
+     *              only exists there.
      */
     public ImageCanvas(int width, int height, int scale) {
         this.raster = new Raster(width, height, scale);
@@ -97,22 +98,22 @@ public final class ImageCanvas implements Canvas {
 
     @Override
     public int smallLineHeight() {
-        return (lineHeight() + 1) / 2;
+        return SmallText.shrink(lineHeight(), this.raster.scale());
     }
 
     @Override
     public int smallTextWidth(Component text) {
-        return (textWidth(text) + 1) / 2;
+        return SmallText.shrink(textWidth(text), this.raster.scale());
     }
 
     @Override
     public int smallTextWidth(String text) {
-        return (textWidth(text) + 1) / 2;
+        return SmallText.shrink(textWidth(text), this.raster.scale());
     }
 
     @Override
     public String trimToSmallWidth(String text, int room) {
-        return this.font.trim(text, room * 2);
+        return this.font.trim(text, SmallText.grow(room, this.raster.scale()));
     }
 
     @Override

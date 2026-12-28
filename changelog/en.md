@@ -20,6 +20,7 @@
 - Added opening a `.json` project saved here or on the website, by dropping it on the game window or from the import folder. It becomes a new skin in *My skins*, and you are told when one of its elements is no longer in the library.
 - Added drawing on the skin's texture: a pencil, an eraser, a paint bucket, an eyedropper, lines, rectangles and a shade tool, with brush sizes, a left/right mirror and the colours you used last. Choose *Texture* or *Both* as the view, and zoom in with the wheel.
 - Added painting straight on the character in 3D, in the *Both* view. *Outer only* and *Inner only* keep the brush to the clothes or to the skin under them.
+- Added a *Size* menu to the top bar, to make the editor bigger or smaller without touching the game's GUI Scale. *Auto* follows your window.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.
@@ -30,6 +31,9 @@
 - Pointing at a skin in *Models* or *My skins* now shows it on the character, with its layers beside it. Both now open on the left instead of over the character, which you can still turn and zoom.
 - Text fields now accept pasted text.
 - The editor now remembers your *Backdrop*, and lets you choose it from the title screen too.
+- The editor is easier to read: names, categories and settings are now written up to twice as large, and the editor grows with your window.
+- Every category of the library is now in one list beside the elements, one click away, instead of two menus.
+- The opacity, hue, saturation and brightness bars now take one line each, which leaves more room for the layers. Right-click a bar to reset it.
 
 ### Fixed
 - Fixed the editor's text fields ignoring everything you type: the library search, the name of a skin or of an export, and the colour code. (Minecraft 26.3 and later.)
@@ -40,6 +44,8 @@
 - Fixed the credits of Minecraft's default skins, such as Steve and Alex, saying they are not published here.
 - Fixed the library search leaving matches out when there were more than 500.
 - Fixed the preview of an item or an outfit going away when you moved the mouse back to the one before.
+- Fixed controls overlapping or missing around the preview in small windows.
+- Fixed the wrong GUI Scale coming back after resizing the window with the editor open.
 
 ## 0.6.0 — 2026-12-26
 

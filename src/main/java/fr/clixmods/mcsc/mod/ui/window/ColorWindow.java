@@ -194,7 +194,7 @@ public class ColorWindow extends ModalWindow {
     protected int contentHeight(Canvas canvas) {
         return canvas.lineHeight() + Metrics.PAD
                 + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD
-                + (Slider.heightFor(canvas) + Metrics.PAD_TIGHT) * 3;
+                + (Metrics.SLIDER_BAR + Metrics.PAD_TIGHT) * 3;
     }
 
     @Override
@@ -208,15 +208,15 @@ public class ColorWindow extends ModalWindow {
         addBodyChild(this.hex);
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD;
 
-        cursorY = slider(canvas, left, cursorY, width, "hue", 0, 359,
+        cursorY = slider(left, cursorY, width, "hue", 0, 359,
                 () -> this.hsl[0], value -> this.hsl[0] = value, value -> Component.literal(value + "°"));
-        cursorY = slider(canvas, left, cursorY, width, "saturation", 0, 100,
+        cursorY = slider(left, cursorY, width, "saturation", 0, 100,
                 () -> this.hsl[1], value -> this.hsl[1] = value, value -> Component.literal(value + "%"));
-        slider(canvas, left, cursorY, width, "lightness", 0, 100,
+        slider(left, cursorY, width, "lightness", 0, 100,
                 () -> this.hsl[2], value -> this.hsl[2] = value, value -> Component.literal(value + "%"));
     }
 
-    private int slider(Canvas canvas, int left, int top, int width, String id,
+    private int slider(int left, int top, int width, String id,
                        int minimum, int maximum, IntSupplier read, IntConsumer write,
                        IntFunction<Component> format) {
         Slider slider = new Slider(Component.translatable("setting.mcskincreator." + id),
@@ -226,9 +226,9 @@ public class ColorWindow extends ModalWindow {
                     fromSliders();
                 },
                 format, () -> { }, () -> { });
-        slider.setBounds(left, top, width, Slider.heightFor(canvas));
+        slider.setBounds(left, top, width, Metrics.SLIDER_BAR);
         addBodyChild(slider);
-        return top + Slider.heightFor(canvas) + Metrics.PAD_TIGHT;
+        return top + Metrics.SLIDER_BAR + Metrics.PAD_TIGHT;
     }
 
     @Override

@@ -1,8 +1,8 @@
 # Interface
 
 The mod brings the [MC Skin Creator](https://mcskincreator.app/) editor into the game.
-What it takes from the site is both the **arrangement** — three zones, a fixed row of
-category tabs, the stack listed in the order it is composed in, the gestures — and the
+What it takes from the site is both the **arrangement** — three zones, every category in
+reach, the stack listed in the order it is composed in, the gestures — and the
 **paint**: four materials, one accent colour, a black outline on everything.
 
 What it takes from Minecraft is what Minecraft is right about: its font, its GUI scale,
@@ -20,7 +20,8 @@ look — it is where these materials come from — and it is built for a workben
 
 **This screen can be rendered without the game**, and that is the single most useful
 thing in this file. `./gradlew :1.21.11:test` writes `build/ui-preview/` — the whole
-editor at the five sizes the game gives it, magnified to the size a player sees, plus
+editor at the sizes the game gives it, magnified to the size a player sees, at every size
+a player can ask for by hand, inside a world and with each of its menus open, plus
 a sheet of every sprite it is made of at every height it is used at, and in `windows/`
 every window open over it.
 
@@ -41,8 +42,9 @@ were all found by looking at a picture, and none of them had been found by readi
 code.
 
 `EditorGeometryTest` is the other half of it: it lays the editor out at every width
-from 200 to 900 and asserts that nothing lands outside the screen, outside its own
-panel, or with no size at all.
+from 200 to 1500 and asserts that nothing lands outside the screen, outside its own
+panel, on top of a neighbour or with no size at all — and that no setting of the scene, no
+category and no size menu has gone missing for want of room.
 
 ## The four materials
 
@@ -54,7 +56,7 @@ hatch for one.
 | Material | Used for | Fill | Bevel |
 |---|---|---|---|
 | Stone panel | columns, windows, notifications, dropdowns | `#2e2e34` + grain | light top-left |
-| Slot | thumbnails, layer rows, category tabs, rails | `#1b1b20` | inverted — carved in |
+| Slot | thumbnails, layer rows, the open category, rails | `#1b1b20` | inverted — carved in |
 | Button | every action | `#63636b` | light top-left |
 | Dark surface | the header strip, tool strips | `#26262b` / `#18181c` / `#101014` | none |
 
@@ -93,9 +95,6 @@ as a picture:
 - **the mark** is `assets/mcskincreator/icon.png`, the icon the mod already ships and
   the game's mod list already shows — there is one MC Skin Creator logo, and a second
   one drawn for this screen would drift from it;
-- **a category tab** shows the category's own first element, which is a truer picture
-  of what is inside than an icon and costs nothing: those pixels are already on the
-  graphics card for the grid below;
 - **an element's provenance** is on the right mouse button, where the game puts a
   second action, rather than behind a badge that only appears on hover;
 - **a layer's visibility** is a tick box, because that is what it is: a slot with a
@@ -118,15 +117,28 @@ most people play at it would get 640 by 360 pixels to do that in. The game's fon
 of those — a ninth of the height of a layer row — so everything around it has to be
 big too, and the result reads as an interface designed for a phone.
 
-The font is the floor and it cannot be lowered: it is a bitmap, and half a pixel of it
-is a broken letter rather than a smaller one. Drawing the editor two thirds the size
-inside the player's scale would mangle every glyph on screen. So
-[`EditorScale`](src/main/java/fr/clixmods/mcsc/mod/ui/EditorScale.java) asks the window
-for the whole scale nearest to **960 by 540** — what a 1080p window gives at a scale of
-2, and the size this interface is laid out for — and gives the player's own back the
-moment the screen closes. It is their setting, so it is restored in `removed()`, which
-the game calls however the screen ends, and re-applied on every layout, because a
-window resize makes the game recompute it from the options.
+[`EditorScale`](src/main/java/fr/clixmods/mcsc/mod/ui/EditorScale.java) takes the
+**largest** scale that still leaves the editor **800 by 480** of its own pixels, and never
+less than 2: below it a letter is eight screen pixels tall and nobody reads it. That is 2
+from 720p to 1080p, 3 at 1440p, 4 at 4K. The player's own scale is given back the moment
+the screen closes. It is their setting, so it is restored in `removed()`, which the game
+calls however the screen ends, and re-applied on every layout, because a window resize
+makes the game recompute it from the options.
+
+**The player has the last word.** *Size* in the top bar offers automatic and every scale
+the window holds, Ctrl with plus, minus and zero does the same, and the choice is kept in
+`config/mcskincreator/interface.json` (`InterfaceSettings`). A choice too large for the
+window of the day is capped, not forgotten. The menu's tooltip does not mention the keys:
+which key prints a minus depends on the keyboard, and the menu does not.
+
+**The small text is a number of screen pixels, not a fraction.** The font is a bitmap, so a
+letter is only sharp when each of its pixels covers a whole number of the screen's.
+[`SmallText`](src/main/java/fr/clixmods/mcsc/mod/style/SmallText.java) gives it about seven
+tenths of the full size, rounded to whole screen pixels, and never under two — so at a
+scale of 2 it is the full size, at 3 it is two thirds, at 4 three quarters. It used to be
+half the font everywhere, which is one screen pixel at a scale of 2: every name, category
+and setting was written at a size nobody could read, and only even scales kept it sharp. A
+layout never assumes the small text is small: it asks the canvas.
 
 The site is laid out around an 11 px font; the game's is 8 px. Every spacing, every
 line height and every control height is `8/11` of its reference value — `Metrics.ui(int)`,
@@ -134,16 +146,15 @@ and nothing does that conversion anywhere else. The reference values are the num
 the site's own stylesheet, each one named in the comment beside its constant.
 
 **A column is not a length, and converting one that way is the trap this interface
-fell into twice.** The site's library is `300px` wide, which `ui()` turns into 218 — and
-218 is wrong, because the site has some 1900 px to spend and this editor has 960. What
-carries over is the **share**: 300 of 1900 is a sixth of the screen over there, so it is
-a sixth of the screen here, which is `Metrics.share(int)`. Put through `ui()` instead,
-the two columns took very nearly half the width and left the model a strip between them.
+fell into twice.** What carries over from the site is a **share** of the screen, between a
+floor and a ceiling: `Metrics.libraryWidth` is a third of it, from 214 to 420, and
+`Metrics.layersWidth` a fifth, from 162 to 230. Fixed widths were right at one window and
+wrong at every other, leaving the model a strip on a small one and the elements a strip on
+a large one.
 
-The library column has a floor under that share, and only it: its grid is
-`repeat(3, minmax(0, 1fr))` on the site and three columns here too, so the column is
-measured from the tile up — `MIN_TILE_WIDTH` is the narrowest tile whose label still
-says something, and three of them is the narrowest the column may be.
+The grid then takes as many columns as its room holds, from two to six, at no less than
+`MIN_TILE_WIDTH`, which is the narrowest tile whose label still says something. A wider
+library shows more elements, not bigger ones.
 
 **Three gaps and one control height.** The gaps are the site's 8, 6 and 3 converted:
 6, 4 and 2. The height is 20, which is its `padding: 5px 10px` over an 11 px line. A
@@ -155,8 +166,8 @@ appears 36 times in the site's stylesheet, and the outline and bevel were 2 here
 on the reasoning that the frame is the graphic identity and would vanish at one pixel.
 Seen in a client it was the opposite: two and two is four pixels of frame around a
 control sixteen across, leaving eight for the glyph, and a button read as a hole with
-something at the bottom of it. Both are 1. At the even GUI scales this editor takes, one
-interface pixel is two on the screen — which is the thickness the site's frame has there
+something at the bottom of it. Both are 1. At the scales this editor takes, one interface
+pixel is two or more on the screen — which is the thickness the site's frame has there
 too. A whole multiple does stay whole: a thumbnail is drawn at x1 or x2, never at x1.4.
 
 **A panel's contents start at its frame, not at its edge.** The panel material is an
@@ -165,10 +176,29 @@ closer than that is drawn *under* the frame: the last letter of a value, the cou
 beside a heading, the flank of a tab. `Panel.contentLeft()` and `contentRight()` name
 that box once, and nothing measures from `x` and `width` itself.
 
-**A tab is part of a tab bar.** One floating in the middle of a column reads as a
-bracket, and a row of them that wraps is not a tab bar at all — it is a grid of boxes.
-So a tab strip ends flush on a rule, and a strip that will not fit on one row becomes a
-dropdown instead of wrapping.
+**Every category is on screen.** The library is a list of all of them beside the grid
+(`panel/CategoryList`), with a hairline between two parts of the body, and one press opens
+one. It replaced two menus, the part of the body and then the category within it, which put
+the trousers four clicks from the hair and hid what the library holds until each menu had
+been opened. The lines are ink on the panel rather than fifteen buttons, and the open one is
+marked the way the selected layer is: tinted slot, green band. They stretch and shrink with
+the room before the list scrolls. A column too narrow for a list beside its grid gets the
+same entries in a single dropdown.
+
+**A slider is one bar.** Its name and its value are written in the rail, so four settings
+take the height two used to, which on a 720p window is the difference between three layers
+on screen and more than four. A right click puts a slider back where it rests, and one that
+rests in the middle fills from there.
+
+**A strip that does not fit goes on to a second line.** [`Flow`](src/main/java/fr/clixmods/mcsc/mod/ui/Flow.java)
+lays out the controls that float over the scene. Each strip used to leave out whatever did
+not fit on its one line, and a control that is missing in a small window and there in a
+large one is a control a player cannot be told about. For the same reason the reminder of
+the gestures folds into a question mark when it would touch the controls beside it, and the
+top bar takes its words away before its buttons.
+
+**A menu stays on the screen.** It opens on the side with more room, and scrolls when even
+that is too short.
 
 **The style is chosen first, because it decides everything under it.** The catalogue exists
 in four styles, and one shared choice sets the elements, their counts, the outfits, the
@@ -181,8 +211,8 @@ pinned at the foot of its column, and the band draws black across the full width
 it begins. A row cut off by a grey hairline reads as a broken row; cut off by black, it
 reads as a row that carries on underneath.
 
-Everything gives way before the column does: the element grid drops
-to two thumbnails rather than splitting the width into ones too small to tell apart, a
+Everything gives way before the column does: the element grid drops to two thumbnails
+rather than splitting the width into ones too small to tell apart, a
 button cuts its own label rather than drawing past its sprite, and a layer row too
 narrow for both actions keeps the one that removes and drops the one that duplicates —
 and drops its click target with it.
@@ -191,10 +221,11 @@ and drops its click target with it.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ TOP BAR   mark · beta · tools      dimmed band, ruled off     │
+│ TOP BAR   mark · beta · tools                 size · export   │
 ├────────────┬──────────────────────────────┬──────────────────┤
 │ LIBRARY    │ SCENE                        │ LAYERS           │
-│ ~1/5       ↔ everything left over         ↔ ~1/5             │
+│ ~1/3       ↔ everything left over         ↔ ~1/5             │
+│ list, grid │                              │                  │
 └────────────┴──────────────────────────────┴──────────────────┘
 ```
 
@@ -429,14 +460,19 @@ is shown on the texture at the texel aimed at.
 ## Traps already paid for
 
 - Don't lay a panel's contents out from its edge; lay them out from its frame.
-- Don't float a tab. It is drawn to sit on what it opens, and it has no bottom edge.
-- Don't wrap a row of tabs onto a second row. Collapse it to a dropdown.
 - Don't look a layer up in what the library shows. `LibraryPanel.browsed()` is one style;
   a saved skin can hold several, so opening, composing and crediting go through the whole
   catalogue.
+- Don't put a menu inside a menu. Two levels of dropdown is a map of the library that can
+  only be read one square at a time.
+- Don't fix a width, a scale or a text size against one window. Look at the preview at
+  720p and at 1440p before calling it done: this screen was laid out for 1080p for a long
+  time, and was wrong on both sides of it.
+- Don't drop a control because it does not fit. Wrap it, shorten it, or fold it into one
+  that says so.
 - Don't let the settings scroll. The list moves, they stay: a slider that can scroll
-  out from under a drag is a slider nobody can use. What makes that safe is the
-  editor's own scale, and a band clipped to itself so it can never reach into the list
+  out from under a drag is a slider nobody can use. What makes that safe is a slider one
+  line tall, and a band clipped to itself so it can never reach into the list
   the way it once did.
 - Don't make a tab of something that opens nothing. The model chooser was a pair of
   tabs with no body under them — one drawn as a black box, the other as an open frame,
@@ -476,16 +512,15 @@ is shown on the texture at the texel aimed at.
 
 The interface is complete; several of the things it is an interface *to* are not.
 These are deliberate gaps, and each one follows the rule above about empty targets —
-the control is absent rather than dead. That is why there is no animation chooser in
-the scene dock. The starter models the site offers are
+the control is absent rather than dead. The starter models the site offers are
 there — that is what the **Models** button in the top bar opens — and the button
 itself disappears when the catalogue turns out to carry none.
 
 **Outfits are a region of the library, not a window.** The site gives them a shelf
 between the body and the head, and they are picked exactly the way an element is, so
-they are one more region here too. The catalogue does not carry that region — outfits
-are a list beside the categories rather than a category — so `LibraryPanel` adds the
-tab, and stands the outfits on a shelf that never leaves the panel. That shelf is a
+they are one more line of the list here too. The catalogue does not carry that region —
+outfits are a list beside the categories rather than a category — so `LibraryPanel` adds
+the line, and stands the outfits on a shelf that never leaves the panel. That shelf is a
 category in shape only: it lets an outfit be drawn and picked by the same `ItemTile`
 as everything else instead of a second widget to keep looking the same, and the
 project only ever sees a real `CatalogModel`.

@@ -126,7 +126,7 @@ class SceneBackdropChoiceTest {
             }
         }
         for (int[] window : new int[][] {{640, 480, 2}, {854, 480, 2}, {600, 900, 2}, {2560, 1080, 4}}) {
-            int scale = EditorScale.scaleFor(window[1], window[2]);
+            int scale = window[2];
             ImageIO.write(over(SceneBackdrop.MEADOW).render(window[0] / scale, window[1] / scale, scale),
                     "png", OUTPUT.resolve("meadow-" + window[0] + "x" + window[1] + ".png").toFile());
         }

@@ -116,9 +116,7 @@ public class ItemTile extends Element {
         Thumbnail.draw(canvas, this.sprites.get(), this.item.atlasIndex(this.slim.get()),
                 this.category.thumbCrop(this.item), boxX, boxY, boxWidth, boxHeight);
 
-        // The label at the half size, which is what lets a name be a name. At the full
-        // size a tile this wide held five letters, and a column of "Cheve..." tells you
-        // nothing at all about which hair is which.
+        // Cut with an ellipsis at rest, and slid along in full while it is pointed at.
         int labelY = boxY + boxHeight + Metrics.THUMB_PAD;
         this.marquee.drawSmall(paint, this.label, boxX, labelY, boxWidth,
                 hot ? Palette.INK_HOVERED : Palette.INK_MUTED, hot);

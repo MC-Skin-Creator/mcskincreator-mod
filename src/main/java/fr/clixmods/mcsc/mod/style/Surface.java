@@ -129,7 +129,7 @@ public final class Surface {
                 Palette.PANEL_TOP, Palette.PANEL_BOTTOM, Palette.PANEL_MID, Metrics.WINDOW_BEVEL);
     }
 
-    /** Inventory slot: thumbnails, layer rows, category tabs, framed areas. */
+    /** Inventory slot: thumbnails, layer rows, the open category, framed areas. */
     public static void slot(Canvas canvas, int x, int y, int width, int height, int fill) {
         framed(canvas, x, y, width, height, fill);
         // Inverted: dark above and to the left, light below and to the right.
@@ -290,6 +290,54 @@ public final class Surface {
         int bar = Math.max(1, size / 3);
         canvas.fill(x, y, bar, size, ink);
         canvas.fill(x + size - bar, y, bar, size, ink);
+    }
+
+    // Marks that are drawings rather than arithmetic: a curve this small is not a formula,
+    // it is a dozen pixels somebody placed. Each takes the box of the other marks and is
+    // centred in it.
+    private static final String[] TURN_BACK = {
+        "...#.......",
+        "..##.......",
+        ".########..",
+        "..##....##.",
+        "...#.....#.",
+        ".........#.",
+        "........##.",
+        "...#####...",
+    };
+    private static final String[] QUESTION = {
+        ".###.",
+        "#...#",
+        "....#",
+        "..##.",
+        "..#..",
+        ".....",
+        "..#..",
+    };
+
+    /** Undo and redo: an arrow that turns back on itself, one the mirror of the other. */
+    public static void turnBack(Canvas canvas, int x, int y, int size, boolean forward, int ink) {
+        drawing(canvas, TURN_BACK, x, y, size, forward, ink);
+    }
+
+    /** A question mark: something is explained here. */
+    public static void question(Canvas canvas, int x, int y, int size, int ink) {
+        drawing(canvas, QUESTION, x, y, size, false, ink);
+    }
+
+    private static void drawing(Canvas canvas, String[] rows, int x, int y, int size,
+                                boolean mirrored, int ink) {
+        int left = x + (size - rows[0].length()) / 2;
+        int top = y + (size - rows.length) / 2;
+        for (int row = 0; row < rows.length; row++) {
+            String line = rows[row];
+            for (int column = 0; column < line.length(); column++) {
+                if (line.charAt(column) == '#') {
+                    canvas.fill(left + (mirrored ? line.length() - 1 - column : column),
+                            top + row, 1, 1, ink);
+                }
+            }
+        }
     }
 
     /** A plus: two bars, which is the one mark that means "add" in this interface. */

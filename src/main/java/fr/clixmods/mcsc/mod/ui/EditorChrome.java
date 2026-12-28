@@ -134,7 +134,7 @@ public final class EditorChrome {
         foldForTheWorld();
 
         this.topBar.setBounds(0, 0, width, Metrics.TOP_BAR_HEIGHT);
-        this.topBar.layout(canvas);
+        this.topBar.layout(canvas, height);
 
         int top = Metrics.TOP_BAR_HEIGHT;
         if (this.guest != null) {
@@ -145,8 +145,6 @@ public final class EditorChrome {
             this.layersTab = null;
             this.library.setVisible(true);
             this.layers.setVisible(true);
-
-            this.library.setMostColumns(Integer.MAX_VALUE);
 
             PanelWidths.Columns columns =
                     this.widths.fit(width, this.library.folded(), this.layers.folded());
@@ -161,7 +159,6 @@ public final class EditorChrome {
             this.libraryEdge.follow();
             this.layersEdge.follow();
         } else {
-            this.library.setMostColumns(Metrics.GRID_COLUMNS);
             this.libraryEdge.setVisible(false);
             this.layersEdge.setVisible(false);
             layoutDrawers(canvas, top);
@@ -218,9 +215,14 @@ public final class EditorChrome {
         this.libraryTab = null;
         this.layersTab = null;
         this.library.setVisible(false);
-        this.library.setBounds(0, top, Metrics.LIBRARY_WIDTH, this.height - top);
+        this.library.setBounds(0, top, Metrics.libraryWidth(this.width), this.height - top);
+        // The columns' edges go with them: nothing is resized under a window.
+        this.libraryEdge.setVisible(false);
+        this.layersEdge.setVisible(false);
 
-        int layersWidth = this.layers.folded() ? Metrics.COLLAPSED_WIDTH : Metrics.LAYERS_WIDTH;
+        int layersWidth = this.layers.folded() ? Metrics.COLLAPSED_WIDTH
+                : narrow() ? Metrics.layersWidth(this.width)
+                : this.widths.fit(this.width, true, false).layers();
         boolean room = this.width >= Metrics.SIDE_WINDOW_WIDTH + layersWidth + Metrics.MIN_SCENE_WIDTH;
         this.layers.setVisible(room);
         this.layers.setBounds(this.width - layersWidth, top, layersWidth, this.height - top);
@@ -282,7 +284,7 @@ public final class EditorChrome {
             this.scene.setBounds(0, top, this.width, usableBottom - top - drawerHeight);
             open.setBounds(0, usableBottom - drawerHeight, this.width, drawerHeight);
         } else {
-            int drawerWidth = Math.min(Metrics.LIBRARY_WIDTH, this.width / 2);
+            int drawerWidth = Math.min(Metrics.libraryWidth(this.width), this.width / 2);
             open.setBounds(0, top, drawerWidth, usableBottom - top);
             this.scene.setBounds(drawerWidth, top, this.width - drawerWidth, usableBottom - top);
         }
@@ -295,7 +297,7 @@ public final class EditorChrome {
 
     /** Below this width the two columns and the scene no longer fit side by side. */
     private int columnsMinimum() {
-        return Metrics.LIBRARY_WIDTH + Metrics.LAYERS_WIDTH + Metrics.MIN_SCENE_WIDTH;
+        return Metrics.MIN_LIBRARY_WIDTH + Metrics.MIN_LAYERS_WIDTH + Metrics.MIN_SCENE_WIDTH;
     }
 
     /** True while the side columns are drawers rather than columns. */

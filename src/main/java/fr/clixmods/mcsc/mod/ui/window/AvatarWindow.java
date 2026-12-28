@@ -176,7 +176,7 @@ public class AvatarWindow extends PictureWindow {
     /** The chest has the most to set: five rows a button tall, four sliders, two boxes. */
     @Override
     protected int settingsRoom(Canvas canvas) {
-        return Metrics.BUTTON_HEIGHT_COMPACT * 5 + Slider.heightFor(canvas) * 4 + Metrics.CHECKBOX * 2
+        return Metrics.BUTTON_HEIGHT_COMPACT * 5 + Metrics.SLIDER_BAR * 4 + Metrics.CHECKBOX * 2
                 + Metrics.PAD * 11;
     }
 

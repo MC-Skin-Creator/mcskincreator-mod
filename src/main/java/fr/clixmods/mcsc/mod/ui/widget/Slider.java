@@ -7,6 +7,7 @@
  */
 package fr.clixmods.mcsc.mod.ui.widget;
 
+import java.util.List;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
@@ -17,24 +18,22 @@ import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
+import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import net.minecraft.network.chat.Component;
 
 /**
- * A settings slider: what it is and what it reads on one line, the rail under it.
+ * A settings slider: one bar carrying its own name on the left and its value on the
+ * right, filled up to where it stands.
  *
- * <p>Two lines rather than one, because one does not fit. A side column is some 120
- * pixels wide; taking a third of that for the label and a fixed column for the value
- * left a rail of forty pixels between two words that were themselves cut short —
- * "Satur…" beside a number half under the panel's frame. Stacked, the label is whole,
- * the value is whole, and the rail is as long as the panel is wide.
- *
- * <p>The number is still right aligned, so the values of four settings line up and
- * none of them jumps sideways as it changes: a value that moves while you drag is a
- * value you cannot read.
+ * <p>The way the game's own sliders are, and for the same reason: four settings are four
+ * rows instead of eight, and the whole height of the row can be taken hold of. The value
+ * is right aligned, so the values of a column of settings line up and none of them jumps
+ * sideways as it changes.
  *
  * <p>The effect is applied continuously as the handle moves, and the whole drag is
- * one entry in the history: the gesture is the edit, not each pixel of it.
+ * one entry in the history: the gesture is the edit, not each pixel of it. A right click
+ * puts the setting back where it rests, for the ones that say where that is.
  */
 public class Slider extends Element {
     private final Component label;
@@ -46,6 +45,8 @@ public class Slider extends Element {
     private final Runnable endGesture;
     private final java.util.function.IntFunction<Component> format;
 
+    /** Where a right click puts the setting back, or null when it has no such place. */
+    private Integer resting;
     private boolean dragging;
 
     public Slider(Component label, int minimum, int maximum,
@@ -60,24 +61,26 @@ public class Slider extends Element {
         this.format = format;
         this.beginGesture = beginGesture;
         this.endGesture = endGesture;
-        this.height = Metrics.SLIDER_RAIL;
+        this.height = Metrics.SLIDER_BAR;
+    }
+
+    /** Says where the setting rests, which is what a right click gives back. */
+    public Slider restingAt(int value) {
+        this.resting = value;
+        return this;
     }
 
     /**
-     * The value this setting rests at: zero when the range straddles it, the floor
-     * otherwise.
+     * Where the fill starts from: the resting value when it is inside the range, the
+     * floor otherwise.
      *
-     * <p>Opacity runs 0 to 100 and rests at the bottom of its range; hue runs -180 to
-     * 180 and rests in the middle of its. Which one a slider is, is written in its own
-     * bounds, so nothing has to be told.
+     * <p>Hue and saturation rest in the middle of theirs and fill towards wherever they
+     * were moved, so a setting nobody touched is empty. Opacity rests at the top of its
+     * own, and an empty bar reading 100% would say the opposite of what it means.
      */
-    private int resting() {
-        return this.minimum < 0 && this.maximum > 0 ? 0 : this.minimum;
-    }
-
-    /** How tall a slider is: its line of text, and the rail under it. */
-    public static int heightFor(Canvas canvas) {
-        return canvas.smallLineHeight() + Metrics.PAD_TIGHT + Metrics.SLIDER_RAIL;
+    private int origin() {
+        return this.resting != null && this.resting > this.minimum && this.resting < this.maximum
+                ? this.resting : this.minimum;
     }
 
     @Override
@@ -89,40 +92,26 @@ public class Slider extends Element {
         boolean hot = paint.hot(this);
         int value = this.read.getAsInt();
 
-        // Label and value at the half size: this is a row you read while your hand is
-        // already on the handle, and at full size the two words above a slider were the
-        // loudest thing in the column.
-        Component shown = this.format.apply(value);
-        int valueWidth = canvas.smallTextWidth(shown);
-        int room = Math.max(0, this.width - valueWidth - Metrics.PAD_TIGHT);
-        canvas.textSmall(Component.literal(fr.clixmods.mcsc.mod.ui.Marquee.cutSmall(
-                        canvas, this.label.getString(), room)),
-                this.x, this.y,
-                hot ? Palette.INK_HOVERED : Palette.INK_MUTED);
-        canvas.textSmall(shown, this.x + this.width - valueWidth, this.y, Palette.INK);
-
-        int railY = railY(canvas);
-        int railWidth = railWidth();
-        int travel = railWidth - Metrics.SLIDER_HANDLE;
+        int travel = this.width - Metrics.SLIDER_HANDLE;
         int handleX = this.x + Math.round(travel * fraction(value));
-        // Filled from where the setting rests to the middle of the handle, so the fill
-        // and the handle read as one thing rather than as a bar stopping short of its
-        // own marker.
+        // Filled to the middle of the handle, so the fill and the handle read as one
+        // thing rather than as a bar stopping short of its own marker.
         int middle = Metrics.SLIDER_HANDLE / 2 - Metrics.SLOT_INSET;
-        int restX = Math.round(travel * fraction(resting()));
-        Surface.sliderRail(canvas, this.x, railY, railWidth, Metrics.SLIDER_RAIL, hot,
-                restX + middle, handleX - this.x + middle);
-        Surface.sliderHandle(canvas, handleX, railY, Metrics.SLIDER_RAIL, hot);
-    }
+        Surface.sliderRail(canvas, this.x, this.y, this.width, this.height, hot,
+                Math.round(travel * fraction(origin())) + middle, handleX - this.x + middle);
+        Surface.sliderHandle(canvas, handleX, this.y, this.height, hot);
 
-    // Drawing and hit testing have to agree on where the rail is, to the pixel, so
-    // both ask these rather than each working it out for itself.
-    private int railY(Canvas canvas) {
-        return this.y + this.height - Metrics.SLIDER_RAIL;
-    }
-
-    private int railWidth() {
-        return this.width;
+        Component shown = this.format.apply(value);
+        // Past the handle at either end of its travel, so it never covers a letter there.
+        int inset = Metrics.SLIDER_HANDLE + Metrics.PAD_HAIR;
+        int textY = this.y + (this.height - canvas.smallLineHeight() + 2) / 2;
+        int valueWidth = canvas.smallTextWidth(shown);
+        int room = Math.max(0, this.width - inset * 2 - valueWidth - Metrics.PAD_TIGHT);
+        canvas.textSmall(Component.literal(Marquee.cutSmall(
+                        canvas, this.label.getString(), room)),
+                this.x + inset, textY, hot ? Palette.INK_HOVERED : Palette.INK);
+        canvas.textSmall(shown, this.x + this.width - inset - valueWidth, textY,
+                hot ? Palette.INK_HOVERED : Palette.INK);
     }
 
     private float fraction(int value) {
@@ -132,7 +121,16 @@ public class Slider extends Element {
 
     @Override
     public boolean mouseDown(double mouseX, double mouseY, int button) {
-        if (button != InputConstants.MOUSE_BUTTON_LEFT || !contains(mouseX, mouseY)) {
+        if (!contains(mouseX, mouseY)) {
+            return false;
+        }
+        if (button == InputConstants.MOUSE_BUTTON_RIGHT && this.resting != null) {
+            if (this.read.getAsInt() != this.resting) {
+                set(this.resting);
+            }
+            return true;
+        }
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) {
             return false;
         }
         this.dragging = true;
@@ -166,15 +164,26 @@ public class Slider extends Element {
         if (step == 0) {
             return false;
         }
-        // One keystroke is one edit, so it opens and closes its own gesture.
-        this.beginGesture.run();
-        this.write.accept(clamp(this.read.getAsInt() + step));
-        this.endGesture.run();
+        set(clamp(this.read.getAsInt() + step));
         return true;
     }
 
+    /** One keystroke, or one right click, is one edit: it opens and closes its own gesture. */
+    private void set(int value) {
+        this.beginGesture.run();
+        this.write.accept(value);
+        this.endGesture.run();
+    }
+
+    @Override
+    public List<Component> tooltip() {
+        // Not while the handle is held: it would hang over the value being read.
+        return this.resting == null || this.dragging ? List.of()
+                : List.of(Component.translatable("gui.mcskincreator.slider.tooltip"));
+    }
+
     private void apply(double mouseX) {
-        int travel = Math.max(1, railWidth() - Metrics.SLIDER_HANDLE);
+        int travel = Math.max(1, this.width - Metrics.SLIDER_HANDLE);
         double along = (mouseX - this.x - Metrics.SLIDER_HANDLE / 2.0) / travel;
         this.write.accept(clamp(this.minimum + (int) Math.round(along * (this.maximum - this.minimum))));
     }

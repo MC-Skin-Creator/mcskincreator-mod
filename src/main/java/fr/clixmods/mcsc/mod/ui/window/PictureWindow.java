@@ -104,7 +104,7 @@ abstract class PictureWindow extends ModalWindow {
                                   IntSupplier read, IntConsumer write, IntFunction<String> format) {
         Slider slider = new Slider(Component.translatable(labelKey), minimum, maximum, read, write,
                 value -> Component.literal(format.apply(value)), () -> { }, () -> { });
-        slider.setBounds(0, 0, 0, Slider.heightFor(canvas));
+        slider.setBounds(0, 0, 0, Metrics.SLIDER_BAR);
         return slider;
     }
 

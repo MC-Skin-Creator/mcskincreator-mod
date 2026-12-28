@@ -82,9 +82,7 @@ public class CreditsWindow extends ModalWindow {
     private int heightOf(Canvas canvas, Entry entry, int body) {
         int room = body - indent();
         int height = canvas.lineHeight() + 1 + canvas.smallLineHeight() + 1;
-        // Wrapped against twice the room, because these rows are set at the half size
-        // and Prose measures at the full one: double the room, same break points.
-        height += Prose.wrap(canvas, elementsOf(entry), room * 2).size()
+        height += Prose.wrapSmall(canvas, elementsOf(entry), room).size()
                 * (canvas.smallLineHeight() + 1);
         if (entry.hasUrl()) {
             height += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_HAIR;
@@ -161,7 +159,7 @@ public class CreditsWindow extends ModalWindow {
                     textX, cursorY, Palette.INK_MUTED);
             cursorY += canvas.smallLineHeight() + 1;
 
-            for (String row : Prose.wrap(canvas, elementsOf(entry), (width - indent()) * 2)) {
+            for (String row : Prose.wrapSmall(canvas, elementsOf(entry), width - indent())) {
                 canvas.textSmall(Component.literal(row), textX, cursorY, Palette.INK_FAINT);
                 cursorY += canvas.smallLineHeight() + 1;
             }

@@ -251,8 +251,7 @@ release, no superfluous secret — is unchanged.
 ## 7. The interface
 
 The mod brings the site's editor into the game. What it takes from the site is the
-arrangement — three zones, a fixed row of category tabs, the stack grouped by region,
-the gestures. What it takes from Minecraft is the paint. The rules are in
+arrangement — three zones, every category in reach, the stack, the gestures. What it takes from Minecraft is the paint. The rules are in
 [`INTERFACE.md`](INTERFACE.md); what belongs here is the three decisions that shaped
 the code.
 
@@ -278,7 +277,7 @@ event, all checked with `javap` against both jars. So `Canvas` wraps that one ob
 and is the only file in the interface that names a Minecraft version.
 
 **The widgets are the mod's own, drawn with the game's sprites.** Half of these
-controls — a category tab, an element thumbnail, a layer row — have no vanilla
+controls — a line of the category list, an element thumbnail, a layer row — have no vanilla
 equivalent to subclass, and the ones that do need behaviour vanilla's lack: a label
 that scrolls when it is too long, a row whose actions are out of reach until it is
 pointed at. What stays the game's is what the game is right about: its font, its GUI

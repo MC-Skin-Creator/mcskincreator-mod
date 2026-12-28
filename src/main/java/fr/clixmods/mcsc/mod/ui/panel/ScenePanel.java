@@ -29,7 +29,9 @@ import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Figure;
+import fr.clixmods.mcsc.mod.ui.Flow;
 import fr.clixmods.mcsc.mod.ui.Landscape;
+import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.Painting;
 import fr.clixmods.mcsc.mod.ui.ScreenCompat;
@@ -53,7 +55,9 @@ import net.minecraft.network.chat.Component;
  * and the panel's whole job under those is to keep out of the way.
  *
  * <p>There is no bar: the view takes the whole panel, and the settings float over it —
- * the view on the left of the top edge, the camera and the backdrop on the right.
+ * the view on the left of the top edge, the camera and the backdrop on the right, what the
+ * figure is doing along the bottom. A scene too narrow for one line of them gets two
+ * ({@link Flow}): none is left out for want of width.
  */
 public class ScenePanel extends Element {
     /** How the middle column is showing the skin. */
@@ -121,6 +125,12 @@ public class ScenePanel extends Element {
     private int[] viewport = {0, 0, 0, 0};
     /** Where the controls along the foot of the scene start, for what shares it with them. */
     private int footLeft;
+
+    /** Whether the corner has room for the gestures beside the controls at the foot. */
+    private boolean remindGestures;
+    /** Whether they were asked for with the question mark that stands in for them. */
+    private boolean gesturesOpen;
+    private int footTop;
 
     /** Everything below the top bar: how far the figure may paint, columns included. */
     private int[] stage = {0, 0, 0, 0};
@@ -247,38 +257,15 @@ public class ScenePanel extends Element {
     public void layout(Canvas canvas) {
         this.controls.clear();
 
-        int cursorX = this.x + Metrics.PAD_TIGHT;
-        int barY = this.y + Metrics.PAD_TIGHT;
-
-        // A dropdown and not a row of tabs. Three buttons reading "3D", "Texture" and
-        // "Les deux" say what each of them shows and never say that together they are
-        // the choice of what this panel displays — which is the one thing a stranger to
-        // the screen needs to know about them. Named, it says so before it is opened,
-        // and it is the same control as every other setting on this scene.
-        Dropdown<View> chooser = chooser(canvas, "gui.mcskincreator.view",
-                List.of(View.values()),
-                candidate -> Component.translatable(candidate.labelKey()),
-                () -> this.view,
-                this::show);
-        chooser.setBounds(cursorX, barY,
-                Math.min(chooser.width(), Math.max(1, this.width - Metrics.PAD_TIGHT * 2)),
-                Metrics.TAB_HEIGHT);
-        this.controls.add(chooser);
-        cursorX += chooser.width() + Metrics.SEGMENT_GAP;
-
-        int viewTop = this.y;
-        int viewHeight = this.height;
-        this.viewport = new int[] {this.x, viewTop, this.width, viewHeight};
-
-        layoutBar(canvas, barY, cursorX);
-        layoutModel(viewTop, viewHeight);
-        if (this.view != View.TEXTURE) {
-            layoutStageControls(canvas, viewTop, viewHeight);
-        }
+        this.viewport = new int[] {this.x, this.y, this.width, this.height};
+        // The foot first: what is left above it is what the top may use.
+        this.footTop = this.view == View.TEXTURE ? this.y + this.height : layoutFoot(canvas);
+        int headBottom = layoutHead(canvas, this.footTop - Metrics.PAD_TIGHT);
+        layoutModel(this.y, this.height);
         if (this.view != View.MODEL) {
-            int left = this.x + figureWidth();
-            int top = barY + Metrics.TAB_HEIGHT + Metrics.PAD_TIGHT;
-            this.texture.layout(canvas, left, top, this.x + this.width - left,
+            int texture = this.x + figureWidth();
+            int top = headBottom + Metrics.PAD_TIGHT;
+            this.texture.layout(canvas, texture, top, this.x + this.width - texture,
                     this.y + this.height - top, this.view == View.BOTH);
             this.controls.addAll(this.texture.controls());
         }
@@ -293,16 +280,19 @@ public class ScenePanel extends Element {
         };
     }
 
-    /**
-     * The workshop's own controls, on the right of the same strip the view tabs are on.
-     *
-     * <p>They used to be a floating panel over the figure, which was wrong twice: it sat
-     * on a bar of its own at a different height from the tabs, so the scene had two
-     * toolbars that did not line up, and being a panel over the scene it showed the
-     * world through the gap around it. One strip, one height, one edge.
-     *
-     * @param taken where the view tabs stopped, so nothing is laid on top of them
-     */
+    private int left() {
+        return this.x + Metrics.PAD_TIGHT;
+    }
+
+    private int right() {
+        return this.x + this.width - Metrics.PAD_TIGHT;
+    }
+
+    /** Where the character's part of the panel ends, which is what the foot has to itself. */
+    private int figureRight() {
+        return this.x + figureWidth() - Metrics.PAD_TIGHT;
+    }
+
     /** The cameras this screen can offer: the workshop always, the world ones in one. */
     private List<CameraMode> availableCameras() {
         List<CameraMode> cameras = new ArrayList<>();
@@ -332,7 +322,25 @@ public class ScenePanel extends Element {
         return dropdown;
     }
 
-    private void layoutBar(Canvas canvas, int barY, int taken) {
+    /**
+     * What the scene is looked at <em>with</em>, along the top: the view on the left, the
+     * camera and the backdrop on the right. On a scene too narrow for that they start from
+     * the left, over as many lines as they take.
+     *
+     * @param limit how far down they may go
+     * @return the foot of the last line
+     */
+    private int layoutHead(Canvas canvas, int limit) {
+        // A dropdown and not a row of tabs. Three buttons reading "3D", "Texture" and
+        // "Les deux" say what each of them shows and never say that together they are
+        // the choice of what this panel displays — which is the one thing a stranger to
+        // the screen needs to know about them. Named, it says so before it is opened,
+        // and it is the same control as every other setting on this scene.
+        Dropdown<View> chooser = chooser(canvas, "gui.mcskincreator.view",
+                List.of(View.values()),
+                candidate -> Component.translatable(candidate.labelKey()),
+                () -> this.view,
+                this::show);
         List<Element> docked = new ArrayList<>();
 
         List<CameraMode> cameras = availableCameras();
@@ -342,40 +350,52 @@ public class ScenePanel extends Element {
                     () -> this.cameraMode, this::chooseCamera));
         }
 
-        int end = this.x + this.width - Metrics.PAD_TIGHT;
         if (this.cameraMode == CameraMode.WORKSHOP) {
             docked.add(chooser(canvas, "gui.mcskincreator.backdrop",
                     Stream.of(SceneBackdrop.values()).filter(this::offered).toList(),
                     candidate -> Component.translatable(candidate.labelKey()),
                     () -> this.backdrop, this::chooseBackdrop));
 
-            // The flat one's colour, beside it. The first to go when the bar is short:
-            // it sits at the end, and would otherwise push out the choosers it serves.
-            ColorSwatch swatch = new ColorSwatch(
-                    Component.translatable("window.mcskincreator.backdrop_color"),
-                    this.settings::color, this.chooseColor);
-            int needed = swatch.width();
-            for (Element control : docked) {
-                needed += control.width() + Metrics.SEGMENT_GAP;
-            }
-            if (this.backdrop == SceneBackdrop.PANEL && end - needed >= taken) {
-                docked.add(swatch);
+            if (this.backdrop == SceneBackdrop.PANEL) {
+                // The flat one's colour, beside it.
+                docked.add(new ColorSwatch(
+                        Component.translatable("window.mcskincreator.backdrop_color"),
+                        this.settings::color, this.chooseColor));
             }
         }
 
-        // Laid out right to left from the end of the bar, and anything that would run
-        // into the view tabs is dropped rather than drawn over them.
-        int cursorX = end;
-        for (int index = docked.size() - 1; index >= 0; index--) {
-            Element control = docked.get(index);
-            if (cursorX - control.width() < taken) {
-                continue;
-            }
-            cursorX -= control.width();
-            control.setBounds(cursorX, barY, control.width(), Metrics.TAB_HEIGHT);
-            this.controls.add(control);
-            cursorX -= Metrics.SEGMENT_GAP;
+        int room = right() - left();
+        int top = this.y + Metrics.PAD_TIGHT;
+        if (docked.isEmpty()
+                || chooser.width() + Metrics.PAD + Flow.width(docked) <= room) {
+            place(List.of(chooser), Flow.From.LEFT, right(), top, limit);
+            place(docked, Flow.From.RIGHT, right(), top, limit);
+            return top + Metrics.TAB_HEIGHT;
         }
+        docked.add(0, chooser);
+        int half = (room - Metrics.SEGMENT_GAP) / 2;
+        if (half >= Metrics.MIN_SCENE_CONTROL) {
+            // Two to a line, whatever the language makes of their names: a third line
+            // starts to cover the figure. A value too long for its half is cut there and
+            // whole in the menu.
+            for (Element control : docked) {
+                control.setBounds(0, 0, Math.min(control.width(), half), Metrics.TAB_HEIGHT);
+            }
+        }
+        for (List<Element> line : Flow.lines(docked, room)) {
+            place(line, Flow.From.LEFT, right(), top, limit);
+            top += Metrics.TAB_HEIGHT + Metrics.SEGMENT_GAP;
+        }
+        return top - Metrics.SEGMENT_GAP;
+    }
+
+    /** Places one line of controls, unless it would come down onto the ones at the foot. */
+    private void place(List<Element> line, Flow.From from, int right, int top, int limit) {
+        if (line.isEmpty() || top + Metrics.TAB_HEIGHT > limit) {
+            return;
+        }
+        Flow.place(line, from, left(), right, top, Metrics.TAB_HEIGHT);
+        this.controls.addAll(line);
     }
 
     /**
@@ -386,11 +406,14 @@ public class ScenePanel extends Element {
      * plays sat in the strip at the top was two halves of one control at opposite ends
      * of the scene. The strip above keeps what you are looking <em>with</em> — the view,
      * the camera, the backdrop — and this keeps what you are looking <em>at</em>.
+     *
+     * <p>The reminder of the gestures sits in the other corner while there is room for it
+     * beside these. When there is not it folds into a question mark, which opens it above
+     * them; it used to be drawn there regardless, half hidden under the controls.
+     *
+     * @return the top of what was placed
      */
-    private void layoutStageControls(Canvas canvas, int viewTop, int viewHeight) {
-        if (viewHeight <= 0) {
-            return;
-        }
+    private int layoutFoot(Canvas canvas) {
         List<Element> staged = new ArrayList<>();
 
         if (this.cameraMode != CameraMode.FIRST_PERSON) {
@@ -416,19 +439,27 @@ public class ScenePanel extends Element {
         recentre.withTooltip(Component.translatable("gui.mcskincreator.recentre.tooltip"));
         staged.add(recentre);
 
-        int cursorX = this.x + figureWidth() - Metrics.PAD_TIGHT;
-        int rowY = viewTop + viewHeight - Metrics.PAD_TIGHT - Metrics.TAB_HEIGHT;
-        for (int index = staged.size() - 1; index >= 0; index--) {
-            Element control = staged.get(index);
-            if (cursorX - control.width() < this.x + Metrics.PAD_TIGHT) {
-                continue;
-            }
-            cursorX -= control.width();
-            control.setBounds(cursorX, rowY, control.width(), Metrics.TAB_HEIGHT);
-            this.controls.add(control);
-            this.footLeft = cursorX;
-            cursorX -= Metrics.SEGMENT_GAP;
+        this.remindGestures = left() + reminderWidth(canvas) + Metrics.PAD + Flow.width(staged)
+                <= figureRight() && this.height >= Metrics.MIN_HEIGHT_WITH_REMINDER;
+        if (!this.remindGestures) {
+            PixelButton help = new PixelButton(Component.translatable("gui.mcskincreator.gestures"),
+                    PixelButton.Style.NORMAL, () -> this.gesturesOpen = !this.gesturesOpen);
+            help.withGlyph(PixelButton.Glyph.QUESTION);
+            help.setBounds(0, 0, Metrics.TAB_HEIGHT, Metrics.TAB_HEIGHT);
+            help.withTooltip(gestures());
+            staged.add(0, help);
         }
+
+        List<List<Element>> lines = Flow.lines(staged, figureRight() - left());
+        int bottom = this.y + this.height - Metrics.PAD_TIGHT;
+        int top = bottom - Flow.height(lines.size(), Metrics.TAB_HEIGHT);
+        for (List<Element> line : lines) {
+            if (top >= this.y) {
+                place(line, Flow.From.RIGHT, figureRight(), top, bottom);
+            }
+            top += Metrics.TAB_HEIGHT + Metrics.SEGMENT_GAP;
+        }
+        return bottom - Flow.height(lines.size(), Metrics.TAB_HEIGHT);
     }
 
     private void layoutModel(int viewTop, int viewHeight) {
@@ -635,40 +666,24 @@ public class ScenePanel extends Element {
      * four sides. A shadow is enough over a flat panel and not enough over a figure.
      */
     private void drawCorner(Canvas canvas) {
+        if (!this.remindGestures && !this.gesturesOpen) {
+            return;
+        }
         List<Component> lines = new ArrayList<>();
         Component hovered = this.hoveredLabel.get();
         if (hovered != null) {
-            lines.add(hovered);
+            lines.add(Component.literal(Marquee.cut(canvas, hovered.getString(),
+                    reminderWidth(canvas) - Metrics.PANEL_INSET * 2)));
         }
-        for (String key : gestureKeys()) {
-            lines.add(Component.translatable(key));
-        }
+        lines.addAll(gestures());
 
-        // At the full size. It was the half size on the reasoning that it is read once
-        // and is furniture after that — but it is furniture laid on a picture rather
-        // than in a panel, and four pixels of letter on a lit backdrop is not read once,
-        // it is never read at all.
         int lineHeight = canvas.lineHeight() + 1;
         int boxHeight = lines.size() * lineHeight + Metrics.PANEL_INSET * 2 - 1;
-        int boxWidth = 0;
-        for (Component line : lines) {
-            boxWidth = Math.max(boxWidth, canvas.textWidth(line));
-        }
-        boxWidth += Metrics.PANEL_INSET * 2;
+        int boxWidth = reminderWidth(canvas);
 
-        int boxX = this.x + Metrics.PAD_TIGHT;
-        int boxY = this.y + this.height - Metrics.PAD_TIGHT - boxHeight;
-        if (boxX + boxWidth > this.footLeft) {
-            // Beside the texture there is not the width for both: it goes above them.
-            boxY -= Metrics.TAB_HEIGHT + Metrics.PAD_TIGHT;
-        }
-        // Between two wide columns the dock reaches this corner, and was drawn over the
-        // reminder: it stands above the dock then.
-        for (Element control : this.controls) {
-            if (control.x() < boxX + boxWidth && control.y() + control.height() > boxY) {
-                boxY = control.y() - Metrics.PAD_TIGHT - boxHeight;
-            }
-        }
+        int boxX = left();
+        int boxY = (this.remindGestures ? this.y + this.height : this.footTop)
+                - Metrics.PAD_TIGHT - boxHeight;
         Surface.panel(canvas, boxX, boxY, boxWidth, boxHeight);
 
         for (int index = 0; index < lines.size(); index++) {
@@ -677,6 +692,23 @@ public class ScenePanel extends Element {
                     boxY + Metrics.PANEL_INSET + index * lineHeight,
                     isLabel ? Palette.INK_HOVERED : Palette.INK_MUTED);
         }
+    }
+
+    /** How wide the box of the corner is: what its longest gesture takes, and its frame. */
+    private int reminderWidth(Canvas canvas) {
+        int widest = 0;
+        for (Component line : gestures()) {
+            widest = Math.max(widest, canvas.textWidth(line));
+        }
+        return widest + Metrics.PANEL_INSET * 2;
+    }
+
+    private List<Component> gestures() {
+        List<Component> lines = new ArrayList<>();
+        for (String key : gestureKeys()) {
+            lines.add(Component.translatable(key));
+        }
+        return lines;
     }
 
     /**

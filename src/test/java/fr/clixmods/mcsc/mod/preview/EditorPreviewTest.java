@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -25,8 +26,10 @@ import org.junit.jupiter.api.Test;
 
 import fr.clixmods.mcsc.mod.paint.SheetView;
 import fr.clixmods.mcsc.mod.ui.EditorScale;
+import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.PanelWidths;
 import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
+import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.PanelRail;
 
 /**
@@ -68,7 +71,8 @@ class EditorPreviewTest {
     void theEditorRendersAtEverySizeTheGameGivesIt() throws IOException {
         Files.createDirectories(OUTPUT);
         for (int[] window : WINDOWS) {
-            int scale = EditorScale.scaleFor(window[1], window[2]);
+            int scale = EditorScale.scaleFor(window[0], window[1], window[2],
+                    EditorScale.AUTOMATIC);
             int width = window[0] / scale;
             int height = window[1] / scale;
             String name = window[0] + "x" + window[1];
@@ -95,7 +99,7 @@ class EditorPreviewTest {
         EditorPreview preview = new EditorPreview()
                 .withCatalog(EditorPreview.sampleCatalog())
                 .withLayers(5);
-        int scale = EditorScale.scaleFor(1080, 4);
+        int scale = EditorScale.scaleFor(1920, 1080, 4, EditorScale.AUTOMATIC);
         BufferedImage screen = preview.render(1920 / scale, 1080 / scale, scale);
         int layers = preview.chrome().layers().x() * scale;
         int library = preview.chrome().library().width() * scale;
@@ -113,6 +117,52 @@ class EditorPreviewTest {
                                int x, int y, int width, int height) throws IOException {
         ImageIO.write(preview.magnify(preview.crop(screen, x, y, width, height), 3), "png",
                 OUTPUT.resolve("detail-" + name + ".png").toFile());
+    }
+
+    /** The sizes a player can ask for by hand, in the window most of them have. */
+    @Test
+    void theEditorRendersAtEveryChosenSize() throws IOException {
+        Files.createDirectories(OUTPUT);
+        for (int chosen = 1; chosen <= 4; chosen++) {
+            ImageIO.write(EditorPreview.of(1920 / chosen, 1080 / chosen, chosen), "png",
+                    OUTPUT.resolve("1920x1080@" + chosen + ".png").toFile());
+        }
+    }
+
+    /** In a game the scene has two more settings, and the smallest window has to take them. */
+    @Test
+    void theEditorRendersInAWorld() throws IOException {
+        Files.createDirectories(OUTPUT);
+        ImageIO.write(new EditorPreview(EditorPreview.LONGEST_LANGUAGE, true)
+                        .withCatalog(EditorPreview.sampleCatalog()).withLayers(5)
+                        .render(640, 360, 2), "png",
+                OUTPUT.resolve("1280x720-world.png").toFile());
+        ImageIO.write(new EditorPreview(EditorPreview.LONGEST_LANGUAGE, true)
+                        .withCatalog(EditorPreview.sampleCatalog()).withLayers(5)
+                        .render(960, 540, 2), "png",
+                OUTPUT.resolve("1920x1080-world.png").toFile());
+    }
+
+    /** Each menu of the smallest window, open: none may leave the screen. */
+    @Test
+    void theMenusRenderOpen() throws IOException {
+        Files.createDirectories(OUTPUT);
+        List<Element> menus = laidOut(640, 360).elements().stream()
+                .filter(Dropdown.class::isInstance).toList();
+        for (int index = 0; index < menus.size(); index++) {
+            int[] box = menus.get(index).hitBox();
+            ImageIO.write(laidOut(640, 360)
+                            .pressing(element -> Arrays.equals(element.hitBox(), box))
+                            .render(640, 360, 2), "png",
+                    OUTPUT.resolve("1280x720-menu-" + index + ".png").toFile());
+        }
+    }
+
+    private static EditorPreview laidOut(int width, int height) {
+        EditorPreview preview = new EditorPreview(EditorPreview.LONGEST_LANGUAGE, true)
+                .withCatalog(EditorPreview.sampleCatalog()).withLayers(5);
+        preview.render(width, height);
+        return preview;
     }
 
     /** The design size on its own, drawn four times up, to be looked at closely. */

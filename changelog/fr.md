@@ -20,6 +20,7 @@
 - Ajout de l'ouverture d'un projet `.json` enregistré ici ou sur le site, en le déposant sur la fenêtre du jeu ou depuis le dossier d'import. Il devient un nouveau skin dans *Mes skins*, et vous êtes prévenu si un de ses éléments n'est plus dans la bibliothèque.
 - Ajout du dessin sur la texture du skin : crayon, gomme, pot de peinture, pipette, lignes, rectangles et outil d'ombrage, avec plusieurs tailles de pinceau, un miroir gauche/droite et vos dernières couleurs. Choisissez l'affichage *Texture* ou *Les deux*, et zoomez avec la molette.
 - Ajout de la peinture directement sur le personnage en 3D, dans l'affichage *Les deux*. *Externe seul* et *Interne seul* limitent le pinceau aux vêtements ou à la peau dessous.
+- Ajout d'un menu *Taille* dans la barre du haut, pour agrandir ou réduire l'éditeur sans toucher à la Taille de l'interface du jeu. *Auto* suit votre fenêtre.
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.
@@ -30,6 +31,9 @@
 - Survoler un skin dans *Modèles* ou *Mes skins* le montre maintenant sur le personnage, avec ses calques à côté. Les deux s'ouvrent désormais à gauche et non plus devant le personnage, que vous pouvez toujours tourner et zoomer.
 - Les champs de texte acceptent maintenant le texte collé.
 - L'éditeur retient maintenant votre *Fond*, et vous laisse aussi le choisir depuis le menu principal.
+- L'éditeur est plus lisible : les noms, les catégories et les réglages sont maintenant écrits jusqu'à deux fois plus gros, et l'éditeur grandit avec votre fenêtre.
+- Toutes les catégories de la bibliothèque sont maintenant dans une seule liste à côté des éléments, à un clic, au lieu de deux menus.
+- Les barres d'opacité, de teinte, de saturation et de luminosité tiennent maintenant sur une ligne chacune, ce qui laisse plus de place aux calques. Un clic droit sur une barre la réinitialise.
 
 ### Corrections
 - Correction des champs de texte de l'éditeur qui ignoraient tout ce que vous tapiez : la recherche de la bibliothèque, le nom d'un skin ou d'un export, et le code couleur. (Minecraft 26.3 et plus.)
@@ -40,6 +44,8 @@
 - Correction des crédits des skins par défaut de Minecraft, comme Steve et Alex, qui disaient qu'ils ne sont pas publiés ici.
 - Correction de la recherche de la bibliothèque qui laissait des résultats de côté au-delà de 500.
 - Correction de l'aperçu d'un élément ou d'une tenue qui disparaissait quand vous reveniez sur le précédent avec la souris.
+- Correction des commandes qui se chevauchaient ou disparaissaient autour de l'aperçu dans les petites fenêtres.
+- Correction de la Taille de l'interface qui revenait à la mauvaise valeur après un redimensionnement de la fenêtre avec l'éditeur ouvert.
 
 ## 0.6.0 — 2026-12-26
 
