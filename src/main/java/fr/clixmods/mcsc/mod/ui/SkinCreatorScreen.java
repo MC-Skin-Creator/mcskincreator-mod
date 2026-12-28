@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -42,6 +43,7 @@ import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.project.CurrentProject;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.Layer;
+import fr.clixmods.mcsc.mod.project.RandomSkin;
 import fr.clixmods.mcsc.mod.project.SavedSkin;
 import fr.clixmods.mcsc.mod.project.SkinLibrary;
 import fr.clixmods.mcsc.mod.project.SkinProject;
@@ -274,6 +276,10 @@ public class SkinCreatorScreen extends Screen {
 
     /** The model chosen before the saved skins were read, opened once they are; or null. */
     private CatalogModel awaitedModel;
+    /** Whether a random skin was asked for before the saved skins were read. */
+    private boolean awaitedDraw;
+    /** The random skin last drawn, while the next draw may take its place; or null. */
+    private SavedSkin lastDraw;
     /** Where they are kept: a folder on this machine, and nowhere else. */
     private final SkinLibrary skinLibrary = new SkinLibrary(
             Platform.configDir().resolve("mcskincreator").resolve("skins"));
@@ -336,7 +342,8 @@ public class SkinCreatorScreen extends Screen {
                     new GameCamera(Minecraft.getInstance()),
                     this::relayout, () -> this.hoveredLabel);
             this.layers = new LayersPanel(this.project, this.sprites::get,
-                    this.history, this::relayout, this::revealLibrary, this::openImport,
+                    this.history, this::relayout, this::revealLibrary,
+                    this::drawRandom, () -> RandomSkin.available(catalog), this::openImport,
                     this::peekLayer, this::openColor);
             this.chrome = new EditorChrome(this.topBar, this.library, this.scene, this.layers,
                     this::relayout);
@@ -1150,6 +1157,64 @@ public class SkinCreatorScreen extends Screen {
         relayout();
     }
 
+    /**
+     * Dresses a character at random, in the style the library shows.
+     *
+     * <p>The skin being edited stays in "My skins" and the draw opens a new entry, as a
+     * starter model does. Drawing again replaces a draw nobody has done anything with,
+     * so looking for a good one leaves a single entry behind; an undo brings the
+     * previous draw back.
+     */
+    private void drawRandom() {
+        if (this.skins == SkinsWindow.Library.LOADING) {
+            loadSkins();
+        }
+        if (this.skins.loading()) {
+            // The names already taken are not known yet: loadSkins draws it.
+            this.awaitedDraw = true;
+            return;
+        }
+        String language = this.minecraft.options.languageCode;
+        List<Layer> drawn = RandomSkin.draw(catalog.in(style), language, new Random());
+        if (drawn.isEmpty()) {
+            return;
+        }
+        if (this.current == null) {
+            this.history.record();
+            this.project.replaceLayers(drawn);
+            relayout();
+            return;
+        }
+        if (this.lastDraw != null && this.lastDraw.sameSkin(inProgress())) {
+            this.history.record();
+            this.project.replaceLayers(drawn);
+        } else {
+            persistNow();
+            boolean untouched = untouched(language);
+            this.project.replaceLayers(drawn);
+            this.history.clear();
+            String name = SavedSkin.uniqueName(
+                    Component.translatable("project.mcskincreator.random").getString(),
+                    takenNames(untouched ? this.current.id() : null));
+            if (untouched) {
+                this.current = new SavedSkin(this.current.id(), name, this.current.at(), this.current.data());
+                this.persisted = "";
+                persistNow();
+            } else {
+                startProject(name);
+            }
+            this.toasts.ok(Component.translatable("toast.mcskincreator.model_opened", name, drawn.size()));
+        }
+        this.lastDraw = inProgress();
+        relayout();
+    }
+
+    /** The project in progress with the stack as it is now, written down or not. */
+    private SavedSkin inProgress() {
+        return new SavedSkin(this.current.id(), this.current.name(), this.current.at(),
+                JsonParser.parseString(ProjectJson.project(this.project)).getAsJsonObject());
+    }
+
     /** Whether the stack is still the plain skin "New" starts from, with nothing done to it. */
     private boolean untouched(String language) {
         SkinProject fresh = new SkinProject();
@@ -1373,6 +1438,7 @@ public class SkinCreatorScreen extends Screen {
         int dropped = ProjectJson.read(skin.data(), this.project, catalog,
                 this.minecraft.options.languageCode);
         this.history.clear();
+        this.lastDraw = null;   // a draw opened again from the library was kept on purpose
         this.current = skin;
         // What was read, not what was stored: a layer the catalogue dropped is missing
         // from the stack, and writing the stack back unasked would drop it from the
@@ -1673,6 +1739,10 @@ public class SkinCreatorScreen extends Screen {
         if (model != null) {
             chooseModel(model);
         }
+        if (this.awaitedDraw) {
+            this.awaitedDraw = false;
+            drawRandom();
+        }
     }
 
     /**
@@ -1955,6 +2025,7 @@ public class SkinCreatorScreen extends Screen {
         }
         wearLocally(sheet, model);
         this.toasts.ok(Component.translatable("toast.mcskincreator.applied"));
+        this.lastDraw = null;
         // The project is what was applied: it is written down now rather than after
         // the debounce, so the library shows it as it went up.
         persistNow();
@@ -2055,6 +2126,7 @@ public class SkinCreatorScreen extends Screen {
         this.toasts.succeeded(Export.KIND);
         this.toasts.ok(Component.translatable("toast.mcskincreator.exported",
                 written.getFileName().toString()));
+        this.lastDraw = null;
         persistNow();
     }
 

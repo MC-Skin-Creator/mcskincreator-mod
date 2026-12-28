@@ -4,6 +4,7 @@
 
 ### Novedades
 - Añadidos los cuatro estilos del sitio encima de la biblioteca y en *Modelos*: *Clásico*, *Bare Bones*, *Degradado* y *Degradado +*. Los elementos, los conjuntos, los modelos y la búsqueda siguen el que elijas.
+- Añadido un botón *Aleatorio* encima de las capas, que viste a un personaje al azar en el estilo elegido. La skin que estabas editando se queda en *Mis skins*, y una skin aleatoria que no toques se sustituye por la siguiente.
 
 ### Mejoras
 - La biblioteca muestra cada elemento una sola vez en lugar de cuatro, y el editor usa mucha menos memoria una vez abierto *Modelos*.

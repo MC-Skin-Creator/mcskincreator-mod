@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 import com.mojang.blaze3d.platform.InputConstants;
@@ -62,6 +63,8 @@ public class LayersPanel extends Panel {
     private final History history;
     private final Runnable relayout;
     private final Runnable onAddRequested;
+    private final Runnable onRandom;
+    private final BooleanSupplier hasRandom;
     private final Runnable onImportRequested;
     private final java.util.function.Consumer<Layer> onPeek;
     private final java.util.function.BiConsumer<Layer, String> onColorRequested;
@@ -85,7 +88,8 @@ public class LayersPanel extends Panel {
 
     public LayersPanel(SkinProject project,
                        Function<String, CategorySprites> sprites, History history,
-                       Runnable relayout, Runnable onAddRequested, Runnable onImportRequested,
+                       Runnable relayout, Runnable onAddRequested,
+                       Runnable onRandom, BooleanSupplier hasRandom, Runnable onImportRequested,
                        java.util.function.Consumer<Layer> onPeek,
                        java.util.function.BiConsumer<Layer, String> onColorRequested) {
         super("panel.mcskincreator.layers", false);
@@ -94,6 +98,8 @@ public class LayersPanel extends Panel {
         this.history = history;
         this.relayout = relayout;
         this.onAddRequested = onAddRequested;
+        this.onRandom = onRandom;
+        this.hasRandom = hasRandom;
         this.onImportRequested = onImportRequested;
         this.onPeek = onPeek;
         this.onColorRequested = onColorRequested;
@@ -145,6 +151,17 @@ public class LayersPanel extends Panel {
         add.setBounds(this.foldButton.x() - add.width() - Metrics.PAD_HAIR,
                 this.foldButton.y(), add.width(), Metrics.HEADER_BUTTON);
         this.fixed.add(addChild(add));
+
+        if (this.hasRandom.getAsBoolean()) {
+            PixelButton random = new PixelButton(Component.translatable("gui.mcskincreator.random"),
+                    PixelButton.Style.NORMAL, this.onRandom);
+            random.withTooltip(Component.translatable("gui.mcskincreator.random.tooltip"));
+            int randomRight = add.x() - Metrics.PAD_HAIR;
+            random.fitWithin(canvas, randomRight - titleRight(canvas) - Metrics.PAD_TIGHT);
+            random.setBounds(randomRight - random.width(), this.foldButton.y(),
+                    random.width(), Metrics.HEADER_BUTTON);
+            this.fixed.add(addChild(random));
+        }
 
         int left = contentLeft();
         int cursorY = this.y + header + Metrics.PAD_TIGHT;

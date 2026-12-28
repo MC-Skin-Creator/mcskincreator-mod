@@ -127,6 +127,23 @@ class EditorInputTest {
                 gradient.stream().map(CatalogItem::name).toList());
     }
 
+    /** The random button needs something to draw from, and is absent until there is. */
+    @Test
+    void theRandomButtonWaitsForACatalogue() {
+        EditorPreview empty = new EditorPreview("en_us");
+        empty.render(WIDTH, HEIGHT);
+        assertFalse(hasButton(empty, "Random"));
+
+        EditorPreview loaded = new EditorPreview("en_us").withCatalog(EditorPreview.sampleCatalog());
+        loaded.render(WIDTH, HEIGHT);
+        assertTrue(hasButton(loaded, "Random"));
+    }
+
+    private static boolean hasButton(EditorPreview preview, String label) {
+        return preview.elements().stream().filter(PixelButton.class::isInstance).map(PixelButton.class::cast)
+                .anyMatch(button -> button.label().getString().equals(label));
+    }
+
     private static List<CatalogItem> tiles(EditorPreview preview) {
         return preview.elements().stream().filter(ItemTile.class::isInstance)
                 .map(element -> ((ItemTile) element).item()).toList();

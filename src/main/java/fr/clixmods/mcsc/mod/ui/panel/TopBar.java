@@ -34,11 +34,10 @@ import net.minecraft.resources.Identifier;
  * runs from the mark leftwards, and when the window is too narrow the buttons furthest
  * from either end are dropped rather than wrapped onto a second row the bar has not got.
  *
- * <p>Two of the site's controls are deliberately absent. The random outfit has nothing
- * behind it yet, and a button whose target is empty disappears instead of opening onto
- * nothing — which is also why the models button only appears once the catalogue turns
- * out to carry some. The language picker is gone for a different reason: in the game
- * the language is the game's, and the mod follows it.
+ * <p>A button whose target is empty disappears instead of opening onto nothing, which is
+ * why the models button only appears once the catalogue turns out to carry some. The
+ * site's language picker is deliberately absent: in the game the language is the game's,
+ * and the mod follows it.
  */
 public class TopBar extends Element {
     /**

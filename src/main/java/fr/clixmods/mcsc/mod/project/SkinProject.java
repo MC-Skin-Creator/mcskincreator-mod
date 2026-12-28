@@ -155,6 +155,14 @@ public final class SkinProject {
         return stacked;
     }
 
+    /** Replaces the whole stack, bottom first, and keeps the player model. */
+    public void replaceLayers(List<Layer> stack) {
+        this.layers.clear();
+        this.layers.addAll(stack);
+        this.selected = stack.isEmpty() ? null : stack.get(stack.size() - 1);
+        touch();
+    }
+
     /**
      * Starts again from a bare body: the plain skin the catalogue calls
      * {@value #DEFAULT_SKIN}, on the wide model.

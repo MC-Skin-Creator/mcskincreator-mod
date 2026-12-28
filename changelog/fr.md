@@ -4,6 +4,7 @@
 
 ### Nouveautés
 - Ajout des quatre styles du site au-dessus de la bibliothèque et dans *Modèles* : *Classique*, *Bare Bones*, *Dégradé* et *Dégradé +*. Les éléments, les tenues, les modèles et la recherche suivent celui que vous choisissez.
+- Ajout d'un bouton *Aléatoire* au-dessus des calques, qui habille un personnage au hasard dans le style choisi. Le skin que vous modifiiez reste dans *Mes skins*, et un skin aléatoire auquel vous ne touchez pas est remplacé par le suivant.
 
 ### Améliorations
 - La bibliothèque montre chaque élément une seule fois au lieu de quatre, et l'éditeur prend beaucoup moins de mémoire une fois *Modèles* ouvert.

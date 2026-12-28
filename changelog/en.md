@@ -4,6 +4,7 @@
 
 ### New
 - Added the site's four styles above the library and in *Models*: *Classic*, *Bare Bones*, *Gradient* and *Gradient +*. Items, outfits, models and the search follow the one you choose.
+- Added a *Random* button above the layers, which dresses a character at random in the style you chose. The skin you were editing stays in *My skins*, and a random skin you leave untouched is replaced by the next one.
 
 ### Improved
 - The library shows each item once instead of four times, and the editor uses much less memory once *Models* is open.
