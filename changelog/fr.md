@@ -4,6 +4,8 @@
 
 ### Nouveautés
 - Ajout des quatre styles du site au-dessus de la bibliothèque et dans *Modèles* : *Classique*, *Bare Bones*, *Dégradé* et *Dégradé +*. Les éléments, les tenues, les modèles et la recherche suivent celui que vous choisissez.
+- Ajout de l'import d'un skin depuis un fichier PNG : déposez-le sur la fenêtre du jeu quand l'éditeur est ouvert, ou mettez-le dans le dossier d'import. Il s'ouvre comme un nouveau skin dans *Mes skins*, ou se pose en calque par-dessus le skin en cours.
+- Les skins importés peuvent faire 64 sur 64, l'ancien format 64 sur 32, ou être une version agrandie de l'un des deux. L'éditeur devine si les bras sont classiques ou fins, et vous pouvez le changer.
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.

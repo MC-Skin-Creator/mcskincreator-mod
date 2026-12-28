@@ -93,20 +93,44 @@ public final class SkinProject {
      *
      * @return the layer that ended up in the stack, or null when it was full
      */
-    public Layer add(CatalogCategory category, CatalogItem item, String languageCode) {
-        Layer layer = new Layer(category, item, languageCode);
-        if (category.single()) {
-            this.layers.removeIf(existing -> existing.categoryId().equals(category.id()));
-            this.layers.add(0, layer);
-        } else {
-            if (this.layers.size() >= MAX_LAYERS) {
-                return null;
-            }
-            this.layers.add(layer);
+    public ElementLayer add(CatalogCategory category, CatalogItem item, String languageCode) {
+        ElementLayer layer = new ElementLayer(category, item, languageCode);
+        if (!category.single()) {
+            return addOnTop(layer) ? layer : null;
         }
+        this.layers.removeIf(existing -> existing instanceof ElementLayer element
+                && element.categoryId().equals(category.id()));
+        this.layers.add(0, layer);
         this.selected = layer;
         touch();
         return layer;
+    }
+
+    /**
+     * Puts a layer on top of the stack as it is, whatever its category, and selects it.
+     *
+     * @return false, changing nothing, when the stack is full
+     */
+    public boolean addOnTop(Layer layer) {
+        if (isFull()) {
+            return false;
+        }
+        this.layers.add(layer);
+        this.selected = layer;
+        touch();
+        return true;
+    }
+
+    /** Whether the stack holds as many layers as a project may. */
+    public boolean isFull() {
+        return this.layers.size() >= MAX_LAYERS;
+    }
+
+    /** Starts over from one layer and nothing else, on the player model given. */
+    public void startFrom(Layer layer, SkinModel model) {
+        this.layers.clear();
+        this.model = model;
+        addOnTop(layer);
     }
 
     /**
@@ -145,7 +169,7 @@ public final class SkinProject {
                     .filter(candidate -> candidate.id().equals(piece.itemId()))
                     .findFirst()
                     .orElse(null);
-            Layer layer = item == null ? null : add(category, item, languageCode);
+            ElementLayer layer = item == null ? null : add(category, item, languageCode);
             if (layer != null) {
                 piece.colors().forEach(layer::setColor);
                 stacked++;
@@ -203,10 +227,10 @@ public final class SkinProject {
     /** Duplicates a layer straight above the one it was copied from. */
     public Layer duplicate(Layer layer) {
         int index = this.layers.indexOf(layer);
-        if (index < 0 || this.layers.size() >= MAX_LAYERS) {
+        if (index < 0 || isFull()) {
             return null;
         }
-        Layer copy = layer.copy();
+        Layer copy = layer.duplicate();
         this.layers.add(index + 1, copy);
         this.selected = copy;
         touch();

@@ -66,6 +66,14 @@ public final class CategorySprites implements AutoCloseable {
      * sprites, and that is work for a thread nobody is watching a frame on.
      */
     public static Prepared prepare(List<byte[]> buffers) {
+        return prepare(buffers, false);
+    }
+
+    /**
+     * @param slim whether to read the arms as the slim model's, for whole skins rather
+     *             than the elements of an atlas, which carries each cut on its own
+     */
+    static Prepared prepare(List<byte[]> buffers, boolean slim) {
         int rows = Math.max(1, (buffers.size() + COLUMNS - 1) / COLUMNS);
         int width = COLUMNS * FrontSprite.WIDTH;
         int height = rows * FrontSprite.HEIGHT;
@@ -75,7 +83,7 @@ public final class CategorySprites implements AutoCloseable {
         for (int index = 0; index < buffers.size(); index++) {
             int left = index % COLUMNS * FrontSprite.WIDTH;
             int top = index / COLUMNS * FrontSprite.HEIGHT;
-            FrontSprite.draw(buffers.get(index), false, pixels, width, left, top);
+            FrontSprite.draw(buffers.get(index), slim, pixels, width, left, top);
             measure(pixels, width, left, top, bounds, index * 4);
         }
         return new Prepared(PackedSkin.of(buffers), rows, pixels, bounds);

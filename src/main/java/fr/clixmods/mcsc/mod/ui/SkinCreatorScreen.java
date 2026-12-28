@@ -40,8 +40,10 @@ import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.CatalogWork;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.project.CurrentProject;
+import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.Layer;
+import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.project.SavedSkin;
 import fr.clixmods.mcsc.mod.project.SkinLibrary;
 import fr.clixmods.mcsc.mod.project.SkinProject;
@@ -53,7 +55,10 @@ import fr.clixmods.mcsc.mod.scene.GameCamera;
 import fr.clixmods.mcsc.mod.skin.AppliedSkin;
 import fr.clixmods.mcsc.mod.skin.CategorySprites;
 import fr.clixmods.mcsc.mod.skin.Composite;
+import fr.clixmods.mcsc.mod.skin.FrontView;
 import fr.clixmods.mcsc.mod.skin.Highlight;
+import fr.clixmods.mcsc.mod.skin.LayerPicture;
+import fr.clixmods.mcsc.mod.skin.PaintSprites;
 import fr.clixmods.mcsc.mod.skin.ReadyMadeSheet;
 import fr.clixmods.mcsc.mod.skin.ReadyMadeSkins;
 import fr.clixmods.mcsc.mod.skin.PreviewSkin;
@@ -72,8 +77,9 @@ import fr.clixmods.mcsc.mod.ui.window.AboutWindow;
 import fr.clixmods.mcsc.mod.ui.window.CardWindow;
 import fr.clixmods.mcsc.mod.ui.window.ColorWindow;
 import fr.clixmods.mcsc.mod.ui.window.ConfirmWindow;
-import fr.clixmods.mcsc.mod.ui.window.ModalWindow;
 import fr.clixmods.mcsc.mod.ui.window.CreditsWindow;
+import fr.clixmods.mcsc.mod.ui.window.ImportWindow;
+import fr.clixmods.mcsc.mod.ui.window.ModalWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModelsWindow;
 import fr.clixmods.mcsc.mod.ui.window.NameWindow;
 import fr.clixmods.mcsc.mod.ui.window.SkinsWindow;
@@ -175,6 +181,8 @@ public class SkinCreatorScreen extends Screen {
     /** One sheet of thumbnails per category, as its atlas arrives. */
     private final Map<String, CategorySprites> sprites = new HashMap<>();
     private final Set<String> requestedAtlases = new HashSet<>();
+    /** The pictures of the drawing layers, which no atlas carries. */
+    private final PaintSprites paintSprites = new PaintSprites();
     /** The front views of the saved skins, kept beside them in the library folder. */
     private final SkinThumbnails skinThumbnails = new SkinThumbnails();
     /** Provenance sheets already fetched, by {@code category/element}. */
@@ -275,8 +283,10 @@ public class SkinCreatorScreen extends Screen {
     /** The library of saved skins, as the window showing it reads it. */
     private SkinsWindow.Library skins = SkinsWindow.Library.LOADING;
 
-    /** The model chosen before the saved skins were read, opened once they are; or null. */
-    private CatalogModel awaitedModel;
+    /** The skin asked for before the saved ones were read, opened once they are; or null. */
+    private Runnable awaitedSkin;
+    /** The file being imported, and the folder it may come from. */
+    private SkinImporter importer;
     /** Where they are kept: a folder on this machine, and nowhere else. */
     private final SkinLibrary skinLibrary = new SkinLibrary(
             Platform.configDir().resolve("mcskincreator").resolve("skins"));
@@ -339,7 +349,8 @@ public class SkinCreatorScreen extends Screen {
             this.scene = new ScenePanel(this.preview, new PlayerFigure(this.preview),
                     new GameCamera(Minecraft.getInstance()),
                     this::relayout, () -> this.hoveredLabel);
-            this.layers = new LayersPanel(this.project, this.sprites::get,
+            this.importer = new SkinImporter(this.minecraft, this::relayout);
+            this.layers = new LayersPanel(this.project, this::picture,
                     this.history, this::relayout, this::revealLibrary, this::openImport,
                     this::peekLayer, this::openColor);
             this.chrome = new EditorChrome(this.topBar, this.library, this.scene, this.layers,
@@ -394,7 +405,8 @@ public class SkinCreatorScreen extends Screen {
     // ------------------------------------------------------------------ the stack
 
     private boolean isUsed(CatalogItem item) {
-        return this.project.layers().stream().anyMatch(layer -> layer.itemId().equals(item.id()));
+        return this.project.layers().stream().anyMatch(layer -> layer instanceof ElementLayer element
+                && element.itemId().equals(item.id()));
     }
 
     private void stack(ItemTile tile) {
@@ -509,10 +521,30 @@ public class SkinCreatorScreen extends Screen {
         }
     }
 
-    /** The layer's own 64x64, straight out of the atlas its category arrived in. */
+    /** The layer's own 64x64: a drawing's pixels, or the atlas its category arrived in. */
     private byte[] layerBuffer(Layer layer) {
-        return buffer(this.sprites.get(layer.categoryId()),
-                layer.atlasIndex(this.project.isSlim()));
+        return Composite.buffer(layer, this.project.isSlim(), this::atlasBuffer);
+    }
+
+    /** Where the picture on a layer's row is. */
+    private LayerPicture picture(Layer layer) {
+        if (layer instanceof PaintLayer paint) {
+            return this.paintSprites.of(paint.pixels(), this.project.isSlim());
+        }
+        ElementLayer element = (ElementLayer) layer;
+        return new LayerPicture(this.sprites.get(element.categoryId()),
+                element.atlasIndex(this.project.isSlim()));
+    }
+
+    /** The buffers of the drawing layers in the stack, bottom to top. */
+    private List<byte[]> drawings() {
+        List<byte[]> drawings = new ArrayList<>();
+        for (Layer layer : this.project.layers()) {
+            if (layer instanceof PaintLayer paint) {
+                drawings.add(paint.pixels());
+            }
+        }
+        return drawings;
     }
 
     /** The base every blend is laid on: the composed stack, decoded once and kept. */
@@ -606,6 +638,7 @@ public class SkinCreatorScreen extends Screen {
             this.shownRevision = this.project.revision();
             this.composedAtlases = this.atlasRevision;
             this.preview.model(this.project.model());
+            this.paintSprites.retain(drawings());
             // What was laid over the old stack no longer fits the new one.
             this.hovered = null;
             compose();
@@ -621,6 +654,9 @@ public class SkinCreatorScreen extends Screen {
         }
 
         long now = System.currentTimeMillis();
+        if (this.window instanceof ImportWindow) {
+            this.importer.tick(now);
+        }
         if (this.settling != null) {
             settle(now);
         }
@@ -701,10 +737,11 @@ public class SkinCreatorScreen extends Screen {
      */
     private void requestStackAtlases() {
         for (Layer layer : this.project.layers()) {
-            if (this.requestedAtlases.contains(layer.categoryId())) {
+            if (!(layer instanceof ElementLayer element)
+                    || this.requestedAtlases.contains(element.categoryId())) {
                 continue;
             }
-            catalog.category(layer.categoryId()).ifPresent(category -> {
+            catalog.category(element.categoryId()).ifPresent(category -> {
                 this.requestedAtlases.add(category.id());
                 requestAtlas(category);
             });
@@ -1122,7 +1159,7 @@ public class SkinCreatorScreen extends Screen {
         closeWindow();
         if (this.skins.loading()) {
             // The names already taken are not known yet: loadSkins opens it.
-            this.awaitedModel = model;
+            this.awaitedSkin = () -> chooseModel(model);
             return;
         }
         if (this.current == null) {
@@ -1136,12 +1173,26 @@ public class SkinCreatorScreen extends Screen {
             this.toasts.failed("readymade", Component.translatable("toast.mcskincreator.model_empty"));
             return;
         }
+        String name = openAsNewSkin(name(model.name()).getString(),
+                () -> this.project.apply(model, catalog, language));
+        this.toasts.succeeded("readymade");
+        this.toasts.ok(Component.translatable("toast.mcskincreator.model_opened", name,
+                this.project.layers().size()));
+        relayout();
+    }
+
+    /**
+     * Files what {@code fill} puts on the stack as a skin of its own, and makes it the
+     * project in progress. The one being left is written down first.
+     *
+     * @return the name it got: {@code base}, numbered when it is taken
+     */
+    private String openAsNewSkin(String base, Runnable fill) {
         persistNow();
-        boolean untouched = untouched(language);
-        int stacked = this.project.apply(model, catalog, language);
+        boolean untouched = this.current != null && untouched(this.minecraft.options.languageCode);
+        fill.run();
         this.history.clear();
-        String name = SavedSkin.uniqueName(name(model.name()).getString(),
-                takenNames(untouched ? this.current.id() : null));
+        String name = SavedSkin.uniqueName(base, takenNames(untouched ? this.current.id() : null));
         if (untouched) {
             this.current = new SavedSkin(this.current.id(), name, this.current.at(), this.current.data());
             this.persisted = "";
@@ -1149,9 +1200,7 @@ public class SkinCreatorScreen extends Screen {
         } else {
             startProject(name);
         }
-        this.toasts.succeeded("readymade");
-        this.toasts.ok(Component.translatable("toast.mcskincreator.model_opened", name, stacked));
-        relayout();
+        return name;
     }
 
     /** Whether the stack is still the plain skin "New" starts from, with nothing done to it. */
@@ -1303,7 +1352,7 @@ public class SkinCreatorScreen extends Screen {
     private List<CreditsWindow.Entry> creditsEntries() {
         Map<CatalogWork, List<String>> used = new LinkedHashMap<>();
         for (Layer layer : this.project.layers()) {
-            CatalogItem item = itemOf(layer).orElse(null);
+            CatalogItem item = layer instanceof ElementLayer element ? itemOf(element).orElse(null) : null;
             if (item == null || CatalogWork.IN_HOUSE.equals(item.credit())) {
                 continue;
             }
@@ -1328,7 +1377,7 @@ public class SkinCreatorScreen extends Screen {
     }
 
     /** The catalogue entry a layer was stacked from, which it may have outlived. */
-    private Optional<CatalogItem> itemOf(Layer layer) {
+    private static Optional<CatalogItem> itemOf(ElementLayer layer) {
         return catalog.category(layer.categoryId()).flatMap(category -> category.items().stream()
                 .filter(item -> item.id().equals(layer.itemId()))
                 .findFirst());
@@ -1367,7 +1416,8 @@ public class SkinCreatorScreen extends Screen {
         this.sessionStarted = true;
 
         CurrentProject.State state = CurrentProject.get();
-        if (state != null && state.project() != null) {
+        // A skin imported before the catalogue arrived is already the project in progress.
+        if (this.current == null && state != null && state.project() != null) {
             resume(state.project());
         }
         this.checkRevision = this.project.revision();
@@ -1625,7 +1675,7 @@ public class SkinCreatorScreen extends Screen {
         persistNow();
         open(new SkinsWindow(this::library, this::currentId, this.skinThumbnails,
                 new SkinsWindow.Actions(this::openSavedSkin, this::openRename, this::duplicateSkin,
-                        this::askDeleteSavedSkin, this::startOver)));
+                        this::askDeleteSavedSkin, this::startOver, this::openImport)));
         loadSkins();
     }
 
@@ -1657,7 +1707,7 @@ public class SkinCreatorScreen extends Screen {
                         MCSkinCreatorClient.LOGGER.warn("Reading the saved skins failed", failure);
                         this.skins = new SkinsWindow.Library(List.of(), false,
                                 Component.translatable("skins.mcskincreator.read_failed"));
-                        openAwaitedModel();
+                        openAwaitedSkin();
                         relayout();
                         return;
                     }
@@ -1668,16 +1718,16 @@ public class SkinCreatorScreen extends Screen {
                         // Only in the config file so far: it goes into the library now.
                         upload(this.current);
                     }
-                    openAwaitedModel();
+                    openAwaitedSkin();
                     relayout();
                 }));
     }
 
-    private void openAwaitedModel() {
-        CatalogModel model = this.awaitedModel;
-        this.awaitedModel = null;
-        if (model != null) {
-            chooseModel(model);
+    private void openAwaitedSkin() {
+        Runnable awaited = this.awaitedSkin;
+        this.awaitedSkin = null;
+        if (awaited != null) {
+            awaited.run();
         }
     }
 
@@ -1685,17 +1735,19 @@ public class SkinCreatorScreen extends Screen {
      * The front view of one saved skin.
      *
      * <p>Asked for once per version of an entry. The picture is kept beside the skin on
-     * disk, so it is drawn once per version: that one render of the project goes through
-     * the API as the editor's own preview does, and the server keeps nothing of it.
+     * disk, so it is drawn once per version: here when every layer's pixels are here, and
+     * through the API otherwise, which keeps nothing of it. An imported skin is a single
+     * drawing layer, so its pixels never leave the machine for this.
      */
     private void requestSkinThumbnail(SavedSkin skin) {
         if (this.skinThumbnails.asked(skin.id(), skin.at())) {
             return;
         }
+        Map<String, CategorySprites> atlases = Map.copyOf(this.sprites);
         CompletableFuture.supplyAsync(() -> unchecked(() -> this.skinLibrary.picture(skin.id())))
                 .thenCompose(kept -> kept.isPresent()
                         ? CompletableFuture.completedFuture(kept.get())
-                        : McscApi.shared().frontView(skin.data().toString(), SkinThumbnails.SCALE)
+                        : drawFrontView(skin, atlases)
                                 .thenApply(png -> {
                                     try {
                                         this.skinLibrary.savePicture(skin.id(), png);
@@ -1726,6 +1778,17 @@ public class SkinCreatorScreen extends Screen {
                         MCSkinCreatorClient.LOGGER.warn("Unreadable picture for {}", skin.id(), cause);
                     }
                 }));
+    }
+
+    private static CompletableFuture<byte[]> drawFrontView(SavedSkin skin,
+                                                          Map<String, CategorySprites> atlases) {
+        SkinProject stack = new SkinProject();
+        int dropped = ProjectJson.read(skin.data(), stack, catalog, "");
+        byte[] drawn = dropped > 0 ? null : FrontView.png(stack,
+                (categoryId, atlasIndex) -> buffer(atlases.get(categoryId), atlasIndex), SkinThumbnails.SCALE);
+        return drawn != null
+                ? CompletableFuture.completedFuture(drawn)
+                : McscApi.shared().frontView(skin.data().toString(), SkinThumbnails.SCALE);
     }
 
     /**
@@ -1805,7 +1868,7 @@ public class SkinCreatorScreen extends Screen {
         }
     }
 
-    private void openColor(Layer layer, String key) {
+    private void openColor(ElementLayer layer, String key) {
         open(new ColorWindow(this.project, this.history, layer, key));
     }
 
@@ -1890,10 +1953,81 @@ public class SkinCreatorScreen extends Screen {
         }
     }
 
+    // ------------------------------------------------------------------ importing a skin
+
+    /** Opens the import window, over "My skins" when that is where it was asked for. */
     private void openImport() {
-        open(new TextWindow("window.mcskincreator.import", List.of(
-                TextWindow.Line.of("import.mcskincreator.body"),
-                TextWindow.Line.warning("import.mcskincreator.not_yet")), null));
+        if (this.skins == SkinsWindow.Library.LOADING) {
+            // A new skin is filed under a name nobody else has, so the names are read now.
+            loadSkins();
+        }
+        open(this.importer.window(this::importAsLayer, this::importAsSkin,
+                this.window instanceof SkinsWindow ? this.window : null));
+    }
+
+    /**
+     * A file dropped on the game's window. Wherever the editor is, it goes to the import
+     * window: one gesture, and what to do with the skin is asked there.
+     */
+    @Override
+    public void onFilesDrop(List<Path> files) {
+        if (this.importer == null || files.isEmpty()) {
+            return;
+        }
+        if (files.size() > 1) {
+            this.toasts.error(Component.translatable("toast.mcskincreator.import_one"));
+            return;
+        }
+        if (!(this.window instanceof ImportWindow)) {
+            openImport();
+        }
+        this.importer.choose(files.get(0));
+    }
+
+    /** Lays the skin on top of the stack, which is one undoable step like any other layer. */
+    private void importAsLayer(ImportWindow.Choice choice) {
+        if (this.project.isFull()) {
+            this.toasts.error(Component.translatable("toast.mcskincreator.full"));
+            return;
+        }
+        this.history.record();
+        this.project.addOnTop(PaintLayer.imported(choice.texture().pixels()));
+        open(null);
+        this.toasts.ok(Component.translatable("toast.mcskincreator.import_layer"));
+    }
+
+    /**
+     * Files the skin in "My skins" under its file's name and opens it. The skin being
+     * edited stays there as it was left, so this is no undoable step of it.
+     */
+    private void importAsSkin(ImportWindow.Choice choice) {
+        open(null);
+        if (this.skins.loading()) {
+            this.awaitedSkin = () -> openImported(choice);
+            return;
+        }
+        openImported(choice);
+    }
+
+    private void openImported(ImportWindow.Choice choice) {
+        // The player has said what to edit: a comparison still running with the account's
+        // skin must not start something else over it.
+        if (this.settling != null && this.settling.fingerprint() != null) {
+            CurrentProject.setAccount(new CurrentProject.Account(
+                    this.settling.fingerprint(), this.settling.address()));
+        }
+        this.settling = null;
+        // With no catalogue yet, the project in progress was never put back on the stack. It
+        // is about to be replaced, so it goes into the library if it is not there already.
+        CurrentProject.State left = CurrentProject.get();
+        if (this.current == null && left != null && left.project() != null
+                && this.skins.skins().stream().noneMatch(skin -> skin.id().equals(left.project().id()))) {
+            upload(left.project());
+        }
+        String name = openAsNewSkin(choice.name().isEmpty() ? untitled() : choice.name(),
+                () -> this.project.startFrom(PaintLayer.imported(choice.texture().pixels()), choice.model()));
+        this.toasts.ok(Component.translatable("toast.mcskincreator.import_skin", name));
+        relayout();
     }
 
     private void openExport() {
@@ -2605,6 +2739,10 @@ public class SkinCreatorScreen extends Screen {
             loaded.close();
         }
         this.sprites.clear();
+        this.paintSprites.close();
+        if (this.importer != null) {
+            this.importer.close();
+        }
         this.skinThumbnails.close();
     }
 

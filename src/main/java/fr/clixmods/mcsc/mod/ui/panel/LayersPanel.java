@@ -15,10 +15,11 @@ import java.util.function.Function;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.Layer;
 import fr.clixmods.mcsc.mod.project.SkinProject;
-import fr.clixmods.mcsc.mod.skin.CategorySprites;
+import fr.clixmods.mcsc.mod.skin.LayerPicture;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
@@ -58,13 +59,13 @@ import net.minecraft.network.chat.Component;
  */
 public class LayersPanel extends Panel {
     private final SkinProject project;
-    private final Function<String, CategorySprites> sprites;
+    private final Function<Layer, LayerPicture> pictures;
     private final History history;
     private final Runnable relayout;
     private final Runnable onAddRequested;
     private final Runnable onImportRequested;
     private final java.util.function.Consumer<Layer> onPeek;
-    private final java.util.function.BiConsumer<Layer, String> onColorRequested;
+    private final java.util.function.BiConsumer<ElementLayer, String> onColorRequested;
 
     private final ScrollPane scroll = new ScrollPane();
     private final List<PlacedRow> rows = new ArrayList<>();
@@ -84,13 +85,13 @@ public class LayersPanel extends Panel {
     }
 
     public LayersPanel(SkinProject project,
-                       Function<String, CategorySprites> sprites, History history,
+                       Function<Layer, LayerPicture> pictures, History history,
                        Runnable relayout, Runnable onAddRequested, Runnable onImportRequested,
                        java.util.function.Consumer<Layer> onPeek,
-                       java.util.function.BiConsumer<Layer, String> onColorRequested) {
+                       java.util.function.BiConsumer<ElementLayer, String> onColorRequested) {
         super("panel.mcskincreator.layers", false);
         this.project = project;
-        this.sprites = sprites;
+        this.pictures = pictures;
         this.history = history;
         this.relayout = relayout;
         this.onAddRequested = onAddRequested;
@@ -170,9 +171,12 @@ public class LayersPanel extends Panel {
         this.fixed.add(addChild(model));
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
 
-        // The "Import a texture" button is left out until reading a file is written; the
-        // window, the callback and the strings are kept so it can be put back here.
-        cursorY += Metrics.PAD - Metrics.PAD_TIGHT;
+        PixelButton importing = new PixelButton(Component.translatable("gui.mcskincreator.import"),
+                PixelButton.Style.NORMAL, this.onImportRequested);
+        importing.withTooltip(Component.translatable("gui.mcskincreator.import.tooltip"));
+        importing.setBounds(left, cursorY, right - left, Metrics.BUTTON_HEIGHT_COMPACT);
+        this.fixed.add(addChild(importing));
+        cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD;
 
         int bottom = this.y + this.height - Metrics.PANEL_INSET;
         int available = Math.max(0, bottom - cursorY);
@@ -215,7 +219,7 @@ public class LayersPanel extends Panel {
         // Topmost first, the whole stack in the order it is composed in.
         for (Layer layer : this.project.displayOrder()) {
             LayerRow row = new LayerRow(layer,
-                    () -> this.sprites.apply(layer.categoryId()), this.project::isSlim,
+                    () -> this.pictures.apply(layer),
                     this.project::selected,
                     this::select, this::toggleVisible, this::duplicate, this::remove,
                     this::grab, this.onPeek);
@@ -248,8 +252,13 @@ public class LayersPanel extends Panel {
             return heading + canvas.lineHeight() + Metrics.PAD;
         }
         return heading + (Slider.heightFor(canvas) + Metrics.PAD_TIGHT) * 4
-                + swatchesHeight(this.project.selected().colorKeys().size())
+                + swatchesHeight(colorKeys(this.project.selected()).size())
                 + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+    }
+
+    /** What a layer can be recoloured by: an element's keys, and none for a drawing. */
+    private static List<String> colorKeys(Layer layer) {
+        return layer instanceof ElementLayer element ? element.colorKeys() : List.of();
     }
 
     /** How many swatches fit on one line of the band. */
@@ -292,12 +301,14 @@ public class LayersPanel extends Panel {
         // One swatch per key the element declares, and only those: the server recolours
         // by these keys and has nothing to apply another to. An element with none shows
         // no row at all rather than an empty one.
-        List<String> keys = layer.colorKeys();
+        List<String> keys = colorKeys(layer);
         int perRow = swatchesPerRow();
         for (int index = 0; index < keys.size(); index++) {
             String key = keys.get(index);
-            ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName(key), () -> layer.color(key),
-                    () -> this.onColorRequested.accept(layer, key));
+            // Only an element has keys, so there is one here.
+            ElementLayer element = (ElementLayer) layer;
+            ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName(key), () -> element.color(key),
+                    () -> this.onColorRequested.accept(element, key));
             int step = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
             swatch.setBounds(left + (index % perRow) * step, cursorY + (index / perRow) * step,
                     Metrics.BUTTON_HEIGHT_COMPACT, Metrics.BUTTON_HEIGHT_COMPACT);

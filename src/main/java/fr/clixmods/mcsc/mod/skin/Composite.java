@@ -20,7 +20,9 @@ import fr.clixmods.mcsc.engine.PresetSource;
 import fr.clixmods.mcsc.engine.TextureEngine;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
 import fr.clixmods.mcsc.mod.catalog.Rgb;
+import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.Layer;
+import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.project.SkinProject;
 
 /**
@@ -105,18 +107,33 @@ public final class Composite {
             if (!layer.visible()) {
                 continue;
             }
-            byte[] buffer = pixels.of(layer.categoryId(), layer.atlasIndex(project.isSlim()));
+            byte[] buffer = buffer(layer, project.isSlim(), pixels);
             if (buffer == null || buffer.length < BYTES) {
                 continue;
             }
             // Recoloured first, then shifted: the order the library's own project
-            // composition applies them in, and so the order the site does.
-            int[] recolored = recolor(layer.categoryId(), layer.item(), layer.changedColors(),
-                    project.isSlim(), toInts(buffer));
+            // composition applies them in, and so the order the site does. A drawing has
+            // no colour keys, so only the shift applies to it.
+            int[] recolored = layer instanceof ElementLayer element
+                    ? recolor(element.categoryId(), element.item(), element.changedColors(),
+                            project.isSlim(), toInts(buffer))
+                    : toInts(buffer);
             int[] adjusted = Composition.adjustBuffer(recolored, adjustments(layer));
             stack.add(new Composition.ComposedLayer(true, layer.opacity() / 100.0, adjusted));
         }
         return toBytes(Composition.composite(stack));
+    }
+
+    /**
+     * A layer's own 64x64 before anything is done to it: a drawing's pixels, or its
+     * element's buffer, null while that is still on its way.
+     */
+    public static byte[] buffer(Layer layer, boolean slim, Pixels pixels) {
+        if (layer instanceof PaintLayer paint) {
+            return paint.pixels();
+        }
+        ElementLayer element = (ElementLayer) layer;
+        return pixels.of(element.categoryId(), element.atlasIndex(slim));
     }
 
     /**
@@ -168,7 +185,7 @@ public final class Composite {
      * The library reads a buffer as ints of 0 to 255, the way JavaScript hands it a
      * {@code Uint8ClampedArray}; atlases arrive as bytes, which are signed.
      */
-    private static int[] toInts(byte[] buffer) {
+    static int[] toInts(byte[] buffer) {
         int[] values = new int[BYTES];
         for (int index = 0; index < BYTES; index++) {
             values[index] = buffer[index] & 0xFF;
@@ -176,7 +193,7 @@ public final class Composite {
         return values;
     }
 
-    private static byte[] toBytes(int[] values) {
+    static byte[] toBytes(int[] values) {
         byte[] buffer = new byte[values.length];
         for (int index = 0; index < values.length; index++) {
             buffer[index] = (byte) values[index];

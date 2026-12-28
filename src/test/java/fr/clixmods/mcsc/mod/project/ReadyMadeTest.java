@@ -41,7 +41,7 @@ class ReadyMadeTest {
     private List<String> stack() {
         List<String> ids = new ArrayList<>();
         for (Layer layer : this.project.layers()) {
-            ids.add(layer.itemId());
+            ids.add(((ElementLayer) layer).itemId());
         }
         return ids;
     }

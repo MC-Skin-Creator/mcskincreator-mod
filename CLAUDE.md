@@ -63,8 +63,10 @@ src/main/java/fr/clixmods/mcsc/mod/
 ├── catalog/                   what the catalogue says: regions, categories, elements, crops,
 │                               and the ready-made models and outfits it offers
 ├── skin/                      pixels: front sprites, category and model sheets, the previewed
-│                               skin, the stack composed through mcsc-engine, textures
-├── project/                   what is being edited: the layer stack, its history, and the
+│                               skin, the stack composed through mcsc-engine, textures, and
+│                               reading a skin from a PNG file by the site's rules
+├── project/                   what is being edited: the layer stack (catalogue elements and drawing
+│                               layers that carry their own pixels), its history, and the
 │                               project in progress that outlives the editor
 ├── scene/                     how the character is looked at: the camera, the backdrop,
 │                               the animations in the game's own terms, the render state

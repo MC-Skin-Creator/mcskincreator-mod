@@ -7,6 +7,7 @@
  */
 package fr.clixmods.mcsc.mod.skin;
 
+import java.util.Base64;
 import java.util.Map;
 import java.util.Set;
 
@@ -20,7 +21,10 @@ import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
 import fr.clixmods.mcsc.mod.catalog.CatalogParser;
 import fr.clixmods.mcsc.mod.catalog.Rgb;
+import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.Layer;
+import fr.clixmods.mcsc.mod.project.LayerLabel;
+import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.project.SkinProject;
 
 /**
@@ -43,6 +47,11 @@ import fr.clixmods.mcsc.mod.project.SkinProject;
  *       {@code sat} 0 to 2 and {@code lum} -1 to 1, while the sliders of this mod are
  *       whole percentages. {@link Layer} keeps the percentages, this class converts.</li>
  * </ul>
+ *
+ * <p>A drawing layer is {@code kind: paint}: its 64 by 64 RGBA pixels in base64 under
+ * {@code paint}, and its label in the four fields {@link LayerLabel} keeps. What the site
+ * writes that is not read here is {@code id}, {@code sel} and {@code seq}: the handles and
+ * the selection of one editing session, which its reader draws again when they are absent.
  *
  * <p>Hidden layers are written out like any other, carrying {@code visible: false}: the
  * server skips them when it composes, and a project that dropped them would come back
@@ -96,8 +105,20 @@ public final class ProjectJson {
      * something is refused by path.
      */
     private static JsonObject layer(Layer layer) {
-        JsonObject entry = preset(layer.categoryId(), layer.itemId());
-        entry.addProperty("name", layer.name().getString());
+        JsonObject entry;
+        if (layer instanceof PaintLayer paint) {
+            entry = paint(paint);
+        } else {
+            ElementLayer element = (ElementLayer) layer;
+            entry = preset(element.categoryId(), element.itemId());
+            entry.addProperty("name", element.name().getString());
+            Map<String, Integer> colors = element.changedColors();
+            if (!colors.isEmpty()) {
+                JsonObject table = new JsonObject();
+                colors.forEach((key, rgb) -> table.addProperty(key, Rgb.format(rgb)));
+                entry.add("colors", table);
+            }
+        }
         if (REGIONS.contains(layer.region())) {
             entry.addProperty("region", layer.region());
         }
@@ -114,12 +135,24 @@ public final class ProjectJson {
             adjustments.addProperty("lum", factor(layer.brightness()));
             entry.add("adj", adjustments);
         }
-        Map<String, Integer> colors = layer.changedColors();
-        if (!colors.isEmpty()) {
-            JsonObject table = new JsonObject();
-            colors.forEach((key, rgb) -> table.addProperty(key, Rgb.format(rgb)));
-            entry.add("colors", table);
+        return entry;
+    }
+
+    private static JsonObject paint(PaintLayer layer) {
+        JsonObject entry = new JsonObject();
+        entry.addProperty("kind", "paint");
+        LayerLabel label = layer.label();
+        entry.addProperty("name", label.text());
+        if (!label.key().isEmpty()) {
+            entry.addProperty("nameKey", label.key());
         }
+        if (label.number() != 0) {
+            entry.addProperty("nameNum", label.number());
+        }
+        if (label.copies() != 0) {
+            entry.addProperty("dup", label.copies());
+        }
+        entry.addProperty("paint", Base64.getEncoder().encodeToString(layer.pixels()));
         return entry;
     }
 
@@ -137,11 +170,14 @@ public final class ProjectJson {
     }
 
     private static int percent(JsonObject json, String key, int fallback) {
+        return (int) Math.round(number(json, key, fallback / 100.0) * 100);
+    }
+
+    private static double number(JsonObject json, String key, double fallback) {
         JsonElement value = json.get(key);
-        if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber()) {
-            return fallback;
-        }
-        return (int) Math.round(value.getAsDouble() * 100);
+        return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber()
+                ? value.getAsDouble()
+                : fallback;
     }
 
     /**
@@ -153,9 +189,11 @@ public final class ProjectJson {
      * opening at all. How many were dropped is the return value, so the screen can say
      * so.
      *
-     * <p>A layer the mod cannot represent is dropped the same way and counted the same:
-     * a drawing layer ({@code kind: paint}) is the site's, and the mod has no pixel
-     * tools yet.
+     * <p>A drawing layer whose pixels cannot be read is dropped the same way and counted
+     * the same.
+     *
+     * <p>The layers come back in the order they are written in, whatever they are: the
+     * stack is free, so a skin saved over a drawing must not sink back under it.
      *
      * @return how many layers of the document could not be restored
      */
@@ -180,24 +218,12 @@ public final class ProjectJson {
 
     /** @return false when the layer is not one the mod can put back */
     private static boolean restore(JsonObject entry, SkinProject into, Catalog catalog, String languageCode) {
-        if (!"preset".equals(string(entry, "kind"))) {
-            return false;
-        }
-        CatalogCategory category = catalog.category(string(entry, "cat")).orElse(null);
-        if (category == null) {
-            return false;
-        }
-        String itemId = string(entry, "preset");
-        CatalogItem item = category.items().stream()
-                .filter(candidate -> candidate.id().equals(itemId))
-                .findFirst()
-                .orElse(null);
-        if (item == null) {
-            return false;
-        }
-
-        Layer layer = into.add(category, item, languageCode);
-        if (layer == null) {
+        Layer layer = switch (string(entry, "kind")) {
+            case "preset" -> element(entry, catalog, languageCode);
+            case "paint" -> paint(entry);
+            default -> null;
+        };
+        if (layer == null || !into.addOnTop(layer)) {
             return false;
         }
         layer.setVisible(!entry.has("visible") || bool(entry, "visible"));
@@ -206,15 +232,49 @@ public final class ProjectJson {
         JsonElement adjustments = entry.get("adj");
         if (adjustments != null && adjustments.isJsonObject()) {
             JsonObject adj = adjustments.getAsJsonObject();
-            JsonElement hue = adj.get("hue");
-            layer.setHue(hue != null && hue.isJsonPrimitive() ? (int) Math.round(hue.getAsDouble()) : 0);
+            layer.setHue((int) Math.round(number(adj, "hue", 0)));
             layer.setSaturation(percent(adj, "sat", 100));
             layer.setBrightness(percent(adj, "lum", 0));
         }
+        return true;
+    }
+
+    /** @return the layer, or null when the catalogue no longer carries its element */
+    private static ElementLayer element(JsonObject entry, Catalog catalog, String languageCode) {
+        CatalogCategory category = catalog.category(string(entry, "cat")).orElse(null);
+        if (category == null) {
+            return null;
+        }
+        String itemId = string(entry, "preset");
+        CatalogItem item = category.items().stream()
+                .filter(candidate -> candidate.id().equals(itemId))
+                .findFirst()
+                .orElse(null);
+        if (item == null) {
+            return null;
+        }
+        ElementLayer layer = new ElementLayer(category, item, languageCode);
         // A key the element no longer declares is let go: there is nothing left for
         // the server to recolour with it.
         CatalogParser.colors(entry.get("colors")).forEach(layer::setColor);
-        return true;
+        return layer;
+    }
+
+    /** @return the layer, or null when its pixels are missing, cut short or not base64 */
+    private static PaintLayer paint(JsonObject entry) {
+        byte[] pixels;
+        try {
+            pixels = Base64.getDecoder().decode(string(entry, "paint"));
+        } catch (IllegalArgumentException unreadable) {
+            return null;
+        }
+        if (pixels.length != PaintLayer.BYTES) {
+            return null;
+        }
+        String region = string(entry, "region");
+        return new PaintLayer(new LayerLabel(string(entry, "name"), string(entry, "nameKey"),
+                (int) number(entry, "nameNum", 0), (int) number(entry, "dup", 0)),
+                REGIONS.contains(region) ? region : "base", pixels);
     }
 
     private static String string(JsonObject json, String key) {
