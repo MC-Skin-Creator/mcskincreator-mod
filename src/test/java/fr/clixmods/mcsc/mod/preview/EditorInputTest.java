@@ -23,6 +23,7 @@ import fr.clixmods.mcsc.mod.ui.EditorChrome;
 import fr.clixmods.mcsc.mod.ui.panel.Panel;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
+import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
 
 /**
  * Where the pointer's input actually goes, which a picture cannot show.
