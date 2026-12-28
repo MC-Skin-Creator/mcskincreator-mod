@@ -8,6 +8,7 @@
 - Un panneau replié affiche maintenant son nom le long d'une fine barre. Cliquez n'importe où sur la barre pour le rouvrir.
 
 ### Corrections
+- Correction des champs de texte de l'éditeur qui ignoraient tout ce que vous tapiez : la recherche de la bibliothèque, le nom d'un skin ou d'un export, et le code couleur. (Minecraft 26.3 et plus.)
 - Correction de la recherche de la bibliothèque qui manquait les noms accentués avant la réponse du serveur : taper `chatains` trouve « Châtains » tout de suite.
 
 ## 0.6.0 — 2026-12-26

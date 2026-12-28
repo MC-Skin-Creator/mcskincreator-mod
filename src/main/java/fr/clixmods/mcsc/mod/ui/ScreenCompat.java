@@ -84,6 +84,37 @@ public final class ScreenCompat {
     }
 
     /**
+     * The game's text input, opened and closed on behalf of {@code screen}. Only from
+     * 26.3, whose SDL sends no character until it is open. Before it, GLFW always sends
+     * them and there is nothing to do.
+     */
+    static TypingSession.Input textInput(Screen screen) {
+        return new TypingSession.Input() {
+            @Override
+            public void open() {
+                //? if >=26.3 {
+                /*Minecraft.getInstance().onTextInputFocusChange(screen, true);
+                *///?}
+            }
+
+            @Override
+            public void close() {
+                //? if >=26.3 {
+                /*Minecraft.getInstance().onTextInputFocusChange(screen, false);
+                *///?}
+            }
+
+            @Override
+            public void area(int x, int y, int width, int height) {
+                // Two corners, in the pixels of the current GUI scale.
+                //? if >=26.3 {
+                /*Minecraft.getInstance().textInputManager().setTextInputArea(x, y, x + width, y + height);
+                *///?}
+            }
+        };
+    }
+
+    /**
      * Whether shift is held: asked of the client from 1.21.9, of {@code Screen} as a
      * static before it.
      */

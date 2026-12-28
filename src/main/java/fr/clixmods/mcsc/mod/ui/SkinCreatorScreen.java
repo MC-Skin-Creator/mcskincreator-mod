@@ -228,6 +228,9 @@ public class SkinCreatorScreen extends Screen {
     /** The sheet the character in the world is wearing, so it is not re-uploaded. */
     private byte[] previewWorn;
 
+    /** Opens the game's text input while a field is typed into, and closes it after. */
+    private final TypingSession typing = new TypingSession(ScreenCompat.textInput(this));
+
     private ModalWindow window;
     private Element focused;
     private Element pressed;
@@ -2116,6 +2119,7 @@ public class SkinCreatorScreen extends Screen {
 
         this.toasts.draw(canvas, this.width, this.height, paint.time());
         drawTooltip(paint);
+        this.typing.follow(typingTarget());
     }
 
     private void drawTooltip(Paint paint) {
@@ -2532,6 +2536,7 @@ public class SkinCreatorScreen extends Screen {
         // next opening must find it.
         persistNow();
         super.removed();
+        this.typing.end();
         this.scale.restore(this.minecraft);
         this.closed = true;
         // Before anything else: a mod that leaves a player in third person after its

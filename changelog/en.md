@@ -8,6 +8,7 @@
 - A folded panel now shows its name down a thin bar. Click anywhere on the bar to open it again.
 
 ### Fixed
+- Fixed the editor's text fields ignoring everything you type: the library search, the name of a skin or of an export, and the colour code. (Minecraft 26.3 and later.)
 - Fixed the library search missing names with accents until the server answered: typing `chatains` finds "Châtains" right away.
 
 ## 0.6.0 — 2026-12-26
