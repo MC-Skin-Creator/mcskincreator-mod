@@ -44,6 +44,11 @@ class PaintLayerTest {
     }
 
     @Test
+    void aPlayersSkinCarriesTheirName() {
+        assertEquals("Notch", PaintLayer.ofPlayer("Notch", new byte[PaintLayer.BYTES]).name().getString());
+    }
+
+    @Test
     void aFullStackTakesNoMore() {
         for (int count = 0; count < SkinProject.MAX_LAYERS; count++) {
             assertTrue(this.project.addOnTop(layer()));

@@ -11,6 +11,7 @@
 - Añadido *Guardar un render*: el personaje entero en un PNG de hasta 1536 por 2048 píxeles, en la pose y desde el ángulo que elijas.
 - Añadido *Guardar un GIF giratorio*: tu personaje girando sobre sí mismo, en bucle.
 - Añadido *Guardar una hoja de rotación*: todas las imágenes del giro en un solo PNG.
+- Añadida la búsqueda de la skin de otro jugador: escribe su nombre, su UUID o la dirección de una imagen de skin en la ventana de importación. La skin se abre como una skin nueva en *Mis skins*, o se coloca como capa encima de la actual. Nunca cambia tu cuenta de Minecraft por sí sola.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.
@@ -19,6 +20,7 @@
 - Un panel plegado muestra ahora su nombre a lo largo de una barra fina. Haz clic en cualquier parte de la barra para volver a abrirlo.
 - La biblioteca muestra cada elemento una sola vez en lugar de cuatro, y el editor usa mucha menos memoria una vez abierto *Modelos*.
 - Pasar el ratón sobre una skin en *Modelos* o *Mis skins* la muestra ahora en el personaje, con sus capas al lado. Las dos se abren ahora a la izquierda y no delante del personaje, que puedes seguir girando y acercando.
+- Los campos de texto aceptan ahora texto pegado.
 
 ### Correcciones
 - Corregidos los campos de texto del editor, que ignoraban todo lo que escribías: la búsqueda de la biblioteca, el nombre de una skin o de una exportación, y el código de color. (Minecraft 26.3 y posteriores.)

@@ -76,6 +76,8 @@ src/main/java/fr/clixmods/mcsc/mod/
 │                               views borrow
 ├── account/                   the Mojang upload, and the only code that holds the session token;
 │                               also reads, without it, which skin the account wears
+├── player/                    finding a skin from a player's name, a UUID or an image's address:
+│                               public requests to Mojang, never the session's token
 ├── mixin/                     the five mixins: the skin worn before Mojang propagates it,
 │                               the character posed in the world for the in-game view,
 │                               the HUD left undrawn while a world view is open,

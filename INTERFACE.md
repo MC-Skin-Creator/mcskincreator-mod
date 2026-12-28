@@ -427,13 +427,16 @@ starter model from **Models** each open a new entry — the model under its own 
 "Lumberjack (2)" when that one is taken — and the skin that was being edited stays
 in the list as it was left.
 
-**Import takes a PNG** (`window/ImportWindow`, `SkinImporter`), from the layers column,
-from **My skins**, or by dropping the file anywhere on the editor. There is no file
+**Import takes a player's skin or a PNG** (`window/ImportWindow`, `SkinImporter`), from the
+layers column, from **My skins**, or by dropping the file anywhere on the editor. A player
+is found by name, by UUID, or by the address of an image, in a field over the files; what
+went wrong is said between the two, beside whichever was used. For a file, there is no file
 dialog, on purpose: the game ships TinyFD up to 26.2 and SDL from 26.3, so it would be two
 of them, and a system dialog opens behind a full-screen game. Dropping a file and
 reading a folder, `<game>/mcskincreator/import/`, are the same code everywhere. The file
 is shown before anything is done with it, with the arms it was guessed to have, and then
-becomes a new entry of **My skins** or a layer on the stack. Either way it is a
+becomes a new entry of **My skins** or a layer on the stack. A player's arms are the ones
+their profile gives, and their name is the entry's and the layer's. Either way it is a
 `PaintLayer`: a layer that carries its own pixels, has no colour keys, and answers to the
 same four settings as any other.
 

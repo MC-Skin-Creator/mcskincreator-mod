@@ -11,6 +11,7 @@
 - Added *Save a render*: the whole character as a PNG of up to 1536 by 2048 pixels, in the pose and at the angle you choose.
 - Added *Save a turning GIF*: your character turning on the spot, on a loop.
 - Added *Save a rotation sheet*: every frame of the turn on a single PNG.
+- Added looking up another player's skin: type their name, their UUID or the address of a skin image in the import window. The skin opens as a new skin in *My skins*, or goes on top of the current one as a layer. It never changes your Minecraft account by itself.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.
@@ -19,6 +20,7 @@
 - A folded panel now shows its name down a thin bar. Click anywhere on the bar to open it again.
 - The library shows each item once instead of four times, and the editor uses much less memory once *Models* is open.
 - Pointing at a skin in *Models* or *My skins* now shows it on the character, with its layers beside it. Both now open on the left instead of over the character, which you can still turn and zoom.
+- Text fields now accept pasted text.
 
 ### Fixed
 - Fixed the editor's text fields ignoring everything you type: the library search, the name of a skin or of an export, and the colour code. (Minecraft 26.3 and later.)

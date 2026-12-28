@@ -17,6 +17,10 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
+//? if >=1.21.9 {
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.input.InputQuirks;
+//?}
 //? if >=26.3 {
 /*import com.mojang.blaze3d.Blaze3D;
 *///?} elif >=1.21.11 {
@@ -126,5 +130,21 @@ public final class ScreenCompat {
         //?} else {
         /*return client != null && Screen.hasShiftDown();
         *///?}
+    }
+
+    /** Whether a key is the paste shortcut, which is on the command key on macOS. */
+    public static boolean isPaste(int key, int modifiers) {
+        //? if >=1.21.9 {
+        return key == InputConstants.KEY_V && (modifiers & InputQuirks.EDIT_SHORTCUT_KEY_MODIFIER) != 0;
+        //?} else {
+        /*// Asks the running game which modifiers are held, so there has to be one.
+        return Minecraft.getInstance() != null && Screen.isPaste(key);
+        *///?}
+    }
+
+    /** What the system's clipboard holds, as text. */
+    public static String clipboard() {
+        Minecraft client = Minecraft.getInstance();
+        return client == null ? "" : client.keyboardHandler.getClipboard();
     }
 }

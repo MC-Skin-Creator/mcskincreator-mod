@@ -17,6 +17,7 @@ import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Paint;
+import fr.clixmods.mcsc.mod.ui.ScreenCompat;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -35,6 +36,7 @@ public class TextInput extends Element {
     private final Component placeholder;
     private final Consumer<String> onChange;
     private final int limit;
+    private Runnable onEnter;
 
     private String value = "";
     private int cursor;
@@ -45,6 +47,12 @@ public class TextInput extends Element {
         this.limit = limit;
         this.onChange = onChange;
         this.height = Metrics.BUTTON_HEIGHT_COMPACT;
+    }
+
+    /** What Enter does while the field is typed into. Without it, Enter is not the field's. */
+    public TextInput onEnter(Runnable action) {
+        this.onEnter = action;
+        return this;
     }
 
     public String value() {
@@ -96,10 +104,17 @@ public class TextInput extends Element {
             // make it look like content that happens to be grey.
             canvas.textFlat(this.placeholder, textX, textY, Palette.INK_FAINT);
         } else {
-            String shown = canvas.trimToWidth(this.value, room);
+            // A value longer than the box slides left until the caret is in it: an address
+            // pasted whole would otherwise be typed into out of sight.
+            int from = 0;
+            while (this.focused && from < this.cursor
+                    && canvas.textWidth(this.value.substring(from, this.cursor)) >= room) {
+                from++;
+            }
+            String shown = canvas.trimToWidth(this.value.substring(from), room);
             canvas.text(Component.literal(shown), textX, textY, Palette.INK);
             if (this.focused && (paint.time() / 500L) % 2L == 0L) {
-                int caret = textX + canvas.textWidth(shown.substring(0, Math.min(this.cursor, shown.length())));
+                int caret = textX + canvas.textWidth(shown.substring(0, Math.min(this.cursor - from, shown.length())));
                 canvas.fill(caret, textY - 1, 1, canvas.lineHeight() + 1, Palette.INK);
             }
         }
@@ -134,12 +149,32 @@ public class TextInput extends Element {
         return true;
     }
 
+    /** Puts text in at the cursor, on one line and cut to what the field may still take. */
+    public void insert(String text) {
+        String line = text.strip().replaceAll("\\p{Cntrl}", "");
+        String kept = line.substring(0, Math.min(line.length(), this.limit - this.value.length()));
+        this.value = this.value.substring(0, this.cursor) + kept + this.value.substring(this.cursor);
+        this.cursor += kept.length();
+        this.onChange.accept(this.value);
+    }
+
     @Override
     public boolean keyDown(int key, int modifiers) {
         if (!this.focused) {
             return false;
         }
+        if (ScreenCompat.isPaste(key, modifiers)) {
+            insert(ScreenCompat.clipboard());
+            return true;
+        }
         switch (key) {
+            case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> {
+                if (this.onEnter == null) {
+                    return false;
+                }
+                this.onEnter.run();
+                return true;
+            }
             case InputConstants.KEY_BACKSPACE -> {
                 if (this.cursor > 0) {
                     this.value = this.value.substring(0, this.cursor - 1) + this.value.substring(this.cursor);

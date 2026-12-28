@@ -1642,9 +1642,9 @@ public class SkinCreatorScreen extends Screen {
     /**
      * Starts the new project, once the models' pixels are here to compare with.
      *
-     * <p>A skin that is exactly one of the catalogue's models opens as that model, which
-     * is the one way a skin made elsewhere can be edited here. Anything else starts from
-     * a plain skin: it cannot be taken apart into layers.
+     * <p>A skin that is exactly one of the catalogue's models opens as that model. Anything
+     * else starts from a plain skin: it cannot be taken apart into layers, and editing it as
+     * the one layer it is stays the player's choice, through the import window.
      */
     private void settle(long now) {
         Settling waiting = this.settling;
@@ -2125,13 +2125,13 @@ public class SkinCreatorScreen extends Screen {
             return;
         }
         this.history.record();
-        this.project.addAboveSelected(PaintLayer.imported(choice.texture().pixels()));
+        this.project.addAboveSelected(choice.layer());
         open(null);
         this.toasts.ok(Component.translatable("toast.mcskincreator.import_layer"));
     }
 
     /**
-     * Files the skin in "My skins" under its file's name and opens it. The skin being
+     * Files the skin in "My skins" under its file's or its player's name and opens it. The skin being
      * edited stays there as it was left, so this is no undoable step of it.
      */
     private void importAsSkin(ImportWindow.Choice choice) {
@@ -2159,7 +2159,7 @@ public class SkinCreatorScreen extends Screen {
             upload(left.project());
         }
         String name = openAsNewSkin(choice.name().isEmpty() ? untitled() : choice.name(),
-                () -> this.project.startFrom(PaintLayer.imported(choice.texture().pixels()), choice.model()));
+                () -> this.project.startFrom(choice.layer(), choice.model()));
         this.toasts.ok(Component.translatable("toast.mcskincreator.import_skin", name));
         relayout();
     }

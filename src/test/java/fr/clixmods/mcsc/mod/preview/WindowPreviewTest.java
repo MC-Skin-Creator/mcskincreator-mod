@@ -77,18 +77,24 @@ class WindowPreviewTest {
         write("about", new AboutWindow("0.3.0", "clixmods", uri -> { }), -1, -1);
         write("models", modelsWindow(), -1, -1);
         write("skins", skinsWindow(), -1, -1);
-        write("import", importWindow(new ImportWindow.State(List.of(), null, null)), -1, -1);
+        write("import", importWindow(new ImportWindow.State(List.of(), false, null, null)), -1, -1);
         write("import-files", importWindow(new ImportWindow.State(
-                List.of(Path.of("chevalier.png"), Path.of("mon-vieux-skin-de-2011.png")),
+                List.of(Path.of("chevalier.png"), Path.of("mon-vieux-skin-de-2011.png")), false,
                 Component.translatable("import.mcskincreator.refused_size", 100, 100), null)), -1, -1);
-        write("import-chosen", importWindow(new ImportWindow.State(List.of(), null,
+        write("import-chosen", importWindow(new ImportWindow.State(List.of(), false, null,
                 new ImportWindow.Choice("mon-vieux-skin-de-2011",
-                        new SkinImport.Texture(new byte[PaintLayer.BYTES], 128, 64), SkinModel.WIDE))), -1, -1);
+                        new SkinImport.Texture(new byte[PaintLayer.BYTES], 128, 64), SkinModel.WIDE, false))), -1, -1);
+        write("import-searching", importWindow(new ImportWindow.State(List.of(), true, null, null)), -1, -1);
+        write("import-unknown-player", importWindow(new ImportWindow.State(List.of(), false,
+                Component.translatable("import.mcskincreator.refused_unknown_player"), null)), -1, -1);
+        write("import-player", importWindow(new ImportWindow.State(List.of(), false, null,
+                new ImportWindow.Choice("Notch",
+                        new SkinImport.Texture(new byte[PaintLayer.BYTES], 64, 64), SkinModel.WIDE, true))), -1, -1);
     }
 
     private static ModalWindow importWindow(ImportWindow.State state) {
         return new ImportWindow(() -> state, () -> null, new ImportWindow.Actions(
-                file -> { }, () -> { }, model -> { }, () -> { }, () -> { }, () -> { }), null);
+                query -> { }, file -> { }, () -> { }, model -> { }, () -> { }, () -> { }, () -> { }), null);
     }
 
     /** The windows beside the scene, a skin pointed at, at the sizes that rearrange them. */

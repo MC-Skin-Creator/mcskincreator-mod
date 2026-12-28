@@ -15,9 +15,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
+import fr.clixmods.mcsc.mod.player.PlayerSkinException;
+import fr.clixmods.mcsc.mod.player.PlayerSkins;
 import fr.clixmods.mcsc.mod.skin.LayerPicture;
 import fr.clixmods.mcsc.mod.skin.PaintSprites;
 import fr.clixmods.mcsc.mod.skin.SkinImport;
@@ -28,8 +31,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 /**
- * What the import window works on: the import folder, the file being read, and the one that
- * was. The files are read off the client thread and everything else happens on it.
+ * What the import window works on: the import folder, the skin being read, and the one that
+ * was. Files are read and players looked up off the client thread, and everything else
+ * happens on it.
  *
  * <p>The import folder is {@code <game>/mcskincreator/import}, beside the exported skins
  * rather than among them. It is read again every second while the window is open, so a file
@@ -37,6 +41,9 @@ import net.minecraft.network.chat.Component;
  */
 final class SkinImporter implements AutoCloseable {
     private static final long SCAN_INTERVAL_MS = 1000;
+
+    /** One for the session: it keeps nothing but its connections. */
+    private static final PlayerSkins PLAYERS = new PlayerSkins();
 
     /** The longest name a skin takes from its file, as on the site. */
     private static final int MAX_NAME_CHARS = 40;
@@ -46,10 +53,11 @@ final class SkinImporter implements AutoCloseable {
     private final PaintSprites sprites = new PaintSprites();
 
     private List<Path> files = List.of();
+    private boolean searching;
     private Component refusal;
     private ImportWindow.Choice choice;
     private long scannedAt;
-    /** Rises with every file asked for and on closing, so a late answer is dropped. */
+    /** Rises with every skin asked for and on closing, so a late answer is dropped. */
     private int generation;
 
     /** @param onChange called on the client thread whenever the window has more to show */
@@ -58,17 +66,18 @@ final class SkinImporter implements AutoCloseable {
         this.onChange = onChange;
     }
 
-    /** Starts over with no file chosen, and builds the window. */
+    /** Starts over with no skin chosen, and builds the window. */
     ImportWindow window(Consumer<ImportWindow.Choice> asLayer, Consumer<ImportWindow.Choice> asSkin,
                         ModalWindow returnsTo) {
         forget();
         this.scannedAt = 0;
-        return new ImportWindow(() -> new ImportWindow.State(this.files, this.refusal, this.choice),
+        return new ImportWindow(() -> new ImportWindow.State(
+                this.files, this.searching, this.refusal, this.choice),
                 this::picture,
-                new ImportWindow.Actions(this::choose, this::openFolder,
+                new ImportWindow.Actions(this::find, this::choose, this::openFolder,
                         model -> {
                             this.choice = new ImportWindow.Choice(
-                                    this.choice.name(), this.choice.texture(), model);
+                                    this.choice.name(), this.choice.texture(), model, this.choice.player());
                             this.onChange.run();
                         },
                         () -> {
@@ -81,6 +90,7 @@ final class SkinImporter implements AutoCloseable {
 
     private void forget() {
         this.generation++;
+        this.searching = false;
         this.choice = null;
         this.refusal = null;
         this.sprites.close();
@@ -93,13 +103,25 @@ final class SkinImporter implements AutoCloseable {
 
     /** Reads a file and shows it, or why it was refused. */
     void choose(Path file) {
+        read(() -> attempt(file));
+    }
+
+    /** Looks a player up, or an image's address, and shows the skin or why there is none. */
+    private void find(String query) {
+        read(() -> attempt(query));
+        this.searching = true;
+        this.onChange.run();
+    }
+
+    private void read(Supplier<Attempt> attempt) {
         forget();
         int asked = this.generation;
-        CompletableFuture.supplyAsync(() -> attempt(file))
+        CompletableFuture.supplyAsync(attempt)
                 .thenAcceptAsync(result -> {
                     if (asked != this.generation) {
                         return;
                     }
+                    this.searching = false;
                     this.choice = result.choice();
                     this.refusal = result.refusal();
                     this.onChange.run();
@@ -112,12 +134,46 @@ final class SkinImporter implements AutoCloseable {
     private static Attempt attempt(Path file) {
         try {
             SkinImport.Texture texture = SkinImport.read(file);
-            return new Attempt(new ImportWindow.Choice(nameOf(file), texture,
-                    SkinImport.modelOf(texture.pixels())), null);
+            return new Attempt(new ImportWindow.Choice(nameOf(file.getFileName().toString()), texture,
+                    SkinImport.modelOf(texture.pixels()), false), null);
         } catch (SkinImportException refused) {
             MCSkinCreatorClient.LOGGER.info("Not importing {}: {}", file, refused.getMessage());
             return new Attempt(null, refusalOf(refused));
         }
+    }
+
+    private static Attempt attempt(String query) {
+        try {
+            PlayerSkins.Found found = PLAYERS.find(query);
+            String name = found.player() ? found.name() : nameOf(found.name());
+            return new Attempt(new ImportWindow.Choice(name, found.texture(), found.model(),
+                    found.player()), null);
+        } catch (PlayerSkinException refused) {
+            // Never the address that was typed, which can hold a key: its host at the most.
+            MCSkinCreatorClient.LOGGER.info("No skin found: {} ({})", refused.reason(),
+                    String.valueOf(refused.getCause()));
+            return new Attempt(null, refusalOf(refused));
+        } catch (SkinImportException refused) {
+            MCSkinCreatorClient.LOGGER.info("The image found is not a skin: {}", refused.getMessage());
+            return new Attempt(null, refusalOf(refused));
+        } catch (RuntimeException cause) {
+            // Never silent: the window would go on saying it is searching.
+            MCSkinCreatorClient.LOGGER.warn("Looking a skin up failed", cause);
+            return new Attempt(null, Component.translatable("import.mcskincreator.refused_unavailable"));
+        }
+    }
+
+    private static Component refusalOf(PlayerSkinException refused) {
+        return Component.translatable(switch (refused.reason()) {
+            case QUERY -> "import.mcskincreator.refused_query";
+            case UNKNOWN_PLAYER -> "import.mcskincreator.refused_unknown_player";
+            case NO_SKIN -> "import.mcskincreator.refused_no_skin";
+            case RATE_LIMITED -> "import.mcskincreator.refused_rate_limited";
+            case OFFLINE -> "import.mcskincreator.refused_offline";
+            case UNAVAILABLE -> "import.mcskincreator.refused_unavailable";
+            case ADDRESS_REFUSED -> "import.mcskincreator.refused_address";
+            case ADDRESS_UNREACHABLE -> "import.mcskincreator.refused_unreachable";
+        });
     }
 
     private static Component refusalOf(SkinImportException refused) {
@@ -131,8 +187,8 @@ final class SkinImporter implements AutoCloseable {
     }
 
     /** The file's name without its extension, or empty when nothing is left of it. */
-    private static String nameOf(Path file) {
-        String name = file.getFileName().toString().replaceFirst("\\.[^.]+$", "").strip();
+    private static String nameOf(String file) {
+        String name = file.replaceFirst("\\.[^.]+$", "").strip();
         return name.length() <= MAX_NAME_CHARS ? name : name.substring(0, MAX_NAME_CHARS).strip();
     }
 

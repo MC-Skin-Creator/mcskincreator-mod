@@ -11,6 +11,7 @@
 - Ajout de *Enregistrer un rendu* : le personnage entier dans un PNG allant jusqu'à 1536 par 2048 pixels, dans la pose et sous l'angle de votre choix.
 - Ajout de *Enregistrer un GIF tournant* : votre personnage qui tourne sur lui-même, en boucle.
 - Ajout de *Enregistrer une planche de rotation* : toutes les images de la rotation sur un seul PNG.
+- Ajout de la recherche du skin d'un autre joueur : tapez son pseudo, son UUID ou l'adresse d'une image de skin dans la fenêtre d'import. Le skin s'ouvre comme un nouveau skin dans *Mes skins*, ou se pose en calque par-dessus le skin en cours. Il ne change jamais votre compte Minecraft tout seul.
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.
@@ -19,6 +20,7 @@
 - Un panneau replié affiche maintenant son nom le long d'une fine barre. Cliquez n'importe où sur la barre pour le rouvrir.
 - La bibliothèque montre chaque élément une seule fois au lieu de quatre, et l'éditeur prend beaucoup moins de mémoire une fois *Modèles* ouvert.
 - Survoler un skin dans *Modèles* ou *Mes skins* le montre maintenant sur le personnage, avec ses calques à côté. Les deux s'ouvrent désormais à gauche et non plus devant le personnage, que vous pouvez toujours tourner et zoomer.
+- Les champs de texte acceptent maintenant le texte collé.
 
 ### Corrections
 - Correction des champs de texte de l'éditeur qui ignoraient tout ce que vous tapiez : la recherche de la bibliothèque, le nom d'un skin ou d'un export, et le code couleur. (Minecraft 26.3 et plus.)
