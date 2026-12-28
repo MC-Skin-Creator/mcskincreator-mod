@@ -332,6 +332,7 @@ differ from their neighbours in a few more places:
 | Hide the game HUD | `Options.hideGui` up to 26.1, `Gui.hud` from 26.2 | `scene/GameCamera` |
 | Draw the HUD | `Gui#render` on 1.21.x, `Gui#extractRenderState(GuiGraphicsExtractor, DeltaTracker)` on 26.1, `(DeltaTracker, boolean, boolean)` from 26.2 | `mixin/GuiMixin` |
 | Keyboard and mouse | GLFW up to 26.2, SDL on 26.3 with other key codes and other mouse buttons (left is 1, right is 3) | `InputConstants` everywhere, never `org.lwjgl.glfw` and never a bare button number |
+| Text input | always open up to 26.2; on 26.3 SDL sends no character until it is opened, which `EditBox` does through `Minecraft#onTextInputFocusChange` and the mod's own fields do not | `TypingSession`, `ScreenCompat` |
 | Open a link or a folder | `Util.getPlatform().openUri`/`openPath` up to 26.2 (`net.minecraft.Util` up to 1.21.10, `net.minecraft.util.Util` after; 1.20.1 has no `openPath`, only `openFile`), `Blaze3D.openUri`/`openPath` on 26.3 | `ScreenCompat` |
 | Draw hooks of screens and widgets | from 26.4 `extractRenderState`, `extractBackground` and `extractWidgetRenderState` take the extractor alone, which holds the mouse and the partial tick | `SkinCreatorScreen`, `MenuFigure`, `GameCanvas` |
 | GUI pipelines | `RenderPipelines.GUI_TEXTURED` up to 26.3, `GuiPipeline.TEXTURED` from 26.4 | regex replacement in `stonecutter.gradle.kts` |

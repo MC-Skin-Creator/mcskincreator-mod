@@ -8,6 +8,7 @@
 - Un panel plegado muestra ahora su nombre a lo largo de una barra fina. Haz clic en cualquier parte de la barra para volver a abrirlo.
 
 ### Correcciones
+- Corregidos los campos de texto del editor, que ignoraban todo lo que escribías: la búsqueda de la biblioteca, el nombre de una skin o de una exportación, y el código de color. (Minecraft 26.3 y posteriores.)
 - Corregida la búsqueda de la biblioteca, que no encontraba los nombres con acentos hasta que respondía el servidor: al escribir `chatains` aparece «Châtains» enseguida.
 
 ## 0.6.0 — 2026-12-26
