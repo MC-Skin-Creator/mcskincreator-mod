@@ -10,6 +10,8 @@
 ### Fixed
 - Fixed the editor's text fields ignoring everything you type: the library search, the name of a skin or of an export, and the colour code. (Minecraft 26.3 and later.)
 - Fixed the library search missing names with accents until the server answered: typing `chatains` finds "Châtains" right away.
+- Fixed *Undo* and *Redo* leaving the *Layers* panel as it was: settings or colours changed right after could be lost.
+- Fixed *Undo* staying greyed out after hiding a layer or moving a slider.
 
 ## 0.6.0 — 2026-12-26
 

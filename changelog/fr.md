@@ -10,6 +10,8 @@
 ### Corrections
 - Correction des champs de texte de l'éditeur qui ignoraient tout ce que vous tapiez : la recherche de la bibliothèque, le nom d'un skin ou d'un export, et le code couleur. (Minecraft 26.3 et plus.)
 - Correction de la recherche de la bibliothèque qui manquait les noms accentués avant la réponse du serveur : taper `chatains` trouve « Châtains » tout de suite.
+- Correction d'*Annuler* et *Rétablir* qui laissaient le panneau *Calques* tel quel : les réglages ou les couleurs changés juste après pouvaient être perdus.
+- Correction d'*Annuler* qui restait grisé après avoir masqué un calque ou déplacé un curseur.
 
 ## 0.6.0 — 2026-12-26
 

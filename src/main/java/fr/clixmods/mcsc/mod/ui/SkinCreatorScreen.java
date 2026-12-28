@@ -303,6 +303,7 @@ public class SkinCreatorScreen extends Screen {
         super(Component.translatable("screen.mcskincreator.title"));
         this.parent = parent;
         this.preview.model(this.project.model());
+        this.history.onMoved(this::historyMoved);
     }
 
     @Override
@@ -1144,7 +1145,9 @@ public class SkinCreatorScreen extends Screen {
         this.history.record();
         int stacked = this.project.apply(entry, catalog, this.minecraft.options.languageCode);
         if (stacked == 0) {
-            // Every piece named an element the catalogue has since dropped.
+            // Every piece named an element the catalogue has since dropped. A model has
+            // emptied the stack all the same, so the column still has to follow.
+            relayout();
             this.toasts.failed("readymade", Component.translatable("toast.mcskincreator.model_empty"));
             return;
         }
@@ -1746,9 +1749,9 @@ public class SkinCreatorScreen extends Screen {
     }
 
     /**
-     * After an undo or a redo. The stack is now copies of the layers it held, so a
-     * colour window still open would go on recolouring one that is no longer in it —
-     * every change after the undo silently lost. It closes instead.
+     * After an undo or a redo, from the bar or the keyboard. The stack is now copies of
+     * the layers it held, so a colour window still open would go on recolouring one that
+     * is no longer in it — every change after the undo silently lost. It closes instead.
      */
     private void historyMoved() {
         if (this.window instanceof ColorWindow) {
@@ -2448,15 +2451,15 @@ public class SkinCreatorScreen extends Screen {
         }
 
         if (control && key == InputConstants.KEY_Z) {
-            if (shift ? this.history.redo() : this.history.undo()) {
-                historyMoved();
+            if (shift) {
+                this.history.redo();
+            } else {
+                this.history.undo();
             }
             return true;
         }
         if (control && key == InputConstants.KEY_Y) {
-            if (this.history.redo()) {
-                historyMoved();
-            }
+            this.history.redo();
             return true;
         }
         if (control && key == InputConstants.KEY_S) {
