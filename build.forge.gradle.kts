@@ -54,6 +54,9 @@ minecraft {
     runs {
         register("client") {
             workingDir.set(rootProject.layout.projectDirectory.dir("run"))
+            // The jar names the mixin config in its manifest, which the development game
+            // has none of: without this it starts, with none of the mod's mixins.
+            args("--mixin.config", "mcskincreator.mixins.json")
         }
     }
 }

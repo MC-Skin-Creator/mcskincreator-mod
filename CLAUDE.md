@@ -198,8 +198,15 @@ restores the tree exactly. **Leave the active version on `1.21.11` in commits**
 unless you intend to change it — an accidental switch shows up as a diff across
 every conditional in the repository.
 
-`./gradlew runClient` launches a development game, and takes the active version.
-It has never been run in this environment (no GPU); treat it as unverified.
+`./gradlew :1.21.11:runClient` launches a development game, with nothing to add by hand.
+**Always name the target**: a bare `./gradlew runClient` asks for every target's game, the
+active version or not. Verified up to the editor opening, under Xvfb with software rendering:
+Fabric 1.20.1, 1.21.11 and 26.4, and Quilt, NeoForge and Forge 1.21.11; Forge 1.20.1 up to
+the title screen. The other targets have not been run. 26.4 finds no OpenGL under Xvfb unless
+`libegl1` is installed and `SDL_VIDEO_FORCE_EGL=1` is set. Three lines exist for that game
+alone and leave the jars as they are: the whole Fabric API as `modLocalRuntime` in
+`build.gradle.kts`, `--mixin.config` in `build.forge.gradle.kts`, and
+`net.minecraftforge.gradle.merge-source-sets` in `gradle.properties`.
 
 ## Loaders
 
@@ -560,7 +567,9 @@ a dependency globally to satisfy the oldest target.
 
 The Fabric API is pulled per module (`fapi("fabric-screen-api-v1")` in
 `build.gradle.kts`) rather than whole, so each target only fetches what the mod
-uses. Add modules there as they become necessary.
+uses. Add modules there as they become necessary. The whole API is there too, as
+`modLocalRuntime`: `runClient` needs the `fabric-api` mod that `fabric.mod.json` asks for,
+and nothing may compile against it.
 
 JUnit 5 is one line — `deps.junit` at the top of the TOML rather than in a per-target
 table — because the same version runs on Java 21 and on Java 25 alike. It is pulled

@@ -62,6 +62,11 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
     // Only the module the mod actually uses, to keep each target's setup quick.
     fapi("fabric-screen-api-v1")
+    // The whole Fabric API, for runClient alone: fabric.mod.json asks for the `fabric-api`
+    // mod, which players install and a single module is not, so without it the
+    // development game stops on "Mod resolution failed". Nothing compiles against it and
+    // it never reaches the jar.
+    modLocalRuntime("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"] as String}")
 
     // The texture engine: the site's composition, taken out of it so the mod does not
     // write a fourth port of the same calculation (js/, TypeScript, the server's Java).
