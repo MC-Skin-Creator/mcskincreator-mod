@@ -4,6 +4,7 @@
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.
+- Un nouvel élément ou une tenue se place maintenant juste au-dessus du calque sélectionné, au lieu d'aller toujours tout en haut. Sans calque sélectionné, il va toujours en haut.
 - Choisir un des *Modèles* crée maintenant un nouveau skin dans *Mes skins*, au nom du modèle. Le skin que vous modifiiez reste tel quel.
 - Un panneau replié affiche maintenant son nom le long d'une fine barre. Cliquez n'importe où sur la barre pour le rouvrir.
 

@@ -403,8 +403,8 @@ public class SkinCreatorScreen extends Screen {
      * <p>It used to replace the previewed skin with the element alone, so pointing at a
      * pair of eyes emptied the scene and showed two eyes floating in it — which answers
      * "what would this look like" by taking away everything it would look like against.
-     * The element is laid over the composed skin instead, which is exactly what picking
-     * it would do.
+     * The element is laid over the composed skin instead, on top of everything, so it
+     * shows whole even when picking it would slip it under another layer.
      *
      * <p>Nothing is written to the project, so cancelling costs nothing and can never
      * leave a stray layer behind.

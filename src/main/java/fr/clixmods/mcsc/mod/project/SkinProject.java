@@ -85,7 +85,8 @@ public final class SkinProject {
     }
 
     /**
-     * Stacks an element.
+     * Stacks an element just above the selected layer, or on top when none is selected,
+     * and selects it: several in a row, an outfit's pieces, stack in their own order.
      *
      * <p>A category marked single holds one layer at a time: choosing a skin replaces
      * the skin already there and stays at the bottom of the stack, rather than
@@ -102,7 +103,8 @@ public final class SkinProject {
             if (this.layers.size() >= MAX_LAYERS) {
                 return null;
             }
-            this.layers.add(layer);
+            int below = this.layers.indexOf(this.selected);
+            this.layers.add(below < 0 ? this.layers.size() : below + 1, layer);
         }
         this.selected = layer;
         touch();
@@ -116,7 +118,7 @@ public final class SkinProject {
      * <strong>model</strong> is a finished character: it replaces the stack and brings
      * its own player model with it, because it was drawn for one of the two and its
      * arms are that width. An <strong>outfit</strong> is clothes: it stacks on the
-     * body already there, leaving the skin, the hair and the face alone — which is why
+     * body already there, above the selected layer, leaving the skin, the hair and the face alone — which is why
      * the catalogue gives no outfit a {@code single} category.
      *
      * <p>Either way this is <em>one</em> change: the caller records a single history
@@ -145,6 +147,10 @@ public final class SkinProject {
                     .filter(candidate -> candidate.id().equals(piece.itemId()))
                     .findFirst()
                     .orElse(null);
+            if (model.kind() == CatalogModel.Kind.MODEL) {
+                // A model keeps its own order, even past a skin that went to the bottom.
+                this.selected = null;
+            }
             Layer layer = item == null ? null : add(category, item, languageCode);
             if (layer != null) {
                 piece.colors().forEach(layer::setColor);

@@ -4,6 +4,7 @@
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.
+- Un elemento o un conjunto nuevo se coloca ahora justo encima de la capa seleccionada, en vez de ir siempre arriba del todo. Sin ninguna capa seleccionada, sigue yendo arriba del todo.
 - Elegir uno de los *Modelos* crea ahora una skin nueva en *Mis skins*, con el nombre del modelo. La skin que estabas editando se queda como estaba.
 - Un panel plegado muestra ahora su nombre a lo largo de una barra fina. Haz clic en cualquier parte de la barra para volver a abrirlo.
 
