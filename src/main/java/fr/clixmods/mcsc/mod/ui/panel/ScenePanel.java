@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import fr.clixmods.mcsc.mod.paint.PaintTool;
 import fr.clixmods.mcsc.mod.scene.CameraMode;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
 import fr.clixmods.mcsc.mod.scene.SceneBackdrop;
@@ -75,6 +76,9 @@ public class ScenePanel extends Element {
     private static final int PORTRAIT_WIDTH = 85;
     private static final int PORTRAIT_HEIGHT = 120;
 
+    /** How far the pointer goes, in pixels, between two looks at what it is over. */
+    private static final double PAINT_STEP = 1.5;
+
     private final Figure figure;
     private final TextureEditor texture;
     private final GameCamera gameCamera;
@@ -96,6 +100,11 @@ public class ScenePanel extends Element {
     /** The gesture in progress: whether it is a pan rather than a turn. */
     private boolean dragging;
     private boolean panning;
+    /** Or, on the character, a stroke - and where it has got to. */
+    private boolean painted;
+    private int dragButton;
+    private double paintX;
+    private double paintY;
 
     private int[] viewport = {0, 0, 0, 0};
     /** Where the controls along the foot of the scene start, for what shares it with them. */
@@ -518,7 +527,44 @@ public class ScenePanel extends Element {
 
     /** The texel under the pointer, wherever it is shown; or null. */
     private int[] hovered(double mouseX, double mouseY) {
-        return this.texture.view().texelAt(mouseX, mouseY);
+        return overTexture(mouseX, mouseY) ? this.texture.view().texelAt(mouseX, mouseY)
+                : aim(mouseX, mouseY);
+    }
+
+    /**
+     * The texel of the character a press here would act on; or null when it would turn the
+     * character instead. The eyedropper reads the character whether or not it is painted:
+     * copying a colour is not painting.
+     */
+    private int[] aim(double mouseX, double mouseY) {
+        if (this.view == View.TEXTURE || !contains(mouseX, mouseY) || overTexture(mouseX, mouseY)
+                || !(paintsFigure() || painting().brush().tool() == PaintTool.PICKER)) {
+            return null;
+        }
+        return this.figure.aim(shot(System.currentTimeMillis()), mouseX, mouseY, painting().aim());
+    }
+
+    /** Whether the character is painted: only beside the texture, where the tools are. */
+    private boolean paintsFigure() {
+        return this.view == View.BOTH && this.cameraMode == CameraMode.WORKSHOP && painting().onFigure();
+    }
+
+    /**
+     * Carries the stroke on the character to here, texel by texel: the pointer can cross
+     * several between two frames, and the character has no straight line to join them by.
+     */
+    private void paintTowards(double mouseX, double mouseY) {
+        double dragX = mouseX - this.paintX;
+        double dragY = mouseY - this.paintY;
+        int steps = Math.max(1, (int) Math.ceil(Math.max(Math.abs(dragX), Math.abs(dragY)) / PAINT_STEP));
+        for (int step = 1; step <= steps; step++) {
+            int[] texel = aim(this.paintX + dragX * step / steps, this.paintY + dragY * step / steps);
+            if (texel != null) {
+                painting().moveTo(texel[0], texel[1]);
+            }
+        }
+        this.paintX = mouseX;
+        this.paintY = mouseY;
     }
 
     /**
@@ -574,8 +620,11 @@ public class ScenePanel extends Element {
      */
     private List<String> gestureKeys() {
         return switch (this.cameraMode) {
-            case WORKSHOP -> List.of("gesture.mcskincreator.turn", "gesture.mcskincreator.pan",
-                    "gesture.mcskincreator.zoom");
+            case WORKSHOP -> paintsFigure()
+                    ? List.of("gesture.mcskincreator.paint", "gesture.mcskincreator.turn_beside",
+                            "gesture.mcskincreator.pan", "gesture.mcskincreator.zoom")
+                    : List.of("gesture.mcskincreator.turn", "gesture.mcskincreator.pan",
+                            "gesture.mcskincreator.zoom");
             case IN_GAME -> List.of("gesture.mcskincreator.orbit");
             case FIRST_PERSON -> List.of("gesture.mcskincreator.first_person");
         };
@@ -602,7 +651,20 @@ public class ScenePanel extends Element {
                 && button != InputConstants.MOUSE_BUTTON_RIGHT) {
             return false;
         }
+        if (this.dragging) {
+            // A second button pressed on the way changes nothing about the gesture.
+            return true;
+        }
         this.dragging = true;
+        this.dragButton = button;
+        int[] texel = button == InputConstants.MOUSE_BUTTON_LEFT && !shiftHeld() ? aim(mouseX, mouseY) : null;
+        if (texel != null) {
+            this.paintX = mouseX;
+            this.paintY = mouseY;
+            this.painted = true;
+            painting().press(texel[0], texel[1], true);
+            return true;
+        }
         // The right button pans, and so does shift with the left: the site offers both
         // because a trackpad has no comfortable right-drag.
         this.panning = button == InputConstants.MOUSE_BUTTON_RIGHT || shiftHeld();
@@ -616,6 +678,10 @@ public class ScenePanel extends Element {
             return;
         }
         if (!this.dragging) {
+            return;
+        }
+        if (this.painted) {
+            paintTowards(mouseX, mouseY);
             return;
         }
         // The figure turns by how far the mouse moved, so the deltas are what matter
@@ -633,7 +699,15 @@ public class ScenePanel extends Element {
 
     @Override
     public void mouseUp(double mouseX, double mouseY, int button) {
-        this.texture.mouseUp(button);
+        this.texture.mouseUp(mouseX, mouseY, button);
+        if (!this.dragging || button != this.dragButton) {
+            return;
+        }
+        if (this.painted) {
+            paintTowards(mouseX, mouseY);
+            painting().finish();
+        }
+        this.painted = false;
         this.dragging = false;
         this.panning = false;
     }

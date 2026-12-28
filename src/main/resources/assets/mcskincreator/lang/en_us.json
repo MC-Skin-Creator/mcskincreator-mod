@@ -433,6 +433,7 @@
   "gui.mcskincreator.zoom_fit.tooltip": "See the whole texture (0)",
   "gesture.mcskincreator.sheet": "Scroll: zoom · right-drag or Space + drag: move · 0: see it all",
   "gesture.mcskincreator.paint": "On the character: paint",
+  "gesture.mcskincreator.turn_beside": "Beside it: turn",
   "sheet.mcskincreator.inner": "%s · %s · %s",
   "sheet.mcskincreator.outer": "%s · %s · %s · outer layer",
   "sheet.mcskincreator.unused": "%s · unused area",

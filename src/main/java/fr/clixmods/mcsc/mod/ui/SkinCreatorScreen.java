@@ -2683,7 +2683,8 @@ public class SkinCreatorScreen extends Screen {
             openExport();
             return true;
         }
-        if (this.window == null && !control && !ScreenCompat.hasAltDown() && this.painting.keyDown(key)) {
+        if (this.window == null && !control && !ScreenCompat.hasAltDown()
+                && (this.painting.keyDown(key) || drawingSign(ScreenCompat.character(key)))) {
             return true;
         }
         return unhandled.getAsBoolean();
@@ -2701,11 +2702,16 @@ public class SkinCreatorScreen extends Screen {
             relayout();
             return true;
         }
-        if (this.window == null && typing == null && (this.painting.typed(codepoint)
-                || this.scene.texture() != null && this.scene.texture().typed(codepoint))) {
+        if (this.window == null && typing == null && drawingSign(codepoint)) {
             return true;
         }
         return unhandled.getAsBoolean();
+    }
+
+    /** The shortcuts that are signs rather than letters, wherever a keyboard has them. */
+    private boolean drawingSign(int codepoint) {
+        return this.painting.typed(codepoint)
+                || this.scene.texture() != null && this.scene.texture().typed(codepoint);
     }
 
     /**

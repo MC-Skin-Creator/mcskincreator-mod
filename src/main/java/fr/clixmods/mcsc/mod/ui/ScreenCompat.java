@@ -19,6 +19,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 //? if >=26.3 {
 /*import com.mojang.blaze3d.Blaze3D;
+import com.mojang.blaze3d.platform.InputConstants;
 *///?} elif >=1.21.11 {
 import net.minecraft.util.Util;
 //?} else {
@@ -105,5 +106,26 @@ public final class ScreenCompat {
         //?} else {
         /*return client != null && Screen.hasAltDown();
         *///?}
+    }
+
+    /**
+     * The character a key stands for on the player's keyboard, or 0 where the game sends
+     * the character itself: from 26.3 it sends none unless one of its own text fields has
+     * the cursor.
+     */
+    static int character(int key) {
+        //? if >=26.3 {
+        /*if (key == InputConstants.KEY_ADD) {
+            return '+';
+        }
+        if (key == InputConstants.KEY_0 || key == InputConstants.KEY_NUMPAD0) {
+            // Named by what it types without shift, which is not a digit on every keyboard.
+            return '0';
+        }
+        String name = InputConstants.Type.KEYBOARD.getOrCreate(key).getDisplayName().getString();
+        return name.codePointCount(0, name.length()) == 1 ? name.codePointAt(0) : 0;
+        *///?} else {
+        return 0;
+        //?}
     }
 }

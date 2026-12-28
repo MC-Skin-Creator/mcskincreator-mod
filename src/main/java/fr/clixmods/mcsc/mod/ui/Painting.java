@@ -17,6 +17,7 @@ import fr.clixmods.mcsc.mod.paint.SkinShell;
 import fr.clixmods.mcsc.mod.paint.Stroke;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.SkinProject;
+import fr.clixmods.mcsc.mod.scene.FigureAim;
 import fr.clixmods.mcsc.mod.skin.Composite;
 import fr.clixmods.mcsc.mod.skin.LiveSheet;
 import net.minecraft.network.chat.Component;
@@ -46,6 +47,9 @@ public final class Painting {
 
     /** A stroke brushing past the protected shell says so once in a while, not at every texel. */
     private static final long REFUSAL_MILLIS = 1500;
+
+    /** The game leaves out a texel fainter than a tenth. */
+    private static final int SEEN_ALPHA = 26;
 
     private final SkinProject project;
     private final History history;
@@ -240,14 +244,24 @@ public final class Painting {
         return true;
     }
 
-    /** What is opaque enough to be seen on the character, for aiming at it; null when bare. */
-    public byte[] sheet() {
-        return this.stroke.sheet();
-    }
-
-    /** A texel's colour in a sheet, for whoever aims through one. */
-    public static int alpha(byte[] sheet, int x, int y) {
-        return LiveSheet.argb(sheet, x, y) >>> 24;
+    /**
+     * What a press on the character is aimed through, texel by texel.
+     *
+     * <p>Kept to one shell, the brush lands on it even where it is bare or covered:
+     * otherwise "outer only" could never do more than touch up what is there already, and
+     * "inner only" would stop at the clothes. The eyedropper reads what is seen.
+     */
+    public FigureAim.Seen aim() {
+        SkinShell only = this.brush.tool() == PaintTool.PICKER ? null : this.brush.only();
+        if (only != null) {
+            return (shell, x, y) -> shell == only;
+        }
+        byte[] sheet = this.stroke.sheet();
+        if (sheet == null) {
+            // An empty stack leaves the default skin on the figure: its body is there to paint.
+            return (shell, x, y) -> shell == SkinShell.INNER;
+        }
+        return (shell, x, y) -> LiveSheet.argb(sheet, x, y) >>> 24 >= SEEN_ALPHA;
     }
 
     public void close() {

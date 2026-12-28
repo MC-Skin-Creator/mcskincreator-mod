@@ -433,6 +433,7 @@
   "gui.mcskincreator.zoom_fit.tooltip": "Ver toda la textura (0)",
   "gesture.mcskincreator.sheet": "Rueda: zoom · clic derecho o Espacio + arrastrar: mover · 0: ver todo",
   "gesture.mcskincreator.paint": "Sobre el personaje: pintar",
+  "gesture.mcskincreator.turn_beside": "Al lado: girar",
   "sheet.mcskincreator.inner": "%s · %s · %s",
   "sheet.mcskincreator.outer": "%s · %s · %s · capa externa",
   "sheet.mcskincreator.unused": "%s · zona sin usar",

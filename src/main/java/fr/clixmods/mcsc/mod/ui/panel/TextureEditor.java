@@ -469,11 +469,14 @@ public final class TextureEditor {
         }
     }
 
-    public void mouseUp(int button) {
+    public void mouseUp(double mouseX, double mouseY, int button) {
         if (this.gesture == Gesture.NONE || button != this.gestureButton) {
             return;
         }
         if (this.gesture == Gesture.DRAWING) {
+            // The game hands out moves once a frame and a release at once, so the last of
+            // the way is only known from where the button came up.
+            mouseDrag(mouseX, mouseY, 0, 0);
             this.painting.finish();
         }
         this.gesture = Gesture.NONE;

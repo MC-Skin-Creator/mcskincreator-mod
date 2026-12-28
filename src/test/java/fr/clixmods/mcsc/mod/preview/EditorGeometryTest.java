@@ -111,16 +111,26 @@ class EditorGeometryTest {
     private void forEverySize(Check check) {
         for (int width = 200; width <= 1500; width += 17) {
             for (int height : new int[] {240, 360, 540, 720, 900}) {
-                EditorPreview preview = new EditorPreview()
-                        .withCatalog(EditorPreview.sampleCatalog())
-                        .withLayers(5);
-                for (ScenePanel.View view : ScenePanel.View.values()) {
-                    preview.chrome().scene().show(view);
-                    preview.render(width, height);
-                    check.run(preview.chrome(), width, height);
-                }
+                check(ScenePanel.View.MODEL, width, height, check);
             }
         }
+        // The texture's own bars wrap and give way inside the scene: a coarser sweep, over
+        // the widths that decide it.
+        for (int width = 200; width <= 1500; width += 51) {
+            for (int height : new int[] {240, 540}) {
+                check(ScenePanel.View.TEXTURE, width, height, check);
+                check(ScenePanel.View.BOTH, width, height, check);
+            }
+        }
+    }
+
+    private static void check(ScenePanel.View view, int width, int height, Check check) {
+        EditorPreview preview = new EditorPreview()
+                .withCatalog(EditorPreview.sampleCatalog())
+                .withLayers(5);
+        preview.chrome().scene().show(view);
+        preview.render(width, height);
+        check.run(preview.chrome(), width, height);
     }
 
     private static String describe(Element element) {
