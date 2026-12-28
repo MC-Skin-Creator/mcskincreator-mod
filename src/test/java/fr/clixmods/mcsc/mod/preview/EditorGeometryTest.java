@@ -7,6 +7,7 @@
  */
 package fr.clixmods.mcsc.mod.preview;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -14,9 +15,12 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.ui.EditorChrome;
 import fr.clixmods.mcsc.mod.ui.Element;
+import fr.clixmods.mcsc.mod.ui.PanelWidths;
 import fr.clixmods.mcsc.mod.ui.panel.Panel;
+import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 
 /**
  * Where everything landed, checked rather than looked at.
@@ -95,6 +99,41 @@ class EditorGeometryTest {
                 () -> "the scene vanished at " + width + "x" + height));
     }
 
+    @Test
+    void theColumnsLeaveTheSceneItsRoom() {
+        forEverySize((chrome, width, height) -> assertTrue(
+                chrome.narrow() || chrome.scene().width() >= Metrics.MIN_SCENE_WIDTH,
+                () -> "the scene is squeezed at " + width + "x" + height));
+    }
+
+    /** A wider library shows more elements on a row, and a drawer keeps to three. */
+    @Test
+    void theLibraryFillsItsWidthWithThumbnails() {
+        assertEquals(2, tilesPerRow(960, Metrics.LIBRARY_MIN_WIDTH));
+        assertEquals(3, tilesPerRow(960, Metrics.LIBRARY_WIDTH));
+        assertEquals(4, tilesPerRow(960, 240));
+        assertEquals(5, tilesPerRow(960, Metrics.LIBRARY_MAX_WIDTH));
+
+        EditorPreview portrait = new EditorPreview().withCatalog(EditorPreview.sampleCatalog());
+        portrait.render(400, 700);
+        portrait.chrome().revealLibrary();
+        portrait.render(400, 700);
+        assertEquals(3, firstRow(portrait));
+    }
+
+    private static int tilesPerRow(int width, int libraryWidth) {
+        EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog());
+        preview.widths().choose(PanelWidths.Side.LIBRARY, libraryWidth);
+        preview.render(width, 540);
+        return firstRow(preview);
+    }
+
+    private static int firstRow(EditorPreview preview) {
+        List<Element> tiles = preview.chrome().library().children().stream()
+                .filter(ItemTile.class::isInstance).toList();
+        return (int) tiles.stream().filter(tile -> tile.y() == tiles.get(0).y()).count();
+    }
+
     private interface Check {
         void run(EditorChrome chrome, int width, int height);
     }
@@ -106,15 +145,23 @@ class EditorGeometryTest {
      * drawers at a width that depends on the column width, which itself depends on the
      * width — so the interesting sizes are not round numbers and nobody would have
      * picked them by hand.
+     *
+     * <p>Every size is tried at the original column widths, the narrowest and the widest.
      */
     private void forEverySize(Check check) {
         for (int width = 200; width <= 1500; width += 17) {
             for (int height : new int[] {240, 360, 540, 720, 900}) {
-                EditorPreview preview = new EditorPreview()
-                        .withCatalog(EditorPreview.sampleCatalog())
-                        .withLayers(5);
-                preview.render(width, height);
-                check.run(preview.chrome(), width, height);
+                for (int asked : new int[] {0, 1, 5000}) {
+                    EditorPreview preview = new EditorPreview()
+                            .withCatalog(EditorPreview.sampleCatalog())
+                            .withLayers(5);
+                    if (asked > 0) {
+                        preview.widths().choose(PanelWidths.Side.LIBRARY, asked);
+                        preview.widths().choose(PanelWidths.Side.LAYERS, asked);
+                    }
+                    preview.render(width, height);
+                    check.run(preview.chrome(), width, height);
+                }
             }
         }
     }

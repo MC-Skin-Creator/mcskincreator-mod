@@ -14,8 +14,10 @@ import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.panel.LayersPanel;
 import fr.clixmods.mcsc.mod.ui.panel.LibraryPanel;
+import fr.clixmods.mcsc.mod.ui.panel.Panel;
 import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
 import fr.clixmods.mcsc.mod.ui.panel.TopBar;
+import fr.clixmods.mcsc.mod.ui.widget.PanelEdge;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
 import net.minecraft.network.chat.Component;
 
@@ -28,6 +30,9 @@ import net.minecraft.network.chat.Component;
  * scene never goes away whatever the width: choosing an element while the model is
  * hidden is choosing blind, and the site tried two arrangements that did exactly that
  * before settling on this one.
+ *
+ * <p>The columns' inner edges are dragged to resize them ({@link PanelEdge}), within what
+ * {@link PanelWidths} allows. A folded column and a drawer have no edge to drag.
  *
  * <p>Separate from {@link SkinCreatorScreen} because the screen is also the editor's
  * network, its history, its windows and its export, and none of that has anything to
@@ -45,7 +50,10 @@ public final class EditorChrome {
     private final LibraryPanel library;
     private final ScenePanel scene;
     private final LayersPanel layers;
+    private final PanelWidths widths;
     private final Runnable relayout;
+    private final PanelEdge libraryEdge;
+    private final PanelEdge layersEdge;
 
     private int width;
     private int height;
@@ -57,12 +65,31 @@ public final class EditorChrome {
     private boolean foldedLayers;
 
     public EditorChrome(TopBar topBar, LibraryPanel library, ScenePanel scene, LayersPanel layers,
-                        Runnable relayout) {
+                        PanelWidths widths, Runnable relayout) {
         this.topBar = topBar;
         this.library = library;
         this.scene = scene;
         this.layers = layers;
+        this.widths = widths;
         this.relayout = relayout;
+        this.libraryEdge = edge(library, PanelWidths.Side.LIBRARY);
+        this.layersEdge = edge(layers, PanelWidths.Side.LAYERS);
+    }
+
+    private PanelEdge edge(Panel panel, PanelWidths.Side side) {
+        return new PanelEdge(panel, side == PanelWidths.Side.LIBRARY,
+                // What the scene can give up, so the column across it never moves away
+                // from the edge being dragged.
+                () -> panel.width() + this.scene.width() - Metrics.MIN_SCENE_WIDTH,
+                chosen -> {
+                    this.widths.choose(side, chosen);
+                    this.relayout.run();
+                },
+                () -> {
+                    this.widths.reset(side);
+                    this.relayout.run();
+                },
+                this.widths::save, System::currentTimeMillis);
     }
 
     public TopBar topBar() {
@@ -112,15 +139,24 @@ public final class EditorChrome {
             this.library.setVisible(true);
             this.layers.setVisible(true);
 
-            int libraryWidth = this.library.folded()
-                    ? Metrics.COLLAPSED_WIDTH : Metrics.LIBRARY_WIDTH;
-            int layersWidth = this.layers.folded()
-                    ? Metrics.COLLAPSED_WIDTH : Metrics.LAYERS_WIDTH;
+            this.library.setMostColumns(Integer.MAX_VALUE);
+
+            PanelWidths.Columns columns =
+                    this.widths.fit(width, this.library.folded(), this.layers.folded());
+            int libraryWidth = columns.library();
+            int layersWidth = columns.layers();
             this.library.setBounds(0, top, libraryWidth, height - top);
             this.layers.setBounds(width - layersWidth, top, layersWidth, height - top);
             this.scene.setBounds(libraryWidth, top,
                     width - libraryWidth - layersWidth, height - top);
+            this.libraryEdge.setVisible(!this.library.folded());
+            this.layersEdge.setVisible(!this.layers.folded());
+            this.libraryEdge.follow();
+            this.layersEdge.follow();
         } else {
+            this.library.setMostColumns(Metrics.GRID_COLUMNS);
+            this.libraryEdge.setVisible(false);
+            this.layersEdge.setVisible(false);
             layoutDrawers(canvas, top);
         }
 
@@ -226,6 +262,8 @@ public final class EditorChrome {
         if (this.layers.visible()) {
             this.layers.draw(paint);
         }
+        this.libraryEdge.draw(paint);
+        this.layersEdge.draw(paint);
         drawTabs(paint);
     }
 
@@ -275,10 +313,16 @@ public final class EditorChrome {
         targets.addAll(this.scene.controls());
         if (this.library.visible()) {
             targets.addAll(this.library.hitTargets());
+            if (this.libraryEdge.visible()) {
+                targets.add(this.libraryEdge);
+            }
             targets.add(this.library);
         }
         if (this.layers.visible()) {
             targets.addAll(this.layers.hitTargets());
+            if (this.layersEdge.visible()) {
+                targets.add(this.layersEdge);
+            }
             targets.add(this.layers);
         }
         if (this.libraryTab != null) {

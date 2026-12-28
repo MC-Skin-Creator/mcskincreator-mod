@@ -7,13 +7,24 @@
  */
 package fr.clixmods.mcsc.mod.preview;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
+
+import com.mojang.blaze3d.platform.InputConstants;
+
 import org.junit.jupiter.api.Test;
 
+import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.ui.EditorChrome;
+import fr.clixmods.mcsc.mod.ui.Element;
+import fr.clixmods.mcsc.mod.ui.PanelWidths;
 import fr.clixmods.mcsc.mod.ui.panel.Panel;
+import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
+import fr.clixmods.mcsc.mod.ui.widget.LayerRow;
+import fr.clixmods.mcsc.mod.ui.widget.PanelEdge;
 
 /**
  * Where the pointer's input actually goes, which a picture cannot show.
@@ -95,5 +106,160 @@ class EditorInputTest {
         int middleOfScene = chrome.scene().x() + chrome.scene().width() / 2;
         assertFalse(chrome.library().scroll(middleOfScene, HEIGHT / 2, -1.0));
         assertFalse(chrome.layers().scroll(middleOfScene, HEIGHT / 2, -1.0));
+    }
+
+    // ------------------------------------------------------- the columns' edges
+
+    private static EditorPreview editor(int width) {
+        EditorPreview preview = new EditorPreview()
+                .withCatalog(EditorPreview.sampleCatalog())
+                .withLayers(5);
+        preview.render(width, HEIGHT);
+        return preview;
+    }
+
+    /** Offers a press to the editor the way the screen does, and says who took it. */
+    private static Element press(EditorPreview preview, double x) {
+        for (Element element : preview.chrome().targets()) {
+            if (element.mouseDown(x, HEIGHT / 2.0, InputConstants.MOUSE_BUTTON_LEFT)) {
+                return element;
+            }
+        }
+        return null;
+    }
+
+    /** One whole gesture, laid out again after every move as the screen does. */
+    private static void drag(EditorPreview preview, int screenWidth, double from, double to) {
+        Element edge = press(preview, from);
+        assertTrue(edge instanceof PanelEdge, "the press at " + from + " missed the edge: " + edge);
+        for (int step = 1; step <= 10; step++) {
+            double x = from + (to - from) * step / 10;
+            edge.mouseDrag(x, HEIGHT / 2.0, 0, 0, InputConstants.MOUSE_BUTTON_LEFT);
+            preview.render(screenWidth, HEIGHT);
+        }
+        edge.mouseUp(to, HEIGHT / 2.0, InputConstants.MOUSE_BUTTON_LEFT);
+    }
+
+    private static int libraryEdge(EditorPreview preview) {
+        return preview.chrome().library().x() + preview.chrome().library().width();
+    }
+
+    private static int layersEdge(EditorPreview preview) {
+        return preview.chrome().layers().x();
+    }
+
+    @Test
+    void eachColumnFollowsItsEdge() {
+        EditorPreview preview = editor(WIDTH);
+        drag(preview, WIDTH, libraryEdge(preview) - 1, libraryEdge(preview) + 49);
+        assertEquals(Metrics.LIBRARY_WIDTH + 50, preview.chrome().library().width());
+        assertEquals(Metrics.LAYERS_WIDTH, preview.chrome().layers().width());
+
+        drag(preview, WIDTH, layersEdge(preview), layersEdge(preview) - 40);
+        assertEquals(Metrics.LAYERS_WIDTH + 40, preview.chrome().layers().width());
+        assertEquals(Metrics.LIBRARY_WIDTH + 50, preview.chrome().library().width());
+        assertEquals(WIDTH, preview.chrome().layers().x() + preview.chrome().layers().width());
+    }
+
+    @Test
+    void anEdgeStopsWhereTheSceneNeedsItsRoom() {
+        int width = 640;
+        EditorPreview preview = editor(width);
+        drag(preview, width, libraryEdge(preview), width);
+        assertEquals(Metrics.MIN_SCENE_WIDTH, preview.chrome().scene().width());
+        assertEquals(Metrics.LAYERS_WIDTH, preview.chrome().layers().width(),
+                "dragging one column moved the other");
+        drag(preview, width, libraryEdge(preview), 0);
+        assertEquals(Metrics.LIBRARY_MIN_WIDTH, preview.chrome().library().width());
+    }
+
+    @Test
+    void aDoubleClickGivesTheOriginalWidthBack() {
+        EditorPreview preview = editor(WIDTH);
+        drag(preview, WIDTH, libraryEdge(preview), libraryEdge(preview) + 60);
+        for (int click = 0; click < 2; click++) {
+            Element edge = press(preview, libraryEdge(preview));
+            assertTrue(edge instanceof PanelEdge);
+            edge.mouseUp(0, 0, InputConstants.MOUSE_BUTTON_LEFT);
+        }
+        preview.render(WIDTH, HEIGHT);
+        assertEquals(Metrics.LIBRARY_WIDTH, preview.chrome().library().width());
+    }
+
+    /** A click in a window too small for the choice must not make the small width the choice. */
+    @Test
+    void aClickThatGoesNowhereChoosesNothing() {
+        EditorPreview preview = editor(1280);
+        preview.widths().choose(PanelWidths.Side.LIBRARY, 280);
+        preview.render(600, HEIGHT);
+        assertTrue(preview.chrome().library().width() < 280);
+        Element edge = press(preview, libraryEdge(preview));
+        edge.mouseDrag(libraryEdge(preview), 10, 0, 0, InputConstants.MOUSE_BUTTON_LEFT);
+        edge.mouseUp(libraryEdge(preview), 10, InputConstants.MOUSE_BUTTON_LEFT);
+        preview.render(1280, HEIGHT);
+        assertEquals(280, preview.chrome().library().width());
+    }
+
+    /** The scroll rail and the layer rows run along the edges, and keep all their pixels. */
+    @Test
+    void anEdgeTakesNothingFromWhatIsBesideIt() {
+        EditorPreview preview = new EditorPreview()
+                .withCatalog(EditorPreview.sampleCatalog())
+                .withLayers(12);
+        preview.render(WIDTH, 300);
+        EditorChrome chrome = preview.chrome();
+        List<Element> edges = chrome.targets().stream().filter(PanelEdge.class::isInstance).toList();
+        assertEquals(2, edges.size());
+        int barRight = libraryEdge(preview) - Metrics.PANEL_INSET;
+        for (int x = barRight - Metrics.RAIL_WIDTH; x < barRight; x++) {
+            assertFalse(edges.get(0).contains(x, 200), "the edge covers the scroll rail");
+        }
+        for (Element target : chrome.targets()) {
+            if (target instanceof LayerRow || target instanceof ItemTile) {
+                for (Element edge : edges) {
+                    int[] box = target.hitBox();
+                    assertTrue(box[0] >= edge.x() + edge.width() || box[0] + box[2] <= edge.x(),
+                            "an edge covers a row or a tile");
+                }
+            }
+        }
+    }
+
+    @Test
+    void aFoldedColumnAndADrawerHaveNoEdge() {
+        EditorPreview preview = editor(WIDTH);
+        preview.widths().choose(PanelWidths.Side.LIBRARY, 240);
+        preview.chrome().library().setFolded(true);
+        preview.render(WIDTH, HEIGHT);
+        assertEquals(1, preview.elements().stream().filter(PanelEdge.class::isInstance).count());
+        preview.chrome().library().setFolded(false);
+        preview.render(WIDTH, HEIGHT);
+        assertEquals(240, preview.chrome().library().width());
+
+        preview.render(500, HEIGHT);
+        assertEquals(0, preview.elements().stream().filter(PanelEdge.class::isInstance).count());
+    }
+
+    /** Held, the edge owns the pointer, and a press does not leave the focus on it. */
+    @Test
+    void aHeldEdgeOwnsThePointer() {
+        EditorPreview preview = editor(WIDTH);
+        Element edge = press(preview, layersEdge(preview));
+        assertTrue(edge.overlayActive());
+        assertFalse(edge.focusable());
+        edge.mouseUp(0, 0, InputConstants.MOUSE_BUTTON_LEFT);
+        assertFalse(edge.overlayActive());
+        assertTrue(edge.focusable());
+    }
+
+    @Test
+    void theArrowsMoveTheEdgeTheWayTheyPoint() {
+        EditorPreview preview = editor(WIDTH);
+        for (Element edge : preview.elements().stream().filter(PanelEdge.class::isInstance).toList()) {
+            assertTrue(edge.keyDown(InputConstants.KEY_RIGHT, 0));
+        }
+        preview.render(WIDTH, HEIGHT);
+        assertTrue(preview.chrome().library().width() > Metrics.LIBRARY_WIDTH);
+        assertTrue(preview.chrome().layers().width() < Metrics.LAYERS_WIDTH);
     }
 }

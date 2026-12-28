@@ -16,6 +16,7 @@ import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
+import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import net.minecraft.network.chat.Component;
 
@@ -94,7 +95,8 @@ public class TextInput extends Element {
         if (this.value.isEmpty() && !lit) {
             // Placeholder text carries no shadow: it is not content, and a shadow would
             // make it look like content that happens to be grey.
-            canvas.textFlat(this.placeholder, textX, textY, Palette.INK_FAINT);
+            canvas.textFlat(Component.literal(Marquee.cut(canvas, this.placeholder.getString(), room)),
+                    textX, textY, Palette.INK_FAINT);
         } else {
             String shown = canvas.trimToWidth(this.value, room);
             canvas.text(Component.literal(shown), textX, textY, Palette.INK);

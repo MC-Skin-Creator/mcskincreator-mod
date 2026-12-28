@@ -151,7 +151,7 @@ public final class Metrics {
      * letters survive, which with the picture above them is enough to tell two elements
      * apart; below it the grid drops to two columns rather than print nonsense.
      *
-     * <p>It is also what sets the library column's width, through {@code threeTiles()}:
+     * <p>It is also what sets the library column's width, through {@code tiles()}:
      * the column is measured from the tile, not the other way round.
      */
     public static final int MIN_TILE_WIDTH = ui(72);
@@ -165,10 +165,22 @@ public final class Metrics {
     // came out of ui(300) is 23 % of the 960 this editor gets, and the two columns
     // together took very nearly half of it.
     /** {@code 300px} of about 1900, or three thumbnails, whichever is the wider. */
-    public static final int LIBRARY_WIDTH = Math.max(share(300), threeTiles());
+    public static final int LIBRARY_WIDTH = Math.max(share(300), tiles(GRID_COLUMNS));
     /** {@code 318px} of about 1900 — wider than the library, because a layer row holds more. */
     public static final int LAYERS_WIDTH = share(318);
 
+    // How far a column can be dragged: the site's LAYOUT, shares of the screen like the
+    // widths themselves. The scene's own floor is MIN_SCENE_WIDTH, below.
+    /** {@code libMin: 220}, or two thumbnails: the narrowest grid there is. */
+    public static final int LIBRARY_MIN_WIDTH = Math.max(share(220), tiles(2));
+    /** {@code libMax: 560}, which is five thumbnails. */
+    public static final int LIBRARY_MAX_WIDTH = share(560);
+    /** {@code layersMin: 260}. */
+    public static final int LAYERS_MIN_WIDTH = share(260);
+    /** {@code layersMax: 600}. */
+    public static final int LAYERS_MAX_WIDTH = share(600);
+    /** {@code .resizer::after { width: 2px }} — the line on an edge under the pointer, a frame's width. */
+    public static final int EDGE_LINE = OUTLINE;
     /** {@code .workspace.lib-collapsed { grid-template-columns: 40px … }}. */
     public static final int COLLAPSED_WIDTH = ui(40);
     /** {@code .topbar { min-height: 46px }}. */
@@ -242,14 +254,14 @@ public final class Metrics {
     }
 
     /**
-     * The narrowest a library column can be and still show three thumbnails.
+     * The narrowest a library column can be and still show this many thumbnails.
      *
-     * <p>The site's desktop grid is {@code repeat(3, minmax(0, 1fr))} — three columns
-     * whatever the width — so three is not negotiable, and a column narrower than this
-     * would quietly become two.
+     * <p>The site's desktop grid is {@code repeat(3, minmax(0, 1fr))}, so three is what
+     * the column opens with; dragged narrower, it gives them up rather than shrink them
+     * past reading.
      */
-    private static int threeTiles() {
-        return GRID_COLUMNS * MIN_TILE_WIDTH + (GRID_COLUMNS - 1) * GRID_GAP
+    private static int tiles(int columns) {
+        return columns * MIN_TILE_WIDTH + (columns - 1) * GRID_GAP
                 + PANEL_INSET * 2 + RAIL_WIDTH;
     }
 

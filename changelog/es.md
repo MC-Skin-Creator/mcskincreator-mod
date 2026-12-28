@@ -2,6 +2,9 @@
 
 ## Próxima versión
 
+### Novedades
+- Añadido el cambio de ancho de los paneles: arrastra el borde interior de la *Biblioteca* o de las *Capas* para cambiarlo, y haz doble clic en él para volver al original. La *Biblioteca* muestra más o menos elementos por fila, y los anchos se conservan tras reiniciar.
+
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.
 - Elegir uno de los *Modelos* crea ahora una skin nueva en *Mis skins*, con el nombre del modelo. La skin que estabas editando se queda como estaba.

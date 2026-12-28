@@ -67,6 +67,7 @@
   "gui.mcskincreator.fold.tooltip": "Fold this panel away",
   "gui.mcskincreator.unfold": "Unfold",
   "gui.mcskincreator.unfold.tooltip": "Bring this panel back",
+  "gui.mcskincreator.resize.tooltip": "Drag to resize the panel. Double-click for its original width.",
   "gui.mcskincreator.add": "Add a layer",
   "gui.mcskincreator.add.tooltip": "Choose an element to stack",
   "gui.mcskincreator.import": "Import a texture",

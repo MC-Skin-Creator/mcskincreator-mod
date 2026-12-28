@@ -25,6 +25,7 @@ import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.EditorChrome;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Paint;
+import fr.clixmods.mcsc.mod.ui.PanelWidths;
 import fr.clixmods.mcsc.mod.ui.panel.LayersPanel;
 import fr.clixmods.mcsc.mod.ui.panel.LibraryPanel;
 import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
@@ -53,6 +54,7 @@ public final class EditorPreview {
     private final LibraryPanel library;
     private final ScenePanel scene;
     private final LayersPanel layers;
+    private final PanelWidths widths = PanelWidths.unsaved();
     private final EditorChrome chrome;
 
     private Catalog catalog = Catalog.EMPTY;
@@ -84,11 +86,16 @@ public final class EditorPreview {
         this.layers = new LayersPanel(this.project, id -> null, this.history,
                 this::invalidate, () -> { }, () -> { }, layer -> { }, (layer, key) -> { });
         this.chrome = new EditorChrome(this.topBar, this.library, this.scene, this.layers,
-                this::invalidate);
+                this.widths, this::invalidate);
     }
 
     public EditorChrome chrome() {
         return this.chrome;
+    }
+
+    /** The widths the columns are laid out with, for a test to choose others. */
+    public PanelWidths widths() {
+        return this.widths;
     }
 
     public SkinProject project() {

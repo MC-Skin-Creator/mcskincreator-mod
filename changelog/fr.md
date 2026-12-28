@@ -2,6 +2,9 @@
 
 ## Prochaine version
 
+### Nouveautés
+- Ajout du redimensionnement des panneaux : tirez le bord intérieur de la *Bibliothèque* ou des *Calques* pour changer leur largeur, et double-cliquez dessus pour retrouver celle d'origine. La *Bibliothèque* affiche plus ou moins d'éléments par ligne, et les largeurs sont conservées après un redémarrage.
+
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.
 - Choisir un des *Modèles* crée maintenant un nouveau skin dans *Mes skins*, au nom du modèle. Le skin que vous modifiiez reste tel quel.

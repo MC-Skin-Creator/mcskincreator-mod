@@ -531,6 +531,13 @@ public class ScenePanel extends Element {
 
         int boxX = this.x + Metrics.PAD_TIGHT;
         int boxY = this.y + this.height - Metrics.PAD_TIGHT - boxHeight;
+        // Between two wide columns the dock reaches this corner, and was drawn over the
+        // reminder: it stands above the dock then.
+        for (Element control : this.controls) {
+            if (control.x() < boxX + boxWidth && control.y() + control.height() > boxY) {
+                boxY = control.y() - Metrics.PAD_TIGHT - boxHeight;
+            }
+        }
         Surface.panel(canvas, boxX, boxY, boxWidth, boxHeight);
 
         for (int index = 0; index < lines.size(); index++) {

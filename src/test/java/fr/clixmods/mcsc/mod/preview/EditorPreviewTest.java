@@ -22,6 +22,7 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 import fr.clixmods.mcsc.mod.ui.EditorScale;
+import fr.clixmods.mcsc.mod.ui.PanelWidths;
 import fr.clixmods.mcsc.mod.ui.widget.PanelRail;
 
 /**
@@ -134,6 +135,23 @@ class EditorPreviewTest {
         ImageIO.write(image, "png", OUTPUT.resolve("960x540-folded.png").toFile());
 
         assertEquals(2, preview.elements().stream().filter(PanelRail.class::isInstance).count());
+    }
+
+    /** The columns at their narrowest and at their widest, the pointer on an edge. */
+    @Test
+    void theColumnsRenderAtBothEndsOfTheirWidths() throws IOException {
+        Files.createDirectories(OUTPUT);
+        for (int asked : new int[] {1, 5000}) {
+            EditorPreview preview = new EditorPreview()
+                    .withCatalog(EditorPreview.sampleCatalog())
+                    .withLayers(5);
+            preview.widths().choose(PanelWidths.Side.LIBRARY, asked);
+            preview.widths().choose(PanelWidths.Side.LAYERS, asked);
+            preview.render(960, 540);
+            preview.pointingAt(preview.chrome().library().width(), 270);
+            ImageIO.write(preview.render(960, 540, 2), "png", OUTPUT.resolve(
+                    asked == 1 ? "960x540-narrow-columns.png" : "960x540-wide-columns.png").toFile());
+        }
     }
 
     @Test

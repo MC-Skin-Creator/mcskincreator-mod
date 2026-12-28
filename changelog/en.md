@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+### New
+- Added resizable panels: drag the inner edge of the *Library* or of the *Layers* to change its width, and double-click it for the original one. The *Library* shows more or fewer elements per row, and the widths are kept after a restart.
+
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.
 - Choosing one of the *Models* now creates a new skin in *My skins*, under the model's name. The skin you were editing stays as it was.
