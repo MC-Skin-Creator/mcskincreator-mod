@@ -51,6 +51,8 @@
   "pose.mcskincreator.sit": "Sitting",
   "pose.mcskincreator.sleep": "Lying down",
   "pose.mcskincreator.elytra": "Gliding",
+  "pose.mcskincreator.wave": "Waving",
+  "pose.mcskincreator.t_pose": "T-pose",
   "gui.mcskincreator.brand": "MC Skin Creator",
   "gui.mcskincreator.brand.tooltip": "Find out what this mod is",
   "gui.mcskincreator.beta": "beta",

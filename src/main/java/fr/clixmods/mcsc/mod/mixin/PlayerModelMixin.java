@@ -8,8 +8,8 @@
 //? if <1.21.2 {
 /*package fr.clixmods.mcsc.mod.mixin;
 
-import fr.clixmods.mcsc.mod.scene.FigureState;
 import fr.clixmods.mcsc.mod.scene.ModelFigure;
+import fr.clixmods.mcsc.mod.scene.PosedState;
 import fr.clixmods.mcsc.mod.scene.WorldPose;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.world.entity.LivingEntity;
@@ -37,7 +37,7 @@ public abstract class PlayerModelMixin {
                                                 float ageInTicks, float headYaw, float headPitch,
                                                 CallbackInfo info) {
         if (WorldPose.applies(entity.getUUID())) {
-            FigureState state = new FigureState();
+            PosedState state = new PosedState();
             WorldPose.apply(state);
             ModelFigure.pose((PlayerModel<?>) (Object) this, state);
         }

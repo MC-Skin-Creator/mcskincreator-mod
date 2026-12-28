@@ -27,9 +27,10 @@ import net.minecraft.world.entity.Pose;
  *
  * <p>Only the fields the poses set are here. A field the poses come to need is added to
  * both classes under the same name, or the older targets stop compiling - which is the
- * point of naming them the same.
+ * point of naming them the same. {@link PosedState} adds the arms the game has no field
+ * for, on every target.
  */
-public final class FigureState {
+public class FigureState {
     /** What the figure wears; the game's state carries its own skin object here. */
     public SkinLook skin;
 
