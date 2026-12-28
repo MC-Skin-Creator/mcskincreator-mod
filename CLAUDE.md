@@ -66,6 +66,7 @@ src/main/java/fr/clixmods/mcsc/mod/
 │                               skin, the stack composed through mcsc-engine, textures, and
 │                               reading a skin from a PNG file, or a project from a .json, by
 │                               the site's rules
+├── paint/                     drawing by hand: the brush, the tools, the zoom, one stroke at a time
 ├── export/                    the pictures of the skin: avatars, render, GIF, sheet of frames,
 │                               drawn in plain Java with nothing of the game in it
 ├── project/                   what is being edited: the layer stack (catalogue elements and drawing
@@ -74,8 +75,8 @@ src/main/java/fr/clixmods/mcsc/mod/
 ├── scene/                     how the character is looked at: the camera, the backdrop and
 │                               the file that remembers it,
 │                               the animations in the game's own terms, the render state
-│                               the game draws from, and the game camera the two world
-│                               views borrow
+│                               the game draws from, which texel of the figure is under the
+│                               pointer, and the game camera the two world views borrow
 ├── account/                   the Mojang upload, and the only code that holds the session token;
 │                               also reads, without it, which skin the account wears
 ├── player/                    finding a skin from a player's name, a UUID or an image's address:
@@ -95,11 +96,12 @@ src/main/java/fr/clixmods/mcsc/mod/
     ├── EditorChrome.java      where the four zones go: columns, drawers, paint order, hit list
     ├── EditorScale.java       the GUI scale this screen takes for itself, and gives back
     ├── SkinCreatorScreen.java the editor: project, catalogue, requests, windows, input
+    ├── Painting.java          the brush and the stroke, shared by the texture and the character
     ├── Figure.java, PlayerFigure.java   the player in the scene, and the game's way of drawing one
     ├── MenuButtons.java, SkinPanel.java, MenuFigure.java   the entry on the vanilla menus,
     │                           and its figure that watches the pointer
     ├── widget/                button, tabs, tile, field, slider, checkbox, dropdown, layer row
-    ├── panel/                 top bar, library, scene, layers
+    ├── panel/                 top bar, library, scene, texture editor, layers
     └── window/                the modal base and the windows built on it
 ```
 
@@ -351,6 +353,7 @@ differ from their neighbours in a few more places:
 | Text input | always open up to 26.2; on 26.3 SDL sends no character until it is opened, which `EditBox` does through `Minecraft#onTextInputFocusChange` and the mod's own fields do not | `TypingSession`, `ScreenCompat` |
 | Open a link or a folder | `Util.getPlatform().openUri`/`openPath` up to 26.2 (`net.minecraft.Util` up to 1.21.10, `net.minecraft.util.Util` after; 1.20.1 has no `openPath`, only `openFile`), `Blaze3D.openUri`/`openPath` on 26.3 | `ScreenCompat` |
 | Draw hooks of screens and widgets | from 26.4 `extractRenderState`, `extractBackground` and `extractWidgetRenderState` take the extractor alone, which holds the mouse and the partial tick | `SkinCreatorScreen`, `MenuFigure`, `GameCanvas` |
+| Characters typed | from 26.3 `charTyped` is only sent while one of the game's own text fields has the cursor | `ScreenCompat#character` for the drawing shortcuts |
 | GUI pipelines | `RenderPipelines.GUI_TEXTURED` up to 26.3, `GuiPipeline.TEXTURED` from 26.4 | regex replacement in `stonecutter.gradle.kts` |
 | A texture of the mod's own | `DynamicTexture` up to 26.3; from 26.4 the texture manager takes providers and closes nothing it is handed | `skin/GameTexture`, which owns the image and closes it everywhere |
 | Swing the arm | `swing(hand)` and `attackArm`/`attackTime` up to 26.2, `swing(hand, SwingAnimation, boolean)` and `currentSwing`/`swingAnimation` on 26.3 | `scene/GameCamera`, `scene/ScenePose` |
@@ -405,7 +408,7 @@ changed shape. The boundaries below are where the API changed, read from the jar
 
 **The figure's state is the one place a type is swapped rather than branched.** It has
 had three names, and the files that pose the figure — `ScenePose`, `WorldPose`,
-`PosedPlayer`, `Canvas`, `GameCanvas`, and the preview's `ImageCanvas` — are written
+`PosedPlayer`, `FigureBoxes`, `Canvas`, `GameCanvas`, and the preview's `ImageCanvas` — are written
 against the newest and start with a `//~ figure` line. The two chained string
 replacements of that name in `stonecutter.gradle.kts` turn `AvatarRenderState` into
 `PlayerRenderState` before 1.21.9 and into the mod's `scene/FigureState` before 1.21.2,

@@ -18,6 +18,8 @@
 - Added two poses, *Waving* and *T-pose*, in the editor, in the in-game view and in the exported pictures.
 - Added a *.json* button in *My skins* that saves the skin being edited as a project file, with its layers, colours and settings. The website opens it too.
 - Added opening a `.json` project saved here or on the website, by dropping it on the game window or from the import folder. It becomes a new skin in *My skins*, and you are told when one of its elements is no longer in the library.
+- Added drawing on the skin's texture: a pencil, an eraser, a paint bucket, an eyedropper, lines, rectangles and a shade tool, with brush sizes, a left/right mirror and the colours you used last. Choose *Texture* or *Both* as the view, and zoom in with the wheel.
+- Added painting straight on the character in 3D, in the *Both* view. *Outer only* and *Inner only* keep the brush to the clothes or to the skin under them.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

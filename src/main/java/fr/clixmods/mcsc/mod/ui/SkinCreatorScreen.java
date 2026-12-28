@@ -40,6 +40,7 @@ import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.CatalogWork;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
+import fr.clixmods.mcsc.mod.paint.RecentColors;
 import fr.clixmods.mcsc.mod.project.CurrentProject;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
@@ -75,6 +76,7 @@ import fr.clixmods.mcsc.mod.ui.panel.LayersPanel;
 import fr.clixmods.mcsc.mod.ui.panel.LibraryPanel;
 import fr.clixmods.mcsc.mod.ui.panel.Panel;
 import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
+import fr.clixmods.mcsc.mod.ui.panel.TextureEditor;
 import fr.clixmods.mcsc.mod.ui.panel.TopBar;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
@@ -221,6 +223,8 @@ public class SkinCreatorScreen extends Screen {
     private LibraryPanel library;
     private ScenePanel scene;
     private LayersPanel layers;
+    /** Drawing by hand, on the texture and on the character. */
+    private Painting painting;
     /** Where the four zones go. The screen owns what is in them, not where they are. */
     private EditorChrome chrome;
     private PictureExports pictures;
@@ -365,7 +369,10 @@ public class SkinCreatorScreen extends Screen {
             this.library.setEmptyMessage(this::libraryMessage);
             BackdropSettings backdropSettings = BackdropSettings.at(Platform.configDir()
                     .resolve("mcskincreator").resolve(BackdropSettings.FILE_NAME));
-            this.scene = new ScenePanel(this.preview, new PlayerFigure(this.preview),
+            this.painting = new Painting(this.project, this.history, this::atlasBuffer,
+                    new RecentColors(Platform.configDir().resolve("mcskincreator").resolve("colors.json")),
+                    paintingHost());
+            this.scene = new ScenePanel(new TextureEditor(this.preview, this.painting), new PlayerFigure(this.preview),
                     new GameCamera(Minecraft.getInstance()),
                     new GameLandscape(), backdropSettings,
                     () -> open(new BackdropColorWindow(backdropSettings)),
@@ -375,6 +382,7 @@ public class SkinCreatorScreen extends Screen {
                     this.history, this::relayout, this::revealLibrary,
                     this::drawRandom, () -> RandomSkin.available(catalog), this::openImport,
                     this::peekLayer, this::openColor);
+            this.layers.onChosen(this::layerChosen);
             this.pictures = new PictureExports(this.minecraft, pictureHost(), this.toasts);
             this.previewLayers = new LayersPanel(this.stackPreview.stack(),
                     layer -> picture(layer, this.stackPreview.stack(), this.previewPaintSprites),
@@ -696,20 +704,8 @@ public class SkinCreatorScreen extends Screen {
         this.scene.tick();
         syncWorldPreview();
 
-        // Either the stack changed, or pixels it was missing have arrived: a layer can
-        // be stacked before its category's atlas is here, and that is the moment it
-        // goes into the sheet.
-        boolean stale = this.shownRevision != this.project.revision()
-                || this.composedAtlases != this.atlasRevision;
-        if (stale) {
-            this.shownRevision = this.project.revision();
-            this.composedAtlases = this.atlasRevision;
-            this.preview.model(this.project.model());
-            this.paintSprites.retain(drawings(this.project));
-            // What was laid over the old stack no longer fits the new one.
-            this.hovered = null;
-            compose();
-        }
+        // Not under a stroke, which shows its own sheet: what it left is composed when it ends.
+        boolean stale = !this.painting.stroke().active() && composeIfMoved();
         if (this.stackPreview.update(stale)) {
             this.previewPaintSprites.retain(drawings(this.stackPreview.stack()));
             showStackPreview();
@@ -743,6 +739,25 @@ public class SkinCreatorScreen extends Screen {
             this.searchPending = false;
             search();
         }
+    }
+
+    /**
+     * Composes again when either the stack changed, or pixels it was missing have arrived:
+     * a layer can be stacked before its category's atlas is here, and that is the moment
+     * it goes into the sheet.
+     */
+    private boolean composeIfMoved() {
+        if (this.shownRevision == this.project.revision() && this.composedAtlases == this.atlasRevision) {
+            return false;
+        }
+        this.shownRevision = this.project.revision();
+        this.composedAtlases = this.atlasRevision;
+        this.preview.model(this.project.model());
+        this.paintSprites.retain(drawings(this.project));
+        // What was laid over the old stack no longer fits the new one.
+        this.hovered = null;
+        compose();
+        return true;
     }
 
     /**
@@ -818,6 +833,50 @@ public class SkinCreatorScreen extends Screen {
                 this.requestedAtlases.add(category.id());
                 requestAtlas(category);
             });
+        }
+    }
+
+    // ------------------------------------------------------------------ drawing by hand
+
+    private Painting.Host paintingHost() {
+        return new Painting.Host() {
+            @Override
+            public byte[] composed() {
+                // A press can follow a change faster than a tick does.
+                composeIfMoved();
+                return SkinCreatorScreen.this.composed;
+            }
+
+            @Override
+            public void show(byte[] sheet) {
+                SkinCreatorScreen.this.preview.refresh(sheet);
+            }
+
+            @Override
+            public void relayout() {
+                SkinCreatorScreen.this.relayout();
+            }
+
+            @Override
+            public void chooseColor() {
+                open(ColorWindow.ofBrush(SkinCreatorScreen.this.painting.brush()));
+            }
+
+            @Override
+            public void tell(Component message, boolean ok) {
+                if (ok) {
+                    SkinCreatorScreen.this.toasts.ok(message);
+                } else {
+                    SkinCreatorScreen.this.toasts.error(message);
+                }
+            }
+        };
+    }
+
+    /** A drawing chosen in the list is one to draw on, so the texture comes with it. */
+    private void layerChosen(Layer layer) {
+        if (layer instanceof PaintLayer) {
+            this.scene.showTexture();
         }
     }
 
@@ -1126,10 +1185,12 @@ public class SkinCreatorScreen extends Screen {
     // ------------------------------------------------------------------ windows
 
     private void open(ModalWindow opened) {
+        this.painting.finish();
         if (this.window != null && this.window != opened) {
             this.window.dismissed();
         }
         this.window = opened;
+        this.painting.setSuspended(opened != null);
         this.focused = null;
         this.stackPreview.leave();
         if (opened != null) {
@@ -2542,7 +2603,13 @@ public class SkinCreatorScreen extends Screen {
         }
         Paint paint = new Paint(canvas, mouseX, mouseY, System.currentTimeMillis(),
                 this.focused, blocked);
-        applyHighlight(paint.time());
+        if (this.painting.frame()) {
+            // The stroke has the model: a pulse still fading would put the old sheet back.
+            this.highlight.drop();
+            this.highlighting = false;
+        } else {
+            applyHighlight(paint.time());
+        }
 
         this.chrome.draw(paint, delta);
 
@@ -2625,6 +2692,12 @@ public class SkinCreatorScreen extends Screen {
     }
 
     @Override
+    public boolean keyReleased(KeyEvent event) {
+        keyUp(event.key());
+        return super.keyReleased(event);
+    }
+
+    @Override
     public boolean charTyped(CharacterEvent event) {
         return typed(event.codepoint(), () -> super.charTyped(event));
     }
@@ -2647,6 +2720,12 @@ public class SkinCreatorScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scancode, int modifiers) {
         return keyDown(key, modifiers, () -> super.keyPressed(key, scancode, modifiers));
+    }
+
+    @Override
+    public boolean keyReleased(int key, int scancode, int modifiers) {
+        keyUp(key);
+        return super.keyReleased(key, scancode, modifiers);
     }
 
     @Override
@@ -2846,6 +2925,15 @@ public class SkinCreatorScreen extends Screen {
         if (typingTarget() != null && typingTarget().keyDown(key, modifiers)) {
             return true;
         }
+        if (control || key == InputConstants.KEY_ESCAPE) {
+            // What these do is done to the project, and a stroke is not in it until it ends.
+            this.painting.finish();
+        }
+        TextureEditor texture = this.window == null ? this.scene.texture() : null;
+        if (key == InputConstants.KEY_SPACE && !typing() && texture != null && texture.spaceDown()) {
+            // Over the sheet, space is the hand, whichever button was pressed last.
+            return true;
+        }
         if (this.focused != null && this.focused.keyDown(key, modifiers)) {
             return true;
         }
@@ -2911,7 +2999,17 @@ public class SkinCreatorScreen extends Screen {
             openExport();
             return true;
         }
+        if (this.window == null && !control && !ScreenCompat.hasAltDown()
+                && (this.painting.keyDown(key) || drawingSign(ScreenCompat.character(key)))) {
+            return true;
+        }
         return unhandled.getAsBoolean();
+    }
+
+    private void keyUp(int key) {
+        if (key == InputConstants.KEY_SPACE && this.scene.texture() != null) {
+            this.scene.texture().spaceUp();
+        }
     }
 
     private boolean typed(int codepoint, BooleanSupplier unhandled) {
@@ -2920,7 +3018,16 @@ public class SkinCreatorScreen extends Screen {
             relayout();
             return true;
         }
+        if (this.window == null && typing == null && drawingSign(codepoint)) {
+            return true;
+        }
         return unhandled.getAsBoolean();
+    }
+
+    /** The shortcuts that are signs rather than letters, wherever a keyboard has them. */
+    private boolean drawingSign(int codepoint) {
+        return this.painting.typed(codepoint)
+                || this.scene.texture() != null && this.scene.texture().typed(codepoint);
     }
 
     /**
@@ -2980,6 +3087,10 @@ public class SkinCreatorScreen extends Screen {
 
     @Override
     public void removed() {
+        if (this.painting != null) {
+            this.painting.finish();
+            this.painting.close();
+        }
         // First: an edit still waiting on its debounce is part of the project, and the
         // next opening must find it.
         persistNow();

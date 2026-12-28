@@ -58,6 +58,11 @@ public final class PaintLayer extends Layer {
         return new PaintLayer(new LayerLabel(name, "", 0, 0), WHOLE_BODY, pixels);
     }
 
+    /** A layer with nothing on it yet, to draw on. */
+    public static PaintLayer empty(LayerLabel label) {
+        return new PaintLayer(label, WHOLE_BODY, new byte[BYTES]);
+    }
+
     @Override
     public PaintLayer copy() {
         return new PaintLayer(this, this.label);

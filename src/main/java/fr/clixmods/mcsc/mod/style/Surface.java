@@ -299,6 +299,11 @@ public final class Surface {
         canvas.fill(x + middle, y, 1, size, ink);
     }
 
+    /** A minus: the plus without its upright. */
+    public static void minus(Canvas canvas, int x, int y, int size, int ink) {
+        canvas.fill(x, y + (size - 1) / 2, size, 1, ink);
+    }
+
     /**
      * The grip: six dots in two columns, which is what says "this row can be pulled".
      *

@@ -83,6 +83,7 @@ public class LayersPanel extends Panel {
     /** The top of the settings band, which is where the scrolling list stops. */
     private int settingsTop;
     private Layer dragged;
+    private java.util.function.Consumer<Layer> onChosen = layer -> { };
 
     private record PlacedRow(LayerRow row, int contentY) {
     }
@@ -104,6 +105,11 @@ public class LayersPanel extends Panel {
         this.onImportRequested = onImportRequested;
         this.onPeek = onPeek;
         this.onColorRequested = onColorRequested;
+    }
+
+    /** Told of a layer chosen in the list by hand, once it is the selected one. */
+    public void onChosen(java.util.function.Consumer<Layer> onChosen) {
+        this.onChosen = onChosen;
     }
 
     @Override
@@ -369,6 +375,7 @@ public class LayersPanel extends Panel {
 
     private void select(Layer layer) {
         this.project.select(layer);
+        this.onChosen.accept(layer);
         this.relayout.run();
     }
 

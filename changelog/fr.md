@@ -18,6 +18,8 @@
 - Ajout de deux poses, *Salut* et *T-pose*, dans l'éditeur, dans la vue en jeu et dans les images exportées.
 - Ajout d'un bouton *.json* dans *Mes skins*, qui enregistre le skin en cours dans un fichier de projet, avec ses calques, ses couleurs et ses réglages. Le site l'ouvre aussi.
 - Ajout de l'ouverture d'un projet `.json` enregistré ici ou sur le site, en le déposant sur la fenêtre du jeu ou depuis le dossier d'import. Il devient un nouveau skin dans *Mes skins*, et vous êtes prévenu si un de ses éléments n'est plus dans la bibliothèque.
+- Ajout du dessin sur la texture du skin : crayon, gomme, pot de peinture, pipette, lignes, rectangles et outil d'ombrage, avec plusieurs tailles de pinceau, un miroir gauche/droite et vos dernières couleurs. Choisissez l'affichage *Texture* ou *Les deux*, et zoomez avec la molette.
+- Ajout de la peinture directement sur le personnage en 3D, dans l'affichage *Les deux*. *Externe seul* et *Interne seul* limitent le pinceau aux vêtements ou à la peau dessous.
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.

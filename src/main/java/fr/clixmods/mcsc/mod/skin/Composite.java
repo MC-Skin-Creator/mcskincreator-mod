@@ -104,24 +104,32 @@ public final class Composite {
     public static byte[] of(SkinProject project, Pixels pixels) {
         List<Composition.ComposedLayer> stack = new ArrayList<>(project.layers().size());
         for (Layer layer : project.layers()) {
-            if (!layer.visible()) {
-                continue;
+            Composition.ComposedLayer ready = ready(layer, project.isSlim(), pixels);
+            if (ready != null) {
+                stack.add(ready);
             }
-            byte[] buffer = buffer(layer, project.isSlim(), pixels);
-            if (buffer == null || buffer.length < BYTES) {
-                continue;
-            }
-            // Recoloured first, then shifted: the order the library's own project
-            // composition applies them in, and so the order the site does. A drawing has
-            // no colour keys, so only the shift applies to it.
-            int[] recolored = layer instanceof ElementLayer element
-                    ? recolor(element.categoryId(), element.item(), element.changedColors(),
-                            project.isSlim(), toInts(buffer))
-                    : toInts(buffer);
-            int[] adjusted = Composition.adjustBuffer(recolored, adjustments(layer));
-            stack.add(new Composition.ComposedLayer(true, layer.opacity() / 100.0, adjusted));
         }
         return toBytes(Composition.composite(stack));
+    }
+
+    /** A layer as it is stacked, or null when it is hidden or its pixels are not here yet. */
+    static Composition.ComposedLayer ready(Layer layer, boolean slim, Pixels pixels) {
+        if (!layer.visible()) {
+            return null;
+        }
+        byte[] buffer = buffer(layer, slim, pixels);
+        if (buffer == null || buffer.length < BYTES) {
+            return null;
+        }
+        // Recoloured first, then shifted: the order the library's own project
+        // composition applies them in, and so the order the site does. A drawing has
+        // no colour keys, so only the shift applies to it.
+        int[] recolored = layer instanceof ElementLayer element
+                ? recolor(element.categoryId(), element.item(), element.changedColors(),
+                        slim, toInts(buffer))
+                : toInts(buffer);
+        return new Composition.ComposedLayer(true, layer.opacity() / 100.0,
+                Composition.adjustBuffer(recolored, adjustments(layer)));
     }
 
     /**
@@ -173,7 +181,7 @@ public final class Composite {
      * @return null when nothing was moved, which the library reads as "leave it
      *         alone" and answers without walking the buffer
      */
-    private static Composition.Adjustments adjustments(Layer layer) {
+    static Composition.Adjustments adjustments(Layer layer) {
         if (layer.isUnadjusted()) {
             return null;
         }

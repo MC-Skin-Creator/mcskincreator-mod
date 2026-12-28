@@ -18,6 +18,8 @@
 - Añadidas dos poses, *Saludando* y *Pose en T*, en el editor, en la vista en el juego y en las imágenes exportadas.
 - Añadido un botón *.json* en *Mis skins* que guarda la skin que estás editando en un archivo de proyecto, con sus capas, colores y ajustes. La web también lo abre.
 - Añadida la apertura de un proyecto `.json` guardado aquí o en la web, soltándolo sobre la ventana del juego o desde la carpeta de importación. Se convierte en una skin nueva en *Mis skins*, y se te avisa si alguno de sus elementos ya no está en la biblioteca.
+- Añadido el dibujo sobre la textura de la skin: lápiz, goma, bote de pintura, cuentagotas, líneas, rectángulos y herramienta de sombreado, con varios tamaños de pincel, un espejo izquierda/derecha y tus últimos colores. Elige la vista *Textura* o *Ambos*, y acerca con la rueda.
+- Añadida la pintura directamente sobre el personaje en 3D, en la vista *Ambos*. *Solo externa* y *Solo interna* limitan el pincel a la ropa o a la piel de debajo.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.

@@ -20,6 +20,7 @@ import fr.clixmods.mcsc.mod.ui.EditorChrome;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.PanelWidths;
 import fr.clixmods.mcsc.mod.ui.panel.Panel;
+import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 
 /**
@@ -152,18 +153,32 @@ class EditorGeometryTest {
         for (int width = 200; width <= 1500; width += 17) {
             for (int height : new int[] {240, 360, 540, 720, 900}) {
                 for (int asked : new int[] {0, 1, 5000}) {
-                    EditorPreview preview = new EditorPreview()
-                            .withCatalog(EditorPreview.sampleCatalog())
-                            .withLayers(5);
-                    if (asked > 0) {
-                        preview.widths().choose(PanelWidths.Side.LIBRARY, asked);
-                        preview.widths().choose(PanelWidths.Side.LAYERS, asked);
-                    }
-                    preview.render(width, height);
-                    check.run(preview.chrome(), width, height);
+                    check(ScenePanel.View.MODEL, asked, width, height, check);
                 }
             }
         }
+        // The texture's own bars wrap and give way inside the scene: a coarser sweep, over
+        // the widths that decide it.
+        for (int width = 200; width <= 1500; width += 51) {
+            for (int height : new int[] {240, 540}) {
+                check(ScenePanel.View.TEXTURE, 0, width, height, check);
+                check(ScenePanel.View.BOTH, 0, width, height, check);
+            }
+        }
+    }
+
+    /** @param asked the width chosen for both columns, or 0 for none */
+    private static void check(ScenePanel.View view, int asked, int width, int height, Check check) {
+        EditorPreview preview = new EditorPreview()
+                .withCatalog(EditorPreview.sampleCatalog())
+                .withLayers(5);
+        if (asked > 0) {
+            preview.widths().choose(PanelWidths.Side.LIBRARY, asked);
+            preview.widths().choose(PanelWidths.Side.LAYERS, asked);
+        }
+        preview.chrome().scene().show(view);
+        preview.render(width, height);
+        check.run(preview.chrome(), width, height);
     }
 
     private static String describe(Element element) {

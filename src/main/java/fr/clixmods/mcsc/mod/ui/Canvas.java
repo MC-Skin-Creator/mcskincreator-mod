@@ -204,6 +204,17 @@ public interface Canvas {
 
     void popScissor();
 
+    /**
+     * Starts afresh above everything drawn so far.
+     *
+     * <p>From 1.21.6 the game compares each thing drawn with every one before it, to know
+     * what it lies over, and one part made of hundreds of small rectangles slows down all
+     * that is drawn after it. Called around such a part, this spares the rest. Nothing looks
+     * any different.
+     */
+    default void startAbove() {
+    }
+
     /** Queues a tooltip for this frame; the game draws it above everything else. */
     void tooltip(List<Component> lines, int mouseX, int mouseY);
 }

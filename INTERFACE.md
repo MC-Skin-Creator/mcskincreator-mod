@@ -386,6 +386,46 @@ the catalogue's own skin category. The site names one outright and the catalogue
 longer carries it, which is exactly what a hardcoded id gets you — a silently empty
 body.
 
+## Drawing by hand
+
+The **Texture** view, and the right half of **Both**, is an editor (`panel/TextureEditor`):
+the site's seven tools, its brush, its mirror, its zoom and its shortcuts. What they do to
+the texels is `paint/PixelTools`, a port of the site's `engine/editor.ts`; a file of
+strokes the site's own editor played holds the two to the same bytes (`SiteStrokesTest`).
+
+| Key | |
+|---|---|
+| B, E, G, I, L, R, S | pencil, eraser, bucket, eyedropper, line, rectangle, shade |
+| `[` `]` | brush size |
+| `+` `-` `0` | zoom in, out, the whole texture |
+| Space or right button + drag | slide the texture |
+
+- **The tool icons are the site's own**, in `textures/gui/tools.png`, side by side in
+  `PaintTool`'s order. They are the one picture in this interface that is neither the
+  game's nor the skin's: a bucket and an eyedropper cannot be told apart as glyphs.
+- **The frame never moves.** The bars, the row of recent colours and the frame of the
+  texture keep their place at every zoom, and the row is there before it has a colour. A
+  texel is a whole number of pixels, so the grid falls on the texels; and a notch of the
+  wheel always changes the size by a pixel at least, since one that shows nothing reads as
+  broken.
+- **When there is no room, tools go before the texture does.** The bars take half of the
+  height at most and leave out what does not fit, last first.
+- **A stroke is not in the project until it ends.** It is painted on a `skin/LiveSheet`,
+  which has composed what is under and over the drawing once, and shown from there once a
+  frame. `project.touch()` at every texel would compose the whole stack, lay a new picture
+  on the layer's row and restart the save's wait each time. It is also what makes a stroke
+  one undo, and a press that paints nothing no undo at all.
+- **Drawing needs no layer chosen first.** Without a drawing layer selected, a stroke makes
+  one just above the selected layer. Choosing a drawing in the list brings the texture out
+  beside the character.
+
+**Painting on the character** goes through `scene/FigureAim`: a line into the figure, and
+the first texel that can be seen on its way. The boxes it is tested against come from the
+game's own model bent by its own `setupAnim` (`scene/FigureBoxes`), so every pose can be
+painted and none is described twice. Kept to one shell, the brush lands on it even where it
+is bare or covered. Beside the character, the drag turns it as it always did, and the brush
+is shown on the texture at the texel aimed at.
+
 ## Traps already paid for
 
 - Don't lay a panel's contents out from its edge; lay them out from its frame.
@@ -423,6 +463,11 @@ body.
 - Don't trust a layout you have only read. The two side panels can be laid out with no
   game running — `Font` and `Language` are both subclassable — and doing so found a
   button wider than its own panel in a single run.
+- Don't end a gesture at its last drag. The game hands moves out once a frame and a
+  release at once, so a quick stroke came out short: the release says where it ended.
+- Don't read a sign as a key. `+`, `-`, `0` and the brackets are characters, wherever a
+  keyboard keeps them — and from 26.3 the game sends none to a screen without one of its
+  own text fields, which is what `ScreenCompat.character` is for.
 - Never write to the display. The state changes and the display follows, through
   `SkinProject.revision()`; a mutation that forgot to bump it would leave the preview
   a step behind with no error anywhere.
@@ -447,8 +492,6 @@ project only ever sees a real `CatalogModel`.
 
 | Missing | Where it lands |
 |---|---|
-| The pixel drawing tools and their shortcuts | issues #7, #8 |
-| Composing locally instead of over the network | issue #8 |
 | The fitting room: the skin on your own client only | issue #11 |
 
 The saved-skin list is built: **My skins** in the top bar lists the skins kept on

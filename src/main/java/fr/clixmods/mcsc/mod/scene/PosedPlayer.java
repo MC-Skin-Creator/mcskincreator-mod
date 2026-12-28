@@ -10,9 +10,11 @@ package fr.clixmods.mcsc.mod.scene;
 
 import fr.clixmods.mcsc.mod.skin.GameSkins;
 import fr.clixmods.mcsc.mod.skin.SkinLook;
+import fr.clixmods.mcsc.mod.skin.SkinModel;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Pose;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -103,6 +105,36 @@ public final class PosedPlayer {
     }
 
     /**
+     * The texel of the skin under a point of the screen, on the figure {@link #draw} draws
+     * with the same arguments; or null beside it.
+     */
+    public static int[] aim(SkinLook skin, ScenePose pose, boolean playing,
+                            float seconds, SceneCamera camera,
+                            int x, int y, int width, int height,
+                            int stageX, int stageY, int stageWidth, int stageHeight,
+                            double pointX, double pointY, FigureAim.Seen seen) {
+        if (width <= 0 || height <= 0 || pointX < stageX || pointY < stageY
+                || pointX >= stageX + stageWidth || pointY >= stageY + stageHeight) {
+            return null;
+        }
+        AvatarRenderState state = state(skin, pose, seconds, playing);
+        Placed placed = place(state, pose.spread(), camera, false, 0, 0, x, y, width, height,
+                stageX, stageY, stageWidth, stageHeight);
+        // What the canvas does with the same four: the middle of the stage is the figure's
+        // origin, and its depth is turned over, so that what is nearer ends up higher.
+        Matrix4f toScreen = new Matrix4f()
+                .translate(stageX + stageWidth / 2.0F, stageY + stageHeight / 2.0F, 0)
+                .scale(placed.scale(), placed.scale(), -placed.scale())
+                .translate(placed.translation()).rotate(placed.rotation());
+        boolean slim = skin.model() == SkinModel.SLIM;
+        return FigureAim.at(FigureBoxes.of(state, slim, toScreen), slim, pointX, pointY, seen);
+    }
+
+    /** Where the figure is, in the terms {@link Canvas#entity} takes. */
+    private record Placed(float scale, Vector3f translation, Quaternionf rotation, Quaternionf tilt) {
+    }
+
+    /**
      * The one call both figures end at: the camera, and the game's picture-in-picture
      * route.
      *
@@ -115,6 +147,17 @@ public final class PosedPlayer {
         if (width <= 0 || height <= 0 || stageWidth <= 0 || stageHeight <= 0) {
             return;
         }
+        Placed placed = place(state, spread, camera, watch, mouseX, mouseY, x, y, width, height,
+                stageX, stageY, stageWidth, stageHeight);
+        canvas.entity(state, placed.scale(), placed.translation(), placed.rotation(), placed.tilt(),
+                stageX, stageY, stageWidth, stageHeight);
+    }
+
+    /** Turns {@code state} to the camera, and works out where that puts the figure. */
+    private static Placed place(AvatarRenderState state, float spread, SceneCamera camera,
+                                boolean watch, int mouseX, int mouseY,
+                                int x, int y, int width, int height,
+                                int stageX, int stageY, int stageWidth, int stageHeight) {
         float scale = Math.max(1.0F, Math.min(width / spread, height / FIT_HEIGHT)
                 * camera.zoom());
 
@@ -165,7 +208,6 @@ public final class PosedPlayer {
         Vector3f translation = new Vector3f((camera.panX() + offsetX) / scale,
                 state.boundingBoxHeight / 2 + (camera.panY() + offsetY) / scale, 0);
 
-        canvas.entity(state, scale, translation, rotation, tilt,
-                stageX, stageY, stageWidth, stageHeight);
+        return new Placed(scale, translation, rotation, tilt);
     }
 }
