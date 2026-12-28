@@ -626,8 +626,10 @@ know before touching it, and `DECISIONS.md`, "The server half", has the reasons:
 - **The player's own client is sent nothing**, see `SkinChange`.
 - **Never load a client class on a server**: nothing in `server/`, `MCSkinCreator` or the
   accessors may name one, and `ProfilesTest` reads their bytecode to check. The game's classes
-  that differ between versions are in `Profiles`, `SkinChange` and nowhere else (the profile
-  library changed at 1.20.2, 1.21.9 and 26.3).
+  that differ between versions are in `Profiles` and `SkinChange` (the profile library changed
+  at 1.20.2, 1.21.9 and 26.3), plus the command's arguments in `SkinRefresh`.
+- **26.4 refuses Brigadier's own argument types**: `StringArgumentType.word()` compiles there
+  and the server does not start. Use `net.minecraft.commands.arguments.StringArgument`.
 
 ## Dependencies
 

@@ -17,13 +17,19 @@ import java.util.concurrent.TimeUnit;
 
 import com.mojang.authlib.properties.Property;
 import com.mojang.brigadier.CommandDispatcher;
+//? if <26.4 {
 import com.mojang.brigadier.arguments.StringArgumentType;
+//?}
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import fr.clixmods.mcsc.mod.MCSkinCreator;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+//? if >=26.4 {
+/*import net.minecraft.commands.arguments.StringArgument;
+*///?}
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,15 +73,24 @@ public final class SkinRefresh {
                         // Typed by hand, after changing skin on a website for instance.
                         .executes(context -> ask(context.getSource().getPlayerOrException(), null))
                         // Sent by the mod.
-                        .then(Commands.argument("texture", StringArgumentType.word())
-                                .then(Commands.argument("model", StringArgumentType.word())
+                        .then(word("texture")
+                                .then(word("model")
                                         .executes(SkinRefresh::askFor)))));
+    }
+
+    /** One word. 26.4 takes the game's own arguments alone, and a server given another does not start. */
+    private static RequiredArgumentBuilder<CommandSourceStack, String> word(String name) {
+        //? if >=26.4 {
+        /*return Commands.argument(name, StringArgument.word());
+        *///?} else {
+        return Commands.argument(name, StringArgumentType.word());
+        //?}
     }
 
     private static int askFor(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = context.getSource().getPlayerOrException();
-        SkinRequest wanted = SkinRequest.parse(StringArgumentType.getString(context, "texture"),
-                StringArgumentType.getString(context, "model")).orElse(null);
+        SkinRequest wanted = SkinRequest.parse(context.getArgument("texture", String.class),
+                context.getArgument("model", String.class)).orElse(null);
         return wanted == null ? 0 : ask(player, wanted);
     }
 
