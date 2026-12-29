@@ -16,6 +16,7 @@ import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
+import fr.clixmods.mcsc.mod.ui.Flow;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.ScrollPane;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
@@ -55,7 +56,9 @@ public abstract class ModalWindow {
     private int bodyTop;
     private int bodyHeight;
     private int bodyWidth;
+    private int screenHeight;
     private boolean pressStartedOnBackdrop;
+    private int footerHeight;
     private boolean hasFooter;
 
     protected ModalWindow(String titleKey, ModalWindow returnsTo) {
@@ -95,6 +98,11 @@ public abstract class ModalWindow {
      */
     protected int bodyWidth() {
         return this.bodyWidth;
+    }
+
+    /** How tall the screen is, for a menu that must know when it would fall off it. */
+    protected int screenHeight() {
+        return this.screenHeight;
     }
 
     protected int scrollOffset() {
@@ -149,6 +157,20 @@ public abstract class ModalWindow {
     protected abstract void drawBody(Paint paint, int left, int top, int width);
 
     /**
+     * How tall the band above the body is, the gap under it included; none by default.
+     *
+     * <p>For a control that decides what the body holds, which has to stay in reach
+     * however far the body is scrolled.
+     */
+    protected int bandHeight(Canvas canvas, int width) {
+        return 0;
+    }
+
+    /** Lays that band out, through {@link #addChild}. */
+    protected void layoutBand(Canvas canvas, int left, int top, int width) {
+    }
+
+    /**
      * The footer buttons, right aligned, the primary one last. The primary one is
      * {@link PixelButton.Style#PRIMARY}: in a row of identical grey buttons the one that
      * does the thing is the one nobody can find.
@@ -172,6 +194,26 @@ public abstract class ModalWindow {
         this.scroll.reset();
     }
 
+    /**
+     * The window has gone from the screen, for one that holds something to let go of. It may
+     * come back: another window can return to it.
+     */
+    public void dismissed() {
+    }
+
+    /**
+     * Where the window has to stand, as {@code x, y, width, height}, or null to be centred
+     * over the screen at the size of its contents.
+     */
+    protected int[] placement() {
+        return null;
+    }
+
+    /** What the window puts between itself and the editor: the whole screen dimmed. */
+    protected void drawBackdrop(Canvas canvas, int screenWidth, int screenHeight) {
+        canvas.fill(0, 0, screenWidth, screenHeight, Palette.BACKDROP);
+    }
+
     /** The frame's own thickness: the outline and the window's deeper bevel. */
     private static final int FRAME = Metrics.OUTLINE + Metrics.WINDOW_BEVEL;
 
@@ -181,30 +223,41 @@ public abstract class ModalWindow {
     }
 
     /** The footer, from its rule to the window's bottom edge; just the frame without one. */
-    private static int footerHeight(boolean buttons) {
-        return buttons
-                ? 1 + Metrics.PAD + Metrics.BUTTON_HEIGHT + Metrics.PAD_TIGHT + FRAME
+    private static int footerHeight(int lines) {
+        return lines > 0
+                ? 1 + Metrics.PAD + Flow.height(lines, Metrics.BUTTON_HEIGHT) + Metrics.PAD_TIGHT + FRAME
                 : FRAME;
     }
 
     public void layout(Canvas canvas, int screenWidth, int screenHeight, Runnable close) {
         clearChildren();
+        this.screenHeight = screenHeight;
 
         int headerHeight = headerHeight();
         List<PixelButton> footer = footer(canvas, close);
-        int footerHeight = footerHeight(!footer.isEmpty());
-        int chrome = headerHeight + Metrics.PAD * 2 + footerHeight;
 
-        this.width = Math.min(Metrics.WINDOW_MAX_WIDTH, screenWidth - Metrics.PAD * 4);
+        int[] placement = placement();
+        this.width = placement != null ? placement[2]
+                : Math.min(Metrics.WINDOW_MAX_WIDTH, screenWidth - Metrics.PAD * 4);
         this.bodyWidth = this.width - Metrics.WINDOW_PAD * 2;
+        for (PixelButton button : footer) {
+            button.fit(canvas);
+        }
+        // Buttons that do not fit side by side go on a second line rather than off the window.
+        List<List<PixelButton>> footerLines = Flow.lines(footer, this.bodyWidth);
+        this.footerHeight = footerHeight(footerLines.size());
+        int bandWidth = this.bodyWidth;
+        int bandHeight = bandHeight(canvas, bandWidth);
+        int chrome = headerHeight + bandHeight + Metrics.PAD * 2 + this.footerHeight;
         int maximum = (int) (screenHeight * Metrics.WINDOW_MAX_HEIGHT_RATIO);
         int content = contentHeight(canvas);
-        this.height = Math.min(maximum, chrome + content);
-        this.x = (screenWidth - this.width) / 2;
-        this.y = (screenHeight - this.height) / 2;
+        this.height = placement != null ? placement[3] : Math.min(maximum, chrome + content);
+        this.x = placement != null ? placement[0] : (screenWidth - this.width) / 2;
+        this.y = placement != null ? placement[1] : (screenHeight - this.height) / 2;
 
-        this.bodyTop = this.y + headerHeight + Metrics.PAD;
-        this.bodyHeight = this.height - chrome;
+        int bandTop = this.y + headerHeight + Metrics.PAD;
+        this.bodyTop = bandTop + bandHeight;
+        this.bodyHeight = Math.max(0, this.height - chrome);
         if (content > this.bodyHeight) {
             // The rail takes its width out of the body rather than out of the text
             // under it; the content is measured again at the width it will really have.
@@ -222,27 +275,23 @@ public abstract class ModalWindow {
                 this.closeButton.width(), this.closeButton.height());
         addChild(this.closeButton);
 
+        layoutBand(canvas, this.x + Metrics.WINDOW_PAD, bandTop, bandWidth);
         layoutBody(canvas, this.x + Metrics.WINDOW_PAD, this.bodyTop - this.scroll.offset(),
                 this.bodyWidth);
 
-        int cursorX = this.x + this.width - Metrics.WINDOW_PAD;
-        List<PixelButton> reversed = new ArrayList<>(footer);
-        java.util.Collections.reverse(reversed);
-        for (PixelButton button : reversed) {
-            button.fit(canvas);
-            cursorX -= button.width();
-            button.setBounds(cursorX,
-                    this.y + this.height - FRAME - Metrics.PAD_TIGHT - Metrics.BUTTON_HEIGHT,
-                    button.width(), Metrics.BUTTON_HEIGHT);
-            addChild(button);
-            cursorX -= Metrics.PAD_TIGHT;
+        int footerTop = this.y + this.height - this.footerHeight + 1 + Metrics.PAD;
+        for (List<PixelButton> line : footerLines) {
+            Flow.place(line, Flow.From.RIGHT, this.x + Metrics.WINDOW_PAD,
+                    this.x + this.width - Metrics.WINDOW_PAD, footerTop, Metrics.BUTTON_HEIGHT);
+            line.forEach(this::addChild);
+            footerTop += Metrics.BUTTON_HEIGHT + Metrics.SEGMENT_GAP;
         }
         this.hasFooter = !footer.isEmpty();
     }
 
     public void draw(Paint paint, int screenWidth, int screenHeight) {
         Canvas canvas = paint.canvas();
-        canvas.fill(0, 0, screenWidth, screenHeight, Palette.BACKDROP);
+        drawBackdrop(canvas, screenWidth, screenHeight);
         Surface.window(canvas, this.x, this.y, this.width, this.height);
 
         // The header is a dark band across the top, ruled off, the way the editor's own
@@ -258,7 +307,7 @@ public abstract class ModalWindow {
                 Palette.INK, Metrics.TITLE_TRACKING);
 
         if (this.hasFooter) {
-            Surface.rule(canvas, this.x + FRAME, this.y + this.height - footerHeight(true),
+            Surface.rule(canvas, this.x + FRAME, this.y + this.height - this.footerHeight,
                     innerWidth);
         }
 

@@ -13,18 +13,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Base64;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
-
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
+import fr.clixmods.mcsc.mod.player.PlayerProfile;
 
 /**
  * The skin an account is wearing right now, as anybody can read it.
@@ -40,7 +35,6 @@ import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
  */
 public final class WornSkin {
     private static final String PROFILE = "https://sessionserver.mojang.com/session/minecraft/profile/";
-    private static final String TEXTURE_HOST = "textures.minecraft.net";
 
     private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
     private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(20);
@@ -83,55 +77,14 @@ public final class WornSkin {
                 });
     }
 
-    /**
-     * Reads the skin's address out of a profile.
-     *
-     * <p>The {@code textures} property is itself base64-encoded JSON, and names the skin
-     * over plain HTTP; it is read back over HTTPS, which the texture server answers
-     * too. An address on any other host is refused: this reads pixels, and only from
-     * where Mojang keeps them.
-     */
+    /** Reads the skin's address out of a profile, or nothing out of what is not one. */
     static Optional<String> skinAddress(String profileJson) {
         try {
-            JsonObject profile = JsonParser.parseString(profileJson).getAsJsonObject();
-            JsonElement properties = profile.get("properties");
-            if (properties == null || !properties.isJsonArray()) {
-                return Optional.empty();
-            }
-            for (JsonElement property : properties.getAsJsonArray()) {
-                if (!property.isJsonObject()
-                        || !"textures".equals(string(property.getAsJsonObject(), "name"))) {
-                    continue;
-                }
-                String decoded = new String(Base64.getDecoder().decode(
-                        string(property.getAsJsonObject(), "value")), StandardCharsets.UTF_8);
-                JsonObject textures = JsonParser.parseString(decoded).getAsJsonObject()
-                        .getAsJsonObject("textures");
-                JsonObject skin = textures == null ? null : textures.getAsJsonObject("SKIN");
-                return skin == null ? Optional.empty() : secure(string(skin, "url"));
-            }
-            return Optional.empty();
-        } catch (JsonParseException | IllegalStateException | IllegalArgumentException | ClassCastException malformed) {
+            return PlayerProfile.parse(profileJson).skin();
+        } catch (IllegalArgumentException malformed) {
             MCSkinCreatorClient.LOGGER.warn("Unreadable profile from the session server", malformed);
             return Optional.empty();
         }
-    }
-
-    private static Optional<String> secure(String address) {
-        try {
-            URI uri = URI.create(address);
-            if (!TEXTURE_HOST.equalsIgnoreCase(uri.getHost())) {
-                return Optional.empty();
-            }
-            return Optional.of("https://" + TEXTURE_HOST + uri.getRawPath());
-        } catch (IllegalArgumentException malformed) {
-            return Optional.empty();
-        }
-    }
-
-    private static String string(JsonObject json, String key) {
-        JsonElement value = json.get(key);
-        return value != null && value.isJsonPrimitive() ? value.getAsString() : "";
     }
 
     private static HttpRequest get(String address) {

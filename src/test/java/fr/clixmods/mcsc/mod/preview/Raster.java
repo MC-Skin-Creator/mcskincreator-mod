@@ -28,10 +28,11 @@ final class Raster {
      * Screen pixels to one interface pixel.
      *
      * <p>The preview used to be drawn at interface size and blown up afterwards, which
-     * was the same picture and one size too coarse to hold the half-size text: at a
-     * scale of two, half a font pixel is a whole screen pixel, and there is nowhere to
-     * put it in a buffer that has not got them. So the buffer is the screen's, every
-     * call still speaks in interface pixels, and this is the only place the two meet.
+     * was the same picture and one size too coarse to hold the small text: its glyph
+     * pixels cover a whole number of screen pixels and not of interface ones, and there
+     * is nowhere to put them in a buffer that has not got them. So the buffer is the
+     * screen's, every call still speaks in interface pixels, and this is the only place
+     * the two meet.
      */
     private final int scale;
     private final int[] pixels;
@@ -94,8 +95,8 @@ final class Raster {
     /**
      * A square of screen pixels, placed in screen pixels.
      *
-     * <p>What the half-size text needs: its glyph pixels are half an interface pixel
-     * across and sit on the screen's grid, not on the interface's.
+     * <p>What the small text needs: its glyph pixels sit on the screen's grid, not on the
+     * interface's.
      */
     void blendUnit(int deviceX, int deviceY, int unit, int argb) {
         for (int row = 0; row < unit; row++) {

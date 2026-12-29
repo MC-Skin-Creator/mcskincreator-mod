@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.clixmods.mcsc.mod.project.Layer;
-import fr.clixmods.mcsc.mod.skin.CategorySprites;
+import fr.clixmods.mcsc.mod.skin.LayerPicture;
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
@@ -30,14 +30,10 @@ import net.minecraft.network.chat.Component;
  * with its subtitle, and the actions.
  *
  * <p>Left to right, the site's order: the grip, the tick, the picture, the name over
- * its subtitle, and the two actions. The actions keep their room at rest and are drawn
- * only when the row is lit — and they are out of reach the rest of the time, because
- * leaving them clickable is how someone deletes a layer by clicking a cross they never
- * saw.
- *
- * <p>The name is set at the full size and the category under it at the half. The name
- * is what the row is for and what has to read across the column; the category is read
- * once you are already looking at the row, and the site sets the two that way round too.
+ * its subtitle, and the two actions. The actions are there only while the row is lit, and
+ * out of reach the rest of the time, because leaving them clickable is how someone deletes
+ * a layer by clicking a cross they never saw. The name has the whole row at rest, and
+ * slides along when the actions take their share of it.
  *
  * <p>The selected row is a tinted slot with a green band down its flank. A hidden layer
  * drops to half opacity, and a row being dragged takes a shadow, fades, and leaves a
@@ -45,8 +41,7 @@ import net.minecraft.network.chat.Component;
  */
 public class LayerRow extends Element {
     private final Layer layer;
-    private final Supplier<CategorySprites> sprites;
-    private final Supplier<Boolean> slim;
+    private final Supplier<LayerPicture> picture;
     private final java.util.function.Supplier<Layer> selection;
     private final Consumer<Layer> onSelect;
     private final Consumer<Layer> onToggleVisible;
@@ -59,14 +54,13 @@ public class LayerRow extends Element {
     private boolean dragging;
     private boolean wasHot;
 
-    public LayerRow(Layer layer, Supplier<CategorySprites> sprites, Supplier<Boolean> slim,
+    public LayerRow(Layer layer, Supplier<LayerPicture> picture,
                     java.util.function.Supplier<Layer> selection,
                     Consumer<Layer> onSelect, Consumer<Layer> onToggleVisible,
                     Consumer<Layer> onDuplicate, Consumer<Layer> onRemove,
                     Consumer<Layer> onGrab, Consumer<Layer> onPeek) {
         this.layer = layer;
-        this.sprites = sprites;
-        this.slim = slim;
+        this.picture = picture;
         this.selection = selection;
         this.onSelect = onSelect;
         this.onToggleVisible = onToggleVisible;
@@ -148,24 +142,22 @@ public class LayerRow extends Element {
         int previewY = this.y + (this.height - preview) / 2;
         Surface.slot(canvas, cursorX, previewY, preview, preview);
         int inner = Metrics.SLOT_INSET;
-        int picture = preview - inner * 2;
-        Surface.checker(canvas, cursorX + inner, previewY + inner, picture, picture);
+        int side = preview - inner * 2;
+        Surface.checker(canvas, cursorX + inner, previewY + inner, side, side);
         // The layer's own crop, the same one the library tile used. Asking for the
         // whole body here drew the middle fifteen rows of it — the torso — so every
         // hat, every pair of eyes and every hairstyle came out blank.
-        Thumbnail.draw(canvas, this.sprites.get(), this.layer.atlasIndex(this.slim.get()),
-                this.layer.thumbCrop(), cursorX + inner, previewY + inner, picture, picture);
+        LayerPicture picture = this.picture.get();
+        if (picture != null) {
+            Thumbnail.draw(canvas, picture.sprites(), picture.index(),
+                    this.layer.thumbCrop(), cursorX + inner, previewY + inner, side, side);
+        }
         cursorX += preview + Metrics.PAD_TIGHT;
 
-        // The actions keep their room whether or not they are drawn, so a name does not
-        // grow and shrink as the pointer crosses the row.
-        int rightEdge = this.x + this.width - Metrics.SLOT_INSET - actionsWidth();
+        int rightEdge = this.x + this.width - Metrics.SLOT_INSET
+                - (lit ? actionsWidth() : 0);
         int room = Math.max(0, rightEdge - Metrics.PAD_HAIR - cursorX);
-
-        // Both lines are the small text. The site's layer name is 11 pixels in a column
-        // of 318; ours at full size is 8 in a column of 161, half again as large against
-        // everything around it — which is why this row read as three times the site's.
-        int nameY = this.y + (this.height - canvas.smallLineHeight() * 2 - 2) / 2;
+        int nameY = this.y + (this.height - canvas.smallLineHeight() * 2 - 1) / 2;
         this.marquee.drawSmall(paint, this.layer.name(), cursorX, nameY, room,
                 hot ? Palette.INK_HOVERED : Palette.INK, hot);
         canvas.textSmall(Component.literal(Marquee.cutSmall(canvas, subtitle().getString(), room)),
@@ -199,7 +191,7 @@ public class LayerRow extends Element {
         return Metrics.CROSS;
     }
 
-    /** Both actions and the hair between them, always reserved and sometimes drawn. */
+    /** Both actions and the hair between them. */
     private static int actionsWidth() {
         return actionWidth() * 2 + Metrics.PAD_HAIR;
     }
@@ -267,9 +259,9 @@ public class LayerRow extends Element {
             return true;
         }
 
-        // The actions keep their room at rest and are only drawn when the row is lit,
-        // so they are only pressable then either: a cross nobody can see is how someone
-        // deletes a layer they never meant to touch. A press is inside the row, which is
+        // The actions are only drawn when the row is lit, so they are only pressable then
+        // either: a cross nobody can see is how someone deletes a layer they never meant
+        // to touch. A press is inside the row, which is
         // most of what lights it — the selection is the other half.
         boolean lit = this.wasHot || this.selection.get() == this.layer;
         int removeX = removeX();

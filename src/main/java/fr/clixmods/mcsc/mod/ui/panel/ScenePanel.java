@@ -10,25 +10,32 @@ package fr.clixmods.mcsc.mod.ui.panel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import fr.clixmods.mcsc.mod.catalog.Rgb;
+import fr.clixmods.mcsc.mod.paint.PaintTool;
+import fr.clixmods.mcsc.mod.scene.BackdropSettings;
 import fr.clixmods.mcsc.mod.scene.CameraMode;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
 import fr.clixmods.mcsc.mod.scene.SceneBackdrop;
 import fr.clixmods.mcsc.mod.scene.SceneCamera;
 import fr.clixmods.mcsc.mod.scene.SceneShot;
 import fr.clixmods.mcsc.mod.scene.ScenePose;
-import fr.clixmods.mcsc.mod.skin.FrontSprite;
-import fr.clixmods.mcsc.mod.skin.PreviewSkin;
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Figure;
+import fr.clixmods.mcsc.mod.ui.Flow;
+import fr.clixmods.mcsc.mod.ui.Landscape;
+import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
+import fr.clixmods.mcsc.mod.ui.Painting;
 import fr.clixmods.mcsc.mod.ui.ScreenCompat;
+import fr.clixmods.mcsc.mod.ui.widget.ColorSwatch;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
 import net.minecraft.network.chat.Component;
@@ -48,7 +55,9 @@ import net.minecraft.network.chat.Component;
  * and the panel's whole job under those is to keep out of the way.
  *
  * <p>There is no bar: the view takes the whole panel, and the settings float over it —
- * the view on the left of the top edge, the camera and the backdrop on the right.
+ * the view on the left of the top edge, the camera and the backdrop on the right, what the
+ * figure is doing along the bottom. A scene too narrow for one line of them gets two
+ * ({@link Flow}): none is left out for want of width.
  */
 public class ScenePanel extends Element {
     /** How the middle column is showing the skin. */
@@ -76,9 +85,15 @@ public class ScenePanel extends Element {
     private static final int PORTRAIT_WIDTH = 85;
     private static final int PORTRAIT_HEIGHT = 120;
 
-    private final PreviewSkin preview;
+    /** How far the pointer goes, in pixels, between two looks at what it is over. */
+    private static final double PAINT_STEP = 1.5;
+
     private final Figure figure;
+    private final TextureEditor texture;
     private final GameCamera gameCamera;
+    private final Landscape landscape;
+    private final BackdropSettings settings;
+    private final Runnable chooseColor;
     private final SceneCamera camera = new SceneCamera();
     private final Runnable relayout;
     private final Supplier<Component> hoveredLabel;
@@ -86,7 +101,11 @@ public class ScenePanel extends Element {
 
     private View view = View.MODEL;
     private CameraMode cameraMode = CameraMode.WORKSHOP;
-    private SceneBackdrop backdrop = SceneBackdrop.PANEL;
+    /**
+     * What is behind the figure now. The one the player chose, which the settings keep,
+     * except where that is a world and there is none to show.
+     */
+    private SceneBackdrop backdrop;
     private ScenePose pose = ScenePose.IDLE;
     private boolean playing;
 
@@ -97,23 +116,82 @@ public class ScenePanel extends Element {
     /** The gesture in progress: whether it is a pan rather than a turn. */
     private boolean dragging;
     private boolean panning;
+    /** Or, on the character, a stroke - and where it has got to. */
+    private boolean painted;
+    private int dragButton;
+    private double paintX;
+    private double paintY;
 
     private int[] viewport = {0, 0, 0, 0};
+    /** Where the controls along the foot of the scene start, for what shares it with them. */
+    private int footLeft;
+
+    /** Whether the corner has room for the gestures beside the controls at the foot. */
+    private boolean remindGestures;
+    /** Whether they were asked for with the question mark that stands in for them. */
+    private boolean gesturesOpen;
+    private int footTop;
 
     /** Everything below the top bar: how far the figure may paint, columns included. */
     private int[] stage = {0, 0, 0, 0};
 
-    public ScenePanel(PreviewSkin preview, Figure figure, GameCamera gameCamera,
+    /** @param chooseColor asked to open the window that edits the settings' colour */
+    public ScenePanel(TextureEditor texture, Figure figure, GameCamera gameCamera,
+                      Landscape landscape, BackdropSettings settings, Runnable chooseColor,
                       Runnable relayout, Supplier<Component> hoveredLabel) {
-        this.preview = preview;
+        this.texture = texture;
         this.figure = figure;
         this.gameCamera = gameCamera;
         this.relayout = relayout;
         this.hoveredLabel = hoveredLabel;
+        this.landscape = landscape;
+        this.settings = settings;
+        this.chooseColor = chooseColor;
+        this.backdrop = offered(settings.backdrop()) ? settings.backdrop() : SceneBackdrop.PANEL;
+        gameCamera.take(this.cameraMode, this.backdrop.needsWorld());
+    }
+
+    /** Whether there is anything to show for this backdrop: a world is not always there. */
+    private boolean offered(SceneBackdrop candidate) {
+        return !candidate.needsWorld() || this.gameCamera.available();
     }
 
     public View view() {
         return this.view;
+    }
+
+    public void show(View view) {
+        // The choosers come and go with the view, and a stroke does not outlive its sheet.
+        painting().finish();
+        this.view = view;
+        if (view != View.MODEL && this.cameraMode.overlaysGame()) {
+            // The game centres the character in the window, under the texture.
+            this.cameraMode = CameraMode.WORKSHOP;
+            this.gameCamera.take(this.cameraMode, this.backdrop.needsWorld());
+        }
+        this.relayout.run();
+    }
+
+    /** Brings the texture beside the character, unless it is on screen already. */
+    public void showTexture() {
+        if (this.view == View.MODEL) {
+            show(View.BOTH);
+        }
+    }
+
+    /** The texture editor, when the view shows it; or null. */
+    public TextureEditor texture() {
+        return this.view == View.MODEL ? null : this.texture;
+    }
+
+    /** What the figure is doing, moving or not. */
+    public ScenePose pose() {
+        return this.pose;
+    }
+
+    /** How far round the figure has been turned, in radians. */
+    public float turn() {
+        return this.camera.yaw();
     }
 
     /**
@@ -163,62 +241,63 @@ public class ScenePanel extends Element {
             chooseCamera(CameraMode.WORKSHOP);
             return;
         }
-        if (this.backdrop.needsWorld() && !this.gameCamera.available()) {
+        if (!offered(this.backdrop)) {
+            // Not written down: the choice still stands for the next world.
             this.backdrop = SceneBackdrop.PANEL;
             this.gameCamera.take(this.cameraMode, false);
             this.relayout.run();
         }
     }
 
-    /** Gives the game its camera back, and the character their own movements. */
+    /**
+     * Gives the game its camera back, and the character their own movements; lets go of
+     * the landscape and writes the backdrop down.
+     */
     public void release() {
+        this.settings.save();
+        this.landscape.release();
         this.gameCamera.release();
     }
 
     public void layout(Canvas canvas) {
         this.controls.clear();
 
-        int cursorX = this.x + Metrics.PAD_TIGHT;
-        int barY = this.y + Metrics.PAD_TIGHT;
-
-        // A dropdown and not a row of tabs. Three buttons reading "3D", "Texture" and
-        // "Les deux" say what each of them shows and never say that together they are
-        // the choice of what this panel displays — which is the one thing a stranger to
-        // the screen needs to know about them. Named, it says so before it is opened,
-        // and it is the same control as every other setting on this scene.
-        Dropdown<View> chooser = chooser(canvas, "gui.mcskincreator.view",
-                List.of(View.values()),
-                candidate -> Component.translatable(candidate.labelKey()),
-                () -> this.view,
-                candidate -> {
-                    this.view = candidate;
-                    this.relayout.run();
-                });
-        chooser.setBounds(cursorX, barY,
-                Math.min(chooser.width(), Math.max(1, this.width - Metrics.PAD_TIGHT * 2)),
-                Metrics.TAB_HEIGHT);
-        this.controls.add(chooser);
-        cursorX += chooser.width() + Metrics.SEGMENT_GAP;
-
-        int viewTop = this.y;
-        int viewHeight = this.height;
-        this.viewport = new int[] {this.x, viewTop, this.width, viewHeight};
-
-        layoutBar(canvas, barY, cursorX);
-        layoutModel(viewTop, viewHeight);
-        layoutStageControls(canvas, viewTop, viewHeight);
+        this.viewport = new int[] {this.x, this.y, this.width, this.height};
+        // The foot first: what is left above it is what the top may use.
+        this.footTop = this.view == View.TEXTURE ? this.y + this.height : layoutFoot(canvas);
+        int headBottom = layoutHead(canvas, this.footTop - Metrics.PAD_TIGHT);
+        layoutModel(this.y, this.height);
+        if (this.view != View.MODEL) {
+            int texture = this.x + figureWidth();
+            int top = headBottom + Metrics.PAD_TIGHT;
+            this.texture.layout(canvas, texture, top, this.x + this.width - texture,
+                    this.y + this.height - top, this.view == View.BOTH);
+            this.controls.addAll(this.texture.controls());
+        }
     }
 
-    /**
-     * The workshop's own controls, on the right of the same strip the view tabs are on.
-     *
-     * <p>They used to be a floating panel over the figure, which was wrong twice: it sat
-     * on a bar of its own at a different height from the tabs, so the scene had two
-     * toolbars that did not line up, and being a panel over the scene it showed the
-     * world through the gap around it. One strip, one height, one edge.
-     *
-     * @param taken where the view tabs stopped, so nothing is laid on top of them
-     */
+    /** How much of the panel the character has: half of it beside the texture. */
+    private int figureWidth() {
+        return switch (this.view) {
+            case MODEL -> this.width;
+            case BOTH -> this.width / 2;
+            case TEXTURE -> 0;
+        };
+    }
+
+    private int left() {
+        return this.x + Metrics.PAD_TIGHT;
+    }
+
+    private int right() {
+        return this.x + this.width - Metrics.PAD_TIGHT;
+    }
+
+    /** Where the character's part of the panel ends, which is what the foot has to itself. */
+    private int figureRight() {
+        return this.x + figureWidth() - Metrics.PAD_TIGHT;
+    }
+
     /** The cameras this screen can offer: the workshop always, the world ones in one. */
     private List<CameraMode> availableCameras() {
         List<CameraMode> cameras = new ArrayList<>();
@@ -248,7 +327,25 @@ public class ScenePanel extends Element {
         return dropdown;
     }
 
-    private void layoutBar(Canvas canvas, int barY, int taken) {
+    /**
+     * What the scene is looked at <em>with</em>, along the top: the view on the left, the
+     * camera and the backdrop on the right. On a scene too narrow for that they start from
+     * the left, over as many lines as they take.
+     *
+     * @param limit how far down they may go
+     * @return the foot of the last line
+     */
+    private int layoutHead(Canvas canvas, int limit) {
+        // A dropdown and not a row of tabs. Three buttons reading "3D", "Texture" and
+        // "Les deux" say what each of them shows and never say that together they are
+        // the choice of what this panel displays — which is the one thing a stranger to
+        // the screen needs to know about them. Named, it says so before it is opened,
+        // and it is the same control as every other setting on this scene.
+        Dropdown<View> chooser = chooser(canvas, "gui.mcskincreator.view",
+                List.of(View.values()),
+                candidate -> Component.translatable(candidate.labelKey()),
+                () -> this.view,
+                this::show);
         List<Element> docked = new ArrayList<>();
 
         List<CameraMode> cameras = availableCameras();
@@ -258,28 +355,52 @@ public class ScenePanel extends Element {
                     () -> this.cameraMode, this::chooseCamera));
         }
 
-        if (this.cameraMode == CameraMode.WORKSHOP && this.gameCamera.available()) {
-            // Only where there is a world to put behind the figure. On the title screen
-            // the choice has one answer, and a chooser with one answer is a dead control.
+        if (this.cameraMode == CameraMode.WORKSHOP) {
             docked.add(chooser(canvas, "gui.mcskincreator.backdrop",
-                    List.of(SceneBackdrop.values()),
+                    Stream.of(SceneBackdrop.values()).filter(this::offered).toList(),
                     candidate -> Component.translatable(candidate.labelKey()),
                     () -> this.backdrop, this::chooseBackdrop));
+
+            if (this.backdrop == SceneBackdrop.PANEL) {
+                // The flat one's colour, beside it.
+                docked.add(new ColorSwatch(
+                        Component.translatable("window.mcskincreator.backdrop_color"),
+                        this.settings::color, this.chooseColor));
+            }
         }
 
-        // Laid out right to left from the end of the bar, and anything that would run
-        // into the view tabs is dropped rather than drawn over them.
-        int cursorX = this.x + this.width - Metrics.PAD_TIGHT;
-        for (int index = docked.size() - 1; index >= 0; index--) {
-            Element control = docked.get(index);
-            if (cursorX - control.width() < taken) {
-                continue;
-            }
-            cursorX -= control.width();
-            control.setBounds(cursorX, barY, control.width(), Metrics.TAB_HEIGHT);
-            this.controls.add(control);
-            cursorX -= Metrics.SEGMENT_GAP;
+        int room = right() - left();
+        int top = this.y + Metrics.PAD_TIGHT;
+        if (docked.isEmpty()
+                || chooser.width() + Metrics.PAD + Flow.width(docked) <= room) {
+            place(List.of(chooser), Flow.From.LEFT, right(), top, limit);
+            place(docked, Flow.From.RIGHT, right(), top, limit);
+            return top + Metrics.TAB_HEIGHT;
         }
+        docked.add(0, chooser);
+        int half = (room - Metrics.SEGMENT_GAP) / 2;
+        if (half >= Metrics.MIN_SCENE_CONTROL) {
+            // Two to a line, whatever the language makes of their names: a third line
+            // starts to cover the figure. A value too long for its half is cut there and
+            // whole in the menu.
+            for (Element control : docked) {
+                control.setBounds(0, 0, Math.min(control.width(), half), Metrics.TAB_HEIGHT);
+            }
+        }
+        for (List<Element> line : Flow.lines(docked, room)) {
+            place(line, Flow.From.LEFT, right(), top, limit);
+            top += Metrics.TAB_HEIGHT + Metrics.SEGMENT_GAP;
+        }
+        return top - Metrics.SEGMENT_GAP;
+    }
+
+    /** Places one line of controls, unless it would come down onto the ones at the foot. */
+    private void place(List<Element> line, Flow.From from, int right, int top, int limit) {
+        if (line.isEmpty() || top + Metrics.TAB_HEIGHT > limit) {
+            return;
+        }
+        Flow.place(line, from, left(), right, top, Metrics.TAB_HEIGHT);
+        this.controls.addAll(line);
     }
 
     /**
@@ -290,11 +411,14 @@ public class ScenePanel extends Element {
      * plays sat in the strip at the top was two halves of one control at opposite ends
      * of the scene. The strip above keeps what you are looking <em>with</em> — the view,
      * the camera, the backdrop — and this keeps what you are looking <em>at</em>.
+     *
+     * <p>The reminder of the gestures sits in the other corner while there is room for it
+     * beside these. When there is not it folds into a question mark, which opens it above
+     * them; it used to be drawn there regardless, half hidden under the controls.
+     *
+     * @return the top of what was placed
      */
-    private void layoutStageControls(Canvas canvas, int viewTop, int viewHeight) {
-        if (viewHeight <= 0) {
-            return;
-        }
+    private int layoutFoot(Canvas canvas) {
         List<Element> staged = new ArrayList<>();
 
         if (this.cameraMode != CameraMode.FIRST_PERSON) {
@@ -320,22 +444,31 @@ public class ScenePanel extends Element {
         recentre.withTooltip(Component.translatable("gui.mcskincreator.recentre.tooltip"));
         staged.add(recentre);
 
-        int cursorX = this.x + this.width - Metrics.PAD_TIGHT;
-        int rowY = viewTop + viewHeight - Metrics.PAD_TIGHT - Metrics.TAB_HEIGHT;
-        for (int index = staged.size() - 1; index >= 0; index--) {
-            Element control = staged.get(index);
-            if (cursorX - control.width() < this.x + Metrics.PAD_TIGHT) {
-                continue;
-            }
-            cursorX -= control.width();
-            control.setBounds(cursorX, rowY, control.width(), Metrics.TAB_HEIGHT);
-            this.controls.add(control);
-            cursorX -= Metrics.SEGMENT_GAP;
+        this.remindGestures = left() + reminderWidth(canvas) + Metrics.PAD + Flow.width(staged)
+                <= figureRight() && this.height >= Metrics.MIN_HEIGHT_WITH_REMINDER;
+        if (!this.remindGestures) {
+            PixelButton help = new PixelButton(Component.translatable("gui.mcskincreator.gestures"),
+                    PixelButton.Style.NORMAL, () -> this.gesturesOpen = !this.gesturesOpen);
+            help.withGlyph(PixelButton.Glyph.QUESTION);
+            help.setBounds(0, 0, Metrics.TAB_HEIGHT, Metrics.TAB_HEIGHT);
+            help.withTooltip(gestures());
+            staged.add(0, help);
         }
+
+        List<List<Element>> lines = Flow.lines(staged, figureRight() - left());
+        int bottom = this.y + this.height - Metrics.PAD_TIGHT;
+        int top = bottom - Flow.height(lines.size(), Metrics.TAB_HEIGHT);
+        for (List<Element> line : lines) {
+            if (top >= this.y) {
+                place(line, Flow.From.RIGHT, figureRight(), top, bottom);
+            }
+            top += Metrics.TAB_HEIGHT + Metrics.SEGMENT_GAP;
+        }
+        return bottom - Flow.height(lines.size(), Metrics.TAB_HEIGHT);
     }
 
     private void layoutModel(int viewTop, int viewHeight) {
-        int space = this.view == View.BOTH ? this.width / 2 : this.width;
+        int space = figureWidth();
         int inset = Metrics.PAD;
         int usableWidth = Math.max(0, space - inset * 2);
         int usableHeight = (int) Math.max(0, (viewHeight - inset * 2) * Metrics.SCENE_MODEL_SHARE);
@@ -357,6 +490,8 @@ public class ScenePanel extends Element {
             return;
         }
         this.backdrop = backdrop;
+        this.settings.setBackdrop(backdrop);
+        this.settings.save();
         // The world backdrop needs the game's camera too: first person so the level
         // renderer leaves the real character out, and no HUD — which takes the hand with
         // it. What should be behind the figure is the world and nothing else.
@@ -364,9 +499,13 @@ public class ScenePanel extends Element {
         this.relayout.run();
     }
 
-    private void chooseCamera(CameraMode mode) {
+    /** Looks through another camera. One that shows the world needs the window to itself. */
+    public void chooseCamera(CameraMode mode) {
         if (this.cameraMode == mode) {
             return;
+        }
+        if (mode.overlaysGame()) {
+            show(View.MODEL);
         }
         this.cameraMode = mode;
         this.gameCamera.take(mode, this.backdrop.needsWorld());
@@ -418,11 +557,18 @@ public class ScenePanel extends Element {
         SceneShot shot = shot(paint.time());
 
         // The one place in the editor that paints its own ground, and only because the
-        // player asked for it: the backdrop chooser says panel or world, and a panel that
-        // let the world through would be a chooser with one answer.
+        // player asked for it: the backdrop chooser says a colour, a landscape or the
+        // world, and a colour that let the world through would not be one.
+        boolean landscaped = !showsWorld() && this.backdrop.isLandscape();
         if (!showsWorld()) {
             Surface.flat(canvas, this.x, this.viewport[1], this.width, this.viewport[3],
-                    Palette.VOID);
+                    landscaped ? Palette.VOID : Rgb.argb(this.settings.color()));
+        }
+        if (landscaped) {
+            this.landscape.draw(canvas, this.backdrop,
+                    this.x, this.viewport[1], this.width, this.viewport[3]);
+        } else {
+            this.landscape.release();
         }
 
         // A menu open over the screen owns the pointer, so the figure is handed one far
@@ -430,19 +576,18 @@ public class ScenePanel extends Element {
         // dropdown is the same fall-through bug as a row lighting up underneath it.
         int gazeX = paint.blocked() ? Integer.MIN_VALUE / 2 : paint.mouseX();
         int gazeY = paint.blocked() ? Integer.MIN_VALUE / 2 : paint.mouseY();
-        switch (this.view) {
-            case MODEL -> this.figure.draw(canvas, shot, gazeX, gazeY, delta);
-            case TEXTURE -> drawTexture(canvas, this.x, this.viewport[1], this.width, this.viewport[3]);
-            case BOTH -> {
-                this.figure.draw(canvas, shot, gazeX, gazeY, delta);
-                int half = this.width / 2;
-                canvas.fill(this.x + half, this.viewport[1], 1, this.viewport[3], Palette.RULE);
-                drawTexture(canvas, this.x + half, this.viewport[1], this.width - half, this.viewport[3]);
-            }
+        if (this.view != View.TEXTURE) {
+            this.figure.draw(canvas, shot, gazeX, gazeY, delta);
+            // The corner box is a backdrop, so it goes down before what sits on it.
+            drawCorner(canvas);
         }
-
-        // The corner box is a backdrop, so it goes down before what sits on it.
-        drawCorner(canvas);
+        if (this.view != View.MODEL) {
+            // After the figure: zoomed in it spills over the texture's half, which covers it.
+            painting().hover(paint.blocked() ? null : hovered(paint.mouseX(), paint.mouseY()));
+            this.texture.draw(paint);
+            canvas.fill(this.x + figureWidth(), this.texture.top(), 1,
+                    this.y + this.height - this.texture.top(), Palette.OUTLINE);
+        }
 
         for (Element control : this.controls) {
             control.draw(paint);
@@ -477,28 +622,50 @@ public class ScenePanel extends Element {
         return played / 1000.0F;
     }
 
-    /** How many texture pixels one square of the checker behind the sheet covers. */
-    private static final int CHECKER_TEXELS = 8;
+    private Painting painting() {
+        return this.texture.painting();
+    }
 
-    /** The 64x64 sheet itself, on a transparency checker, at a whole scale. */
-    private void drawTexture(Canvas canvas, int left, int top, int width, int height) {
-        if (!this.preview.hasTexture()) {
-            return;
+    /** The texel under the pointer, wherever it is shown; or null. */
+    private int[] hovered(double mouseX, double mouseY) {
+        return overTexture(mouseX, mouseY) ? this.texture.view().texelAt(mouseX, mouseY)
+                : aim(mouseX, mouseY);
+    }
+
+    /**
+     * The texel of the character a press here would act on; or null when it would turn the
+     * character instead. The eyedropper reads the character whether or not it is painted:
+     * copying a colour is not painting.
+     */
+    private int[] aim(double mouseX, double mouseY) {
+        if (painting().suspended() || this.view == View.TEXTURE || !contains(mouseX, mouseY) || overTexture(mouseX, mouseY)
+                || !(paintsFigure() || painting().brush().tool() == PaintTool.PICKER)) {
+            return null;
         }
-        int size = FrontSprite.SKIN_SIZE;
-        int scale = Math.max(1, Math.min((width - Metrics.PAD * 2) / size,
-                (height - Metrics.PAD * 2) / size));
-        int drawnX = left + (width - size * scale) / 2;
-        int drawnY = top + (height - size * scale) / 2;
-        // The frame first, then what it frames: the sheet was being blitted twice, once
-        // under the slot and once over it, which is one whole texture a frame for nothing.
-        Surface.slot(canvas, drawnX - Metrics.SLOT_INSET, drawnY - Metrics.SLOT_INSET,
-                size * scale + Metrics.SLOT_INSET * 2, size * scale + Metrics.SLOT_INSET * 2);
-        // Eight texture pixels to a square, so the checker zooms with the sheet instead
-        // of turning into thousands of little ones behind it.
-        Surface.checker(canvas, drawnX, drawnY, size * scale, size * scale, CHECKER_TEXELS * scale);
-        canvas.blit(this.preview.texture(), drawnX, drawnY, size * scale, size * scale,
-                0, 0, size, size, size, size);
+        return this.figure.aim(shot(System.currentTimeMillis()), mouseX, mouseY, painting().aim());
+    }
+
+    /** Whether the character is painted: only beside the texture, where the tools are. */
+    private boolean paintsFigure() {
+        return this.view == View.BOTH && this.cameraMode == CameraMode.WORKSHOP && painting().onFigure();
+    }
+
+    /**
+     * Carries the stroke on the character to here, texel by texel: the pointer can cross
+     * several between two frames, and the character has no straight line to join them by.
+     */
+    private void paintTowards(double mouseX, double mouseY) {
+        double dragX = mouseX - this.paintX;
+        double dragY = mouseY - this.paintY;
+        int steps = Math.max(1, (int) Math.ceil(Math.max(Math.abs(dragX), Math.abs(dragY)) / PAINT_STEP));
+        for (int step = 1; step <= steps; step++) {
+            int[] texel = aim(this.paintX + dragX * step / steps, this.paintY + dragY * step / steps);
+            if (texel != null) {
+                painting().moveTo(texel[0], texel[1]);
+            }
+        }
+        this.paintX = mouseX;
+        this.paintY = mouseY;
     }
 
     /**
@@ -508,29 +675,24 @@ public class ScenePanel extends Element {
      * four sides. A shadow is enough over a flat panel and not enough over a figure.
      */
     private void drawCorner(Canvas canvas) {
+        if (!this.remindGestures && !this.gesturesOpen) {
+            return;
+        }
         List<Component> lines = new ArrayList<>();
         Component hovered = this.hoveredLabel.get();
         if (hovered != null) {
-            lines.add(hovered);
+            lines.add(Component.literal(Marquee.cut(canvas, hovered.getString(),
+                    reminderWidth(canvas) - Metrics.PANEL_INSET * 2)));
         }
-        for (String key : gestureKeys()) {
-            lines.add(Component.translatable(key));
-        }
+        lines.addAll(gestures());
 
-        // At the full size. It was the half size on the reasoning that it is read once
-        // and is furniture after that — but it is furniture laid on a picture rather
-        // than in a panel, and four pixels of letter on a lit backdrop is not read once,
-        // it is never read at all.
         int lineHeight = canvas.lineHeight() + 1;
         int boxHeight = lines.size() * lineHeight + Metrics.PANEL_INSET * 2 - 1;
-        int boxWidth = 0;
-        for (Component line : lines) {
-            boxWidth = Math.max(boxWidth, canvas.textWidth(line));
-        }
-        boxWidth += Metrics.PANEL_INSET * 2;
+        int boxWidth = reminderWidth(canvas);
 
-        int boxX = this.x + Metrics.PAD_TIGHT;
-        int boxY = this.y + this.height - Metrics.PAD_TIGHT - boxHeight;
+        int boxX = left();
+        int boxY = (this.remindGestures ? this.y + this.height : this.footTop)
+                - Metrics.PAD_TIGHT - boxHeight;
         Surface.panel(canvas, boxX, boxY, boxWidth, boxHeight);
 
         for (int index = 0; index < lines.size(); index++) {
@@ -539,6 +701,23 @@ public class ScenePanel extends Element {
                     boxY + Metrics.PANEL_INSET + index * lineHeight,
                     isLabel ? Palette.INK_HOVERED : Palette.INK_MUTED);
         }
+    }
+
+    /** How wide the box of the corner is: what its longest gesture takes, and its frame. */
+    private int reminderWidth(Canvas canvas) {
+        int widest = 0;
+        for (Component line : gestures()) {
+            widest = Math.max(widest, canvas.textWidth(line));
+        }
+        return widest + Metrics.PANEL_INSET * 2;
+    }
+
+    private List<Component> gestures() {
+        List<Component> lines = new ArrayList<>();
+        for (String key : gestureKeys()) {
+            lines.add(Component.translatable(key));
+        }
+        return lines;
     }
 
     /**
@@ -550,23 +729,51 @@ public class ScenePanel extends Element {
      */
     private List<String> gestureKeys() {
         return switch (this.cameraMode) {
-            case WORKSHOP -> List.of("gesture.mcskincreator.turn", "gesture.mcskincreator.pan",
-                    "gesture.mcskincreator.zoom");
+            case WORKSHOP -> paintsFigure()
+                    ? List.of("gesture.mcskincreator.paint", "gesture.mcskincreator.turn_beside",
+                            "gesture.mcskincreator.pan", "gesture.mcskincreator.zoom")
+                    : List.of("gesture.mcskincreator.turn", "gesture.mcskincreator.pan",
+                            "gesture.mcskincreator.zoom");
             case IN_GAME -> List.of("gesture.mcskincreator.orbit");
             case FIRST_PERSON -> List.of("gesture.mcskincreator.first_person");
         };
     }
 
+    private boolean overTexture(double mouseX, double mouseY) {
+        return this.view != View.MODEL && this.texture.contains(mouseX, mouseY);
+    }
+
     @Override
     public boolean mouseDown(double mouseX, double mouseY, int button) {
-        if (!contains(mouseX, mouseY) || this.cameraMode == CameraMode.FIRST_PERSON) {
+        if (!contains(mouseX, mouseY)) {
+            return false;
+        }
+        if (this.texture.dragging() || overTexture(mouseX, mouseY)) {
+            // A second button pressed during a stroke belongs to nobody.
+            this.texture.mouseDown(mouseX, mouseY, button);
+            return true;
+        }
+        if (this.cameraMode == CameraMode.FIRST_PERSON) {
             return false;
         }
         if (button != InputConstants.MOUSE_BUTTON_LEFT
                 && button != InputConstants.MOUSE_BUTTON_RIGHT) {
             return false;
         }
+        if (this.dragging) {
+            // A second button pressed on the way changes nothing about the gesture.
+            return true;
+        }
         this.dragging = true;
+        this.dragButton = button;
+        int[] texel = button == InputConstants.MOUSE_BUTTON_LEFT && !shiftHeld() ? aim(mouseX, mouseY) : null;
+        if (texel != null) {
+            this.paintX = mouseX;
+            this.paintY = mouseY;
+            this.painted = true;
+            painting().press(texel[0], texel[1], true);
+            return true;
+        }
         // The right button pans, and so does shift with the left: the site offers both
         // because a trackpad has no comfortable right-drag.
         this.panning = button == InputConstants.MOUSE_BUTTON_RIGHT || shiftHeld();
@@ -575,7 +782,15 @@ public class ScenePanel extends Element {
 
     @Override
     public void mouseDrag(double mouseX, double mouseY, double dragX, double dragY, int button) {
+        if (this.texture.dragging()) {
+            this.texture.mouseDrag(mouseX, mouseY, dragX, dragY);
+            return;
+        }
         if (!this.dragging) {
+            return;
+        }
+        if (this.painted) {
+            paintTowards(mouseX, mouseY);
             return;
         }
         // The figure turns by how far the mouse moved, so the deltas are what matter
@@ -593,12 +808,25 @@ public class ScenePanel extends Element {
 
     @Override
     public void mouseUp(double mouseX, double mouseY, int button) {
+        this.texture.mouseUp(mouseX, mouseY, button);
+        if (!this.dragging || button != this.dragButton) {
+            return;
+        }
+        if (this.painted) {
+            paintTowards(mouseX, mouseY);
+            painting().finish();
+        }
+        this.painted = false;
         this.dragging = false;
         this.panning = false;
     }
 
     @Override
     public boolean scroll(double mouseX, double mouseY, double amount) {
+        if (overTexture(mouseX, mouseY)) {
+            this.texture.scroll(mouseX, mouseY, amount);
+            return true;
+        }
         // The game fixes its own third-person distance, so there is nothing to zoom
         // under either camera that lets the game draw.
         if (!contains(mouseX, mouseY) || this.cameraMode.overlaysGame()) {

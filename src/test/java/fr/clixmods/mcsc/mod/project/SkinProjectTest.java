@@ -35,7 +35,7 @@ class SkinProjectTest {
     private List<String> stack() {
         List<String> ids = new ArrayList<>();
         for (Layer layer : this.project.layers()) {
-            ids.add(layer.itemId());
+            ids.add(((ElementLayer) layer).itemId());
         }
         return ids;
     }
@@ -57,6 +57,37 @@ class SkinProjectTest {
             add(hats, "crown");
 
             assertEquals(List.of("cap", "crown"), stack());
+        }
+
+        @Test
+        void aNewLayerGoesJustAboveTheSelectedOne() {
+            CatalogCategory hats = category("hats", "head", "cap", "crown", "helm", "hood");
+            Layer cap = add(hats, "cap");
+            add(hats, "crown");
+            project.select(cap);
+
+            Layer helm = add(hats, "helm");
+            assertEquals(List.of("cap", "helm", "crown"), stack());
+            assertSame(helm, project.selected());
+
+            add(hats, "hood");
+            assertEquals(List.of("cap", "helm", "hood", "crown"), stack());
+        }
+
+        @Test
+        void aNewLayerGoesOnTopWhenNothingIsSelected() {
+            CatalogCategory hats = category("hats", "head", "cap", "crown", "helm");
+            Layer cap = add(hats, "cap");
+            add(hats, "crown");
+
+            project.select(null);
+            add(hats, "helm");
+            assertEquals(List.of("cap", "crown", "helm"), stack());
+
+            project.select(cap);
+            project.remove(cap);
+            add(hats, "cap");
+            assertEquals(List.of("crown", "helm", "cap"), stack());
         }
 
         @Test
@@ -146,6 +177,21 @@ class SkinProjectTest {
         }
 
         @Test
+        void theReplacementIgnoresTheSelection() {
+            CatalogCategory skins = single("skin", "body", "steve", "alex");
+            CatalogCategory hats = category("hats", "head", "cap", "crown");
+            add(skins, "steve");
+            Layer cap = add(hats, "cap");
+            add(hats, "crown");
+            project.select(cap);
+
+            Layer alex = add(skins, "alex");
+
+            assertEquals(List.of("alex", "cap", "crown"), stack());
+            assertSame(alex, project.selected());
+        }
+
+        @Test
         void onlyItsOwnCategoryIsReplaced() {
             CatalogCategory skins = single("skin", "body", "steve");
             CatalogCategory eyes = single("eyes", "head", "blue");
@@ -229,8 +275,8 @@ class SkinProjectTest {
 
             List<Layer> shown = project.displayOrder();
 
-            assertEquals("crown", shown.get(0).itemId());
-            assertEquals("cap", shown.get(1).itemId());
+            assertEquals("crown", ((ElementLayer) shown.get(0)).itemId());
+            assertEquals("cap", ((ElementLayer) shown.get(1)).itemId());
         }
 
         @Test
@@ -242,7 +288,7 @@ class SkinProjectTest {
 
             List<String> shown = new ArrayList<>();
             for (Layer layer : project.displayOrder()) {
-                shown.add(layer.itemId());
+                shown.add(((ElementLayer) layer).itemId());
             }
 
             assertEquals(List.of("crown", "tee", "cap"), shown);
@@ -341,7 +387,7 @@ class SkinProjectTest {
             project.clear();
             project.restore(snapshot);
 
-            assertEquals("crown", project.selected().itemId());
+            assertEquals("crown", ((ElementLayer) project.selected()).itemId());
             assertSame(project.layers().get(1), project.selected());
         }
 

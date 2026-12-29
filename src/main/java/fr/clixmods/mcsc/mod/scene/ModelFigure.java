@@ -211,6 +211,13 @@ public final class ModelFigure {
             swim(model, state);
         }
 
+        // The two poses the game does not have, in place of everything above.
+        ArmBend arms = WorldPose.armsOf(state);
+        if (arms != null) {
+            model.rightArm.setRotation(arms.rightX(), 0.0F, arms.rightZ());
+            model.leftArm.setRotation(arms.leftX(), 0.0F, arms.leftZ());
+        }
+
         model.hat.copyFrom(model.head);
         model.jacket.copyFrom(model.body);
         model.rightSleeve.copyFrom(model.rightArm);

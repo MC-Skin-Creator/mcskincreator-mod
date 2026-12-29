@@ -65,6 +65,11 @@ public record SavedSkin(String id, String name, long at, JsonObject data) {
         return body;
     }
 
+    /** Whether {@code other} is this very entry, under the same name and with the same stack. */
+    public boolean sameSkin(SavedSkin other) {
+        return this.id.equals(other.id) && this.name.equals(other.name) && this.data.equals(other.data);
+    }
+
     public SavedSkin renamedTo(String name) {
         return new SavedSkin(this.id, name, System.currentTimeMillis(), this.data);
     }

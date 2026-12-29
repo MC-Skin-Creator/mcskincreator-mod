@@ -16,6 +16,7 @@ import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
 import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
+import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
 
 /**
@@ -60,6 +61,17 @@ public final class Fixtures {
             parts.add(new CatalogModel.Piece(split[0], split[1]));
         }
         return new CatalogModel(id, new CatalogText(id, id, id), kind, slim, parts);
+    }
+
+    /** The same element, drawn in {@code style}. */
+    public static CatalogItem styled(CatalogItem item, SkinStyle style) {
+        return new CatalogItem(item.id(), item.name(), item.atlasIndex(), item.slimAtlasIndex(),
+                item.thumbCrop(), item.credit(), item.colors(), item.colorMap(), item.slimColorMap(), style);
+    }
+
+    /** The same ready-made stack, filed under {@code style}. */
+    public static CatalogModel styled(CatalogModel model, SkinStyle style) {
+        return new CatalogModel(model.id(), model.name(), model.kind(), model.slim(), model.pieces(), style);
     }
 
     private static CatalogCategory category(String id, String region, boolean single, String... itemIds) {

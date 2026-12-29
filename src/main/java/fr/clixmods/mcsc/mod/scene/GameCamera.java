@@ -59,7 +59,7 @@ import net.minecraft.world.entity.Entity;
  * leaves a player in third person facing the wrong way has broken their game, not their
  * preview.
  */
-public final class GameCamera {
+public class GameCamera {
     private static final float DEGREES_PER_PIXEL = 0.35F;
 
     /** Short of straight up and down, where the camera flips over the character. */
@@ -180,7 +180,7 @@ public final class GameCamera {
             WorldPose.clear();
             return;
         }
-        WorldPose.show(player.getUUID(), pose, playing, seconds, this.pinnedBodyYaw);
+        WorldPose.show(player.getUUID(), player.getId(), pose, playing, seconds, this.pinnedBodyYaw);
     }
 
     /**

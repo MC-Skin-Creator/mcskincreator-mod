@@ -8,7 +8,10 @@
 package fr.clixmods.mcsc.mod.skin;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.zip.CRC32;
 import java.util.zip.Deflater;
 
@@ -76,6 +79,73 @@ public final class Png {
         chunk(png, "IDAT", deflate(scanlines(rgba, width, height)));
         chunk(png, "IEND", new byte[0]);
         return png.toByteArray();
+    }
+
+    /**
+     * Writes a PNG a few rows at a time, for a picture too large to be held whole.
+     *
+     * <p>The same file {@link #encode} makes, but compressed as it comes and cut into as
+     * many data chunks as it takes.
+     */
+    public static final class Writer implements AutoCloseable {
+        private final OutputStream out;
+        private final int stride;
+        private final int expected;
+        private final Deflater deflater = new Deflater();
+        private final byte[] window = new byte[1 << 16];
+        private int written;
+
+        public Writer(OutputStream out, int width, int height) throws IOException {
+            this.out = out;
+            this.stride = width * CHANNELS;
+            this.expected = height;
+            out.write(SIGNATURE);
+            chunk("IHDR", header(width, height));
+        }
+
+        /** The next rows of the picture: any whole number of them, RGBA, red first. */
+        public void rows(byte[] rgba) throws IOException {
+            int count = rgba.length / this.stride;
+            if (rgba.length % this.stride != 0 || this.written + count > this.expected) {
+                throw new IllegalArgumentException(rgba.length + " bytes are not rows of this picture");
+            }
+            byte[] none = {0};
+            for (int row = 0; row < count; row++) {
+                this.deflater.setInput(none);
+                drain();
+                this.deflater.setInput(rgba, row * this.stride, this.stride);
+                drain();
+            }
+            this.written += count;
+        }
+
+        private void drain() throws IOException {
+            int length = this.deflater.deflate(this.window);
+            while (length > 0) {
+                chunk("IDAT", Arrays.copyOf(this.window, length));
+                length = this.deflater.deflate(this.window);
+            }
+        }
+
+        private void chunk(String type, byte[] data) throws IOException {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream(data.length + 12);
+            Png.chunk(bytes, type, data);
+            bytes.writeTo(this.out);
+        }
+
+        /** Ends the picture. Leaves the stream open: whoever opened it closes it. */
+        @Override
+        public void close() throws IOException {
+            try {
+                if (this.written == this.expected) {
+                    this.deflater.finish();
+                    drain();
+                    chunk("IEND", new byte[0]);
+                }
+            } finally {
+                this.deflater.end();
+            }
+        }
     }
 
     private static byte[] header(int width, int height) {

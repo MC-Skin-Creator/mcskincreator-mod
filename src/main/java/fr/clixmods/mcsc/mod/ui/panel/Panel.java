@@ -157,6 +157,15 @@ public abstract class Panel extends Element {
 
     public abstract void layout(Canvas canvas);
 
+    private String title() {
+        return Component.translatable(this.titleKey).getString().toUpperCase(Locale.ROOT);
+    }
+
+    /** Where the title ends, for a header that has to fit a label beside it. */
+    protected int titleRight(Canvas canvas) {
+        return contentLeft() + canvas.trackedWidth(title(), Metrics.TITLE_TRACKING);
+    }
+
     protected void drawFrame(Paint paint) {
         Canvas canvas = paint.canvas();
         Surface.panel(canvas, this.x, this.y, this.width, this.height);
@@ -168,8 +177,7 @@ public abstract class Panel extends Element {
         // A heading, its controls beside it, and a rule closing the band off underneath
         // all of them — not through them.
         int header = headerHeight(canvas);
-        String title = Component.translatable(this.titleKey).getString().toUpperCase(Locale.ROOT);
-        canvas.textTracked(title, contentLeft(),
+        canvas.textTracked(title(), contentLeft(),
                 headerButtonY() + (Metrics.HEADER_BUTTON - canvas.lineHeight()) / 2,
                 Palette.INK, Metrics.TITLE_TRACKING);
         Surface.rule(canvas, contentLeft(), this.y + header - 1, contentWidth());

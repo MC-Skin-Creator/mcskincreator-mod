@@ -23,13 +23,14 @@ import net.minecraft.resources.Identifier;
  *
  * <p>The raw buffers are kept alongside: they are 64x64 skins in their own right,
  * which is what the preview needs to show an element on the model without asking the
- * server to compose a single-element project.
+ * server to compose a single-element project. They are kept compressed, see
+ * {@link PackedSkin}.
  */
 public final class CategorySprites implements AutoCloseable {
     public static final int COLUMNS = 16;
 
     private final ManagedTexture texture;
-    private final List<byte[]> buffers;
+    private final List<PackedSkin> buffers;
     private final int rows;
     /**
      * The box of drawn pixels in each sprite, as {@code minX, minY, maxX, maxY}, or
@@ -39,7 +40,7 @@ public final class CategorySprites implements AutoCloseable {
      */
     private final int[] bounds;
 
-    private CategorySprites(ManagedTexture texture, List<byte[]> buffers, int rows, int[] bounds) {
+    private CategorySprites(ManagedTexture texture, List<PackedSkin> buffers, int rows, int[] bounds) {
         this.texture = texture;
         this.buffers = buffers;
         this.rows = rows;
@@ -65,6 +66,14 @@ public final class CategorySprites implements AutoCloseable {
      * sprites, and that is work for a thread nobody is watching a frame on.
      */
     public static Prepared prepare(List<byte[]> buffers) {
+        return prepare(buffers, false);
+    }
+
+    /**
+     * @param slim whether to read the arms as the slim model's, for whole skins rather
+     *             than the elements of an atlas, which carries each cut on its own
+     */
+    static Prepared prepare(List<byte[]> buffers, boolean slim) {
         int rows = Math.max(1, (buffers.size() + COLUMNS - 1) / COLUMNS);
         int width = COLUMNS * FrontSprite.WIDTH;
         int height = rows * FrontSprite.HEIGHT;
@@ -74,20 +83,20 @@ public final class CategorySprites implements AutoCloseable {
         for (int index = 0; index < buffers.size(); index++) {
             int left = index % COLUMNS * FrontSprite.WIDTH;
             int top = index / COLUMNS * FrontSprite.HEIGHT;
-            FrontSprite.draw(buffers.get(index), false, pixels, width, left, top);
+            FrontSprite.draw(buffers.get(index), slim, pixels, width, left, top);
             measure(pixels, width, left, top, bounds, index * 4);
         }
-        return new Prepared(List.copyOf(buffers), rows, pixels, bounds);
+        return new Prepared(PackedSkin.of(buffers), rows, pixels, bounds);
     }
 
     /** A sheet drawn and measured, waiting for the client thread to upload it. */
     public static final class Prepared {
-        private final List<byte[]> buffers;
+        private final List<PackedSkin> buffers;
         private final int rows;
         private final int[] pixels;
         private final int[] bounds;
 
-        private Prepared(List<byte[]> buffers, int rows, int[] pixels, int[] bounds) {
+        private Prepared(List<PackedSkin> buffers, int rows, int[] pixels, int[] bounds) {
             this.buffers = buffers;
             this.rows = rows;
             this.pixels = pixels;
@@ -194,6 +203,12 @@ public final class CategorySprites implements AutoCloseable {
 
     /** An element's own 64x64 skin, as RGBA, or {@code null} past the end. */
     public byte[] buffer(int index) {
+        PackedSkin packed = packed(index);
+        return packed == null ? null : packed.unpack();
+    }
+
+    /** The same skin still compressed: always the same object for the same element. */
+    PackedSkin packed(int index) {
         return index >= 0 && index < this.buffers.size() ? this.buffers.get(index) : null;
     }
 

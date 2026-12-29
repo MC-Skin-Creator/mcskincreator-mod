@@ -39,7 +39,7 @@ public final class Palette {
     /** --gui-sub: a band inside a panel that is neither stone nor slot. */
     public static final int PANEL_SUB = 0xFF34343B;
 
-    // Inventory slot: thumbnails, layer rows, category tabs, framed areas. Carved in.
+    // Inventory slot: thumbnails, layer rows, the open category, framed areas. Carved in.
     public static final int SLOT = 0xFF1B1B20;
     public static final int SLOT_TOP = 0xFF4A4A54;
     public static final int SLOT_BOTTOM = 0xFF0B0B0E;
@@ -107,6 +107,19 @@ public final class Palette {
     // black in it.
     public static final int CHECKER_DARK = DARKER;
     public static final int CHECKER_LIGHT = VOID;
+
+    // The texture editor's marks, from the site's own (engine/editor.ts): the outline of a
+    // part by region, in four of the game's dyes, and the marks of the brush.
+    public static final int PART_HEAD = 0xFF3AB3DA;
+    public static final int PART_TORSO = 0xFF80C71F;
+    public static final int PART_ARMS = 0xFFFED83D;
+    public static final int PART_LEGS = 0xFFC64FBD;
+    /** White at 7 %: the grid between the texels. */
+    public static final int GRID = 0x12FFFFFF;
+    /** The brush over a texel it may not paint. */
+    public static final int BRUSH_REFUSED = 0xFFE05A47;
+    /** Where the mirror will paint. */
+    public static final int BRUSH_MIRROR = 0xE65B8DEF;
 
     /** The band down the flank of a notification: it went well, or it did not. */
     public static final int BAND_SUCCESS = GREEN;

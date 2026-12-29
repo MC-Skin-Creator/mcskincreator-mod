@@ -72,7 +72,7 @@ public final class Export {
     }
 
     /** Keeps a player-typed name to something a file system will accept. */
-    private static String safe(String name) {
+    static String safe(String name) {
         String cleaned = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_-]+", "-");
         cleaned = cleaned.replaceAll("^-+|-+$", "");
         return cleaned.isEmpty() ? "skin" : cleaned;
