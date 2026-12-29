@@ -48,6 +48,7 @@
 - Fixed a skin tone hiding the clothes while you point at it in the library.
 - Fixed controls overlapping or missing around the preview in small windows.
 - Fixed the wrong GUI Scale coming back after resizing the window with the editor open.
+- Fixed texts of the editor showing through its windows, such as *Backdrop* over *Save an avatar*. (Minecraft 1.21.5 and earlier.)
 
 ## 0.6.0 — 2026-12-26
 

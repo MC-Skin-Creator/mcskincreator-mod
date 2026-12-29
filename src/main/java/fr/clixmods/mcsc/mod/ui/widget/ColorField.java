@@ -49,11 +49,13 @@ public class ColorField extends Element {
         int inset = Metrics.SLOT_INSET;
         int across = this.width - inset * 2;
         int down = this.height - inset * 2;
+        canvas.startAbove();
         // Black is brightness zero whatever the rest, so a column is one straight gradient.
         for (int column = 0; column < across; column++) {
             int top = Rgb.fromHsv(this.color.hue(), column / (double) Math.max(1, across - 1), 1);
             canvas.gradient(this.x + inset + column, this.y + inset, 1, down, Rgb.argb(top), Rgb.argb(0));
         }
+        canvas.startAbove();
 
         // Inside the frame at the edges too, where it would otherwise lie on the bevel.
         int markerX = this.x + inset + (int) Math.round(this.color.saturation() * (across - MARKER));

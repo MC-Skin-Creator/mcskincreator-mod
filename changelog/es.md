@@ -48,6 +48,7 @@
 - Corregidas las pieles, que tapaban la ropa al pasar el ratón sobre ellas en la biblioteca.
 - Corregidos los controles que se solapaban o desaparecían alrededor de la vista previa en ventanas pequeñas.
 - Corregido el Tamaño de interfaz, que volvía a un valor equivocado tras redimensionar la ventana con el editor abierto.
+- Corregidos los textos del editor que se veían a través de sus ventanas, como *Fondo* por encima de *Guardar un avatar*. (Minecraft 1.21.5 y anteriores.)
 
 ## 0.6.0 — 2026-12-26
 

@@ -40,10 +40,12 @@ public class HueStrip extends Element {
             Surface.slot(canvas, this.x, this.y, this.width, this.height);
         }
         int inset = Metrics.SLOT_INSET;
+        canvas.startAbove();
         for (int column = inset; column < this.width - inset; column++) {
             canvas.fill(this.x + column, this.y + inset, 1, this.height - inset * 2,
                     Rgb.argb(Rgb.fromHsv(hueAt(column + 0.5), 1, 1)));
         }
+        canvas.startAbove();
         int travel = this.width - Metrics.SLIDER_HANDLE;
         Surface.sliderHandle(canvas, this.x + (int) Math.round(travel * this.color.hue() / 360),
                 this.y, this.height, hot);

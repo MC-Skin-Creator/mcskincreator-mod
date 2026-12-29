@@ -2669,6 +2669,7 @@ public class SkinCreatorScreen extends Screen {
         this.chrome.draw(paint, delta);
 
         if (this.window != null) {
+            canvas.startAbove();
             this.window.draw(paint, this.width, this.height);
         }
 
@@ -2676,6 +2677,7 @@ public class SkinCreatorScreen extends Screen {
         // keeps an open menu from being painted over by the strip it belongs to.
         for (Element element : targets) {
             if (element.overlayActive()) {
+                canvas.startAbove();
                 element.drawOverlay(paint.unblocked());
             }
         }

@@ -48,6 +48,7 @@
 - Correction des peaux qui cachaient les vêtements quand vous les survoliez dans la bibliothèque.
 - Correction des commandes qui se chevauchaient ou disparaissaient autour de l'aperçu dans les petites fenêtres.
 - Correction de la Taille de l'interface qui revenait à la mauvaise valeur après un redimensionnement de la fenêtre avec l'éditeur ouvert.
+- Correction des textes de l'éditeur qui se voyaient à travers ses fenêtres, comme *Fond* par-dessus *Enregistrer un avatar*. (Minecraft 1.21.5 et moins.)
 
 ## 0.6.0 — 2026-12-26
 

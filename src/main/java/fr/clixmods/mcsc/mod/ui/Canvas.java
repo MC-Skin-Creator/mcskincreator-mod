@@ -210,8 +210,10 @@ public interface Canvas {
      *
      * <p>From 1.21.6 the game compares each thing drawn with every one before it, to know
      * what it lies over, and one part made of hundreds of small rectangles slows down all
-     * that is drawn after it. Called around such a part, this spares the rest. Nothing looks
-     * any different.
+     * that is drawn after it. Called around such a part, this spares the rest.
+     *
+     * <p>Before 1.21.6 a text with a shadow is drawn a little nearer than everything else,
+     * and shows through what is later laid over it. Called before that, this keeps it under.
      */
     default void startAbove() {
     }

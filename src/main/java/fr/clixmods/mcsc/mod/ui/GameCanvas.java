@@ -440,7 +440,12 @@ public final class GameCanvas implements Canvas {
     public void startAbove() {
         //? if >=1.21.6 {
         this.graphics.nextStratum();
-        //?}
+        //?} else {
+        /*// Texts wait for the end of the frame, so they are drawn before it moves nearer. It is
+        // never moved back: the pose lasts one frame, and what comes later goes over the rest.
+        this.graphics.flush();
+        this.graphics.pose().translate(0, 0, 1);
+        *///?}
     }
 
     /** Queues a tooltip for this frame; the game draws it above everything else. */
