@@ -12,9 +12,15 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import fr.clixmods.mcsc.mod.scene.FigureState;
 import fr.clixmods.mcsc.mod.scene.ModelFigure;
 import fr.clixmods.mcsc.mod.scene.WorldPose;
+import fr.clixmods.mcsc.mod.studio.StudioCamera;
 import fr.clixmods.mcsc.mod.studio.StudioFigure;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -36,7 +42,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 // class. Both descriptors are spelled out, because the class also has the bridge
 // methods javac generates, with the entity typed as its superclass.
 @Mixin(PlayerRenderer.class)
-public abstract class PlayerRendererMixin {
+@SuppressWarnings({"rawtypes", "unchecked"})
+public abstract class PlayerRendererMixin extends LivingEntityRenderer {
+    protected PlayerRendererMixin(EntityRendererProvider.Context context, EntityModel model, float shadow) {
+        super(context, model, shadow);
+    }
+
     @Inject(method = "setupRotations(Lnet/minecraft/client/player/AbstractClientPlayer;"
             + "Lcom/mojang/blaze3d/vertex/PoseStack;FFF)V",
             at = @At("HEAD"), cancellable = true)
@@ -77,6 +88,12 @@ public abstract class PlayerRendererMixin {
             offset.setReturnValue(state.isCrouching ? new Vec3(0.0, -2.0 / 16.0, 0.0) : Vec3.ZERO);
         }
     }
+
+    // Leaves the player out of the picture the studio takes, see StudioCamera#hides.
+    @Override
+    public boolean shouldRender(Entity entity, Frustum frustum, double x, double y, double z) {
+        return !StudioCamera.hides(entity) && super.shouldRender(entity, frustum, x, y, z);
+    }
 }
 *///?} elif <1.21.2 {
 /*package fr.clixmods.mcsc.mod.mixin;
@@ -85,9 +102,15 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import fr.clixmods.mcsc.mod.scene.FigureState;
 import fr.clixmods.mcsc.mod.scene.ModelFigure;
 import fr.clixmods.mcsc.mod.scene.WorldPose;
+import fr.clixmods.mcsc.mod.studio.StudioCamera;
 import fr.clixmods.mcsc.mod.studio.StudioFigure;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -109,7 +132,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 // class. Both descriptors are spelled out, because the class also has the bridge
 // methods javac generates, with the entity typed as its superclass.
 @Mixin(PlayerRenderer.class)
-public abstract class PlayerRendererMixin {
+@SuppressWarnings({"rawtypes", "unchecked"})
+public abstract class PlayerRendererMixin extends LivingEntityRenderer {
+    protected PlayerRendererMixin(EntityRendererProvider.Context context, EntityModel model, float shadow) {
+        super(context, model, shadow);
+    }
+
     @Inject(method = "setupRotations(Lnet/minecraft/client/player/AbstractClientPlayer;"
             + "Lcom/mojang/blaze3d/vertex/PoseStack;FFFF)V",
             at = @At("HEAD"), cancellable = true)
@@ -150,6 +178,12 @@ public abstract class PlayerRendererMixin {
             // else, whether or not the player is crouching for real.
             offset.setReturnValue(state.isCrouching ? new Vec3(0.0, -2.0 / 16.0, 0.0) : Vec3.ZERO);
         }
+    }
+
+    // Leaves the player out of the picture the studio takes, see StudioCamera#hides.
+    @Override
+    public boolean shouldRender(Entity entity, Frustum frustum, double x, double y, double z) {
+        return !StudioCamera.hides(entity) && super.shouldRender(entity, frustum, x, y, z);
     }
 }
 *///?}

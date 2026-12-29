@@ -31,8 +31,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>The game looks through an entity, and which one is public: a spectator looks through
  * others the same way. So the camera is an entity of its own, in no level at all, moved by
  * hand. The player stays where they are and stops being controlled, which the game does by
- * itself for as long as they are not the one looked through. They are not drawn either: the
- * level renderer only draws the local player while they are the camera.
+ * itself for as long as they are not the one looked through. They are not drawn either, see
+ * {@link #hides}.
  *
  * <p><strong>It gives no advantage over anybody.</strong> It starts at the player's eyes and
  * is stopped by blocks as they are, so it never looks through a wall nor waits inside one. On
@@ -58,6 +58,9 @@ public final class StudioCamera {
 
     /** Half the camera's own size: enough to keep what it is clipped by out of a wall. */
     private static final double HALF = 0.17;
+
+    /** Whether the game is looking through a studio's camera right now. */
+    private static boolean away;
 
     private final Minecraft client;
     private Eye eye;
@@ -98,6 +101,16 @@ public final class StudioCamera {
         this.client.options.setCameraType(CameraType.FIRST_PERSON);
         this.client.setCameraEntity(this.eye);
         GameCamera.hideHud(this.client, true);
+        away = true;
+    }
+
+    /**
+     * Whether {@code entity} is the player, who is not in their own picture. The game leaves
+     * them out by itself, but Forge and NeoForge draw them whenever they are not the camera,
+     * and it starts inside their head.
+     */
+    public static boolean hides(Entity entity) {
+        return away && entity == Minecraft.getInstance().player;
     }
 
     /** Gives everything back. Safe to call when nothing was taken, and to call twice. */
@@ -106,6 +119,7 @@ public final class StudioCamera {
             return;
         }
         this.holding = false;
+        away = false;
         this.client.options.setCameraType(this.borrowedType);
         // Null is the game's own way of saying "the player", and after a death or a change of
         // world whoever was looked through is no longer there.

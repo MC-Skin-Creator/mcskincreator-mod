@@ -570,7 +570,9 @@ the options are read. Both are where the Fabric API's own are.
 
 **The studio has no mixin of its own.** Its characters are entities, `StudioFigure`, that the
 three mixins posing the in-game view recognise and hand their render state (or their model) to.
-See `DECISIONS.md`, section 12.
+The two of those on the player renderer also override its `shouldRender`, to leave the player
+out of their own picture: Forge and NeoForge draw them whenever they are not the camera. See
+`DECISIONS.md`, section 12.
 
 Two things about the setup are worth knowing before touching it:
 
