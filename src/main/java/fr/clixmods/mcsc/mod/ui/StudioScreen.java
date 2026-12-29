@@ -62,6 +62,9 @@ public final class StudioScreen extends ElementScreen {
      */
     private static final int SETTLING = 12;
 
+    /** How often a scene being worked on is written down, in ticks; it always is on the way out. */
+    private static final int SAVE_EVERY = 100;
+
     /** How many frames go by with nothing on them before the picture is taken from one. */
     private static final int BARE_FRAMES = 3;
 
@@ -237,6 +240,9 @@ public final class StudioScreen extends ElementScreen {
             onClose();
             return;
         }
+        if (this.ticks % SAVE_EVERY == 0) {
+            Studio.save();
+        }
         if (this.bareFrames == 1) {
             // Between two frames the last one is whole, and nothing of ours was on it.
             this.bareFrames = 0;
@@ -330,6 +336,7 @@ public final class StudioScreen extends ElementScreen {
     private void setDown() {
         if (this.placeable && Studio.scene().add(this.placing)) {
             stopPlacing();
+            this.panel.reveal();
             changed();
         }
     }
@@ -349,7 +356,7 @@ public final class StudioScreen extends ElementScreen {
             double[] feet = this.camera.across(new Vec3(spot.x(), spot.y(), spot.z()));
             this.grip = feet == null ? new double[2]
                     : new double[] {feet[0] - mouseX / this.width, feet[1] - mouseY / this.height};
-            this.panel.toTop();
+            this.panel.reveal();
             relayout();
             return;
         }

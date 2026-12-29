@@ -74,6 +74,7 @@ public final class StudioPanel extends Panel {
     /** What scrolls, in the order it is laid out. */
     private final List<Element> body = new ArrayList<>();
     private PanelTitle title;
+    private boolean revealing;
     private int bodyTop;
     private int bodyHeight;
 
@@ -110,6 +111,10 @@ public final class StudioPanel extends Panel {
             content = arrange(canvas, contentWidth() - ScrollPane.BAR_WIDTH - Metrics.PAD_HAIR);
         }
         this.pane.setContent(content, this.bodyHeight);
+        if (this.revealing && this.title != null) {
+            this.pane.reveal(this.title.y() - this.bodyTop, this.bodyHeight);
+        }
+        this.revealing = false;
         for (Element element : this.body) {
             element.setBounds(element.x(), element.y() - this.pane.offset(), element.width(), element.height());
             element.clipTo(this.x, this.bodyTop, this.width, this.bodyHeight);
@@ -306,9 +311,9 @@ public final class StudioPanel extends Panel {
         this.pane.barMouseUp();
     }
 
-    /** Forgets how far down it was: the list has just become another one. */
-    public void toTop() {
-        this.pane.reset();
+    /** Brings the settings of the character just selected into view, at the next layout. */
+    public void reveal() {
+        this.revealing = true;
     }
 
     /** A tick box that says what it takes, which its label has no room for. */

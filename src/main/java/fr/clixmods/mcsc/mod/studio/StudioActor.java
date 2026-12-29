@@ -45,10 +45,14 @@ public record StudioActor(String id, String name, Spot spot, Stance stance, Look
      */
     public record Stance(ScenePose pose, boolean animated, float moment, float headYaw,
                          float headPitch, float lift) {
+        private static final float BLOW = 0.3F;
+
         public static final Stance STANDING = new Stance(ScenePose.IDLE, false, 0, 0, 0, 0);
 
+        /** Another pose, stopped where it can be told: a blow is only one while it lands. */
         public Stance posed(ScenePose pose) {
-            return new Stance(pose, this.animated, this.moment, this.headYaw, this.headPitch, this.lift);
+            return new Stance(pose, this.animated, pose == ScenePose.ATTACK ? BLOW : this.moment,
+                    this.headYaw, this.headPitch, this.lift);
         }
 
         public Stance animated(boolean animated) {

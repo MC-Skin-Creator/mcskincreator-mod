@@ -19,8 +19,10 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -32,21 +34,22 @@ import net.minecraft.world.phys.Vec3;
  * itself for as long as they are not the one looked through. They are not drawn either: the
  * level renderer only draws the local player while they are the camera.
  *
- * <p><strong>It shows nothing the player could not go and see.</strong> It starts at their
- * eyes, it is stopped by blocks as they are, and it stays within reach of them: a few steps on
- * a server, further in a world of their own. So it does not look through a wall, does not
- * wait inside one, and scouts nothing. {@link Studio} also refuses a blinded player.
+ * <p><strong>It gives no advantage over anybody.</strong> It starts at the player's eyes and
+ * is stopped by blocks as they are, so it never looks through a wall nor waits inside one. On
+ * a server it also stays near them, in plain sight of their eyes, and no higher than the third
+ * person view already goes: it cannot be sent up, over a wall or round a corner to see who is
+ * there. In a world of their own there is nobody to see, and it goes further. {@link Studio}
+ * also refuses a blinded player.
  *
  * <p>The game's own flag hides its interface here, and rightly takes the held hand with it.
  */
 public final class StudioCamera {
-    /**
-     * How far from the player's eyes the camera goes, in blocks. On a server that is not much
-     * past what the third person view and a jump already show; in one's own world there is
-     * nobody to have an advantage over.
-     */
-    static final double REACH_ON_A_SERVER = 16;
+    /** How far from the player's eyes the camera goes, in blocks. */
+    static final double REACH_ON_A_SERVER = 8;
     static final double REACH_AT_HOME = 64;
+
+    /** How far above their eyes on a server: what the third person view gives. */
+    static final double RISE_ON_A_SERVER = 4;
 
     private static final float DEGREES_PER_PIXEL = 0.3F;
     private static final float PITCH_LIMIT = 90.0F;
@@ -153,17 +156,32 @@ public final class StudioCamera {
     private void go(Vec3 target) {
         Vec3 anchor = Studio.anchor(this.client);
         Vec3 away = target.subtract(anchor);
-        double reach = reach();
+        double reach = atHome() ? REACH_AT_HOME : REACH_ON_A_SERVER;
         Vec3 wanted = away.length() > reach ? anchor.add(away.normalize().scale(reach)) : target;
+        if (!atHome() && wanted.y > anchor.y + RISE_ON_A_SERVER) {
+            wanted = new Vec3(wanted.x, anchor.y + RISE_ON_A_SERVER, wanted.z);
+        }
         AABB box = new AABB(this.position.x - HALF, this.position.y - HALF, this.position.z - HALF,
                 this.position.x + HALF, this.position.y + HALF, this.position.z + HALF);
-        this.position = this.position.add(Entity.collideBoundingBox((Entity) this.eye,
+        Vec3 reached = this.position.add(Entity.collideBoundingBox((Entity) this.eye,
                 wanted.subtract(this.position), box, this.client.level, List.of()));
+        if (inSight(anchor, reached)) {
+            this.position = reached;
+        } else if (!inSight(anchor, this.position)) {
+            // It is the player who has moved, or a door that has shut: back to their eyes.
+            this.position = anchor;
+        }
         this.eye.stay(this.position);
     }
 
-    private double reach() {
-        return this.client.getSingleplayerServer() != null ? REACH_AT_HOME : REACH_ON_A_SERVER;
+    private boolean atHome() {
+        return this.client.getSingleplayerServer() != null;
+    }
+
+    /** Whether the player could see the camera there. Always, in a world of their own. */
+    private boolean inSight(Vec3 anchor, Vec3 place) {
+        return atHome() || this.client.level.clip(new ClipContext(anchor, place, ClipContext.Block.VISUAL,
+                ClipContext.Fluid.NONE, this.client.player)).getType() == HitResult.Type.MISS;
     }
 
     /** Once a frame: puts the camera back within reach when the player has been moved. */
