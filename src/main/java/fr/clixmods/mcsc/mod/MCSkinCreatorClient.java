@@ -7,6 +7,8 @@
  */
 package fr.clixmods.mcsc.mod;
 
+import fr.clixmods.mcsc.mod.scene.HiddenHud;
+import fr.clixmods.mcsc.mod.studio.Studio;
 import fr.clixmods.mcsc.mod.ui.MenuButtons;
 //? if fabric || quilt {
 import net.fabricmc.api.ClientModInitializer;
@@ -76,6 +78,8 @@ public final class MCSkinCreatorClient {
         // alone, whether the mod is actually loaded and which build they run.
         LOGGER.info("MC Skin Creator {} loaded", version());
         MenuButtons.register();
+        Studio.register();
+        Platform.leaveOutHud(HiddenHud::hidden);
     }
 
     /**

@@ -63,20 +63,34 @@ src/main/java/fr/clixmods/mcsc/mod/
 ├── catalog/                   what the catalogue says: regions, categories, elements, crops,
 │                               and the ready-made models and outfits it offers
 ├── skin/                      pixels: front sprites, category and model sheets, the previewed
-│                               skin, the stack composed through mcsc-engine, textures
-├── project/                   what is being edited: the layer stack, its history, and the
+│                               skin, the stack composed through mcsc-engine, textures, and
+│                               reading a skin from a PNG file, or a project from a .json, by
+│                               the site's rules
+├── paint/                     drawing by hand: the brush, the tools, the zoom, one stroke at a time
+├── export/                    the pictures of the skin: avatars, render, GIF, sheet of frames,
+│                               drawn in plain Java with nothing of the game in it
+├── project/                   what is being edited: the layer stack (catalogue elements and drawing
+│                               layers that carry their own pixels), its history, and the
 │                               project in progress that outlives the editor
-├── scene/                     how the character is looked at: the camera, the backdrop,
+├── scene/                     how the character is looked at: the camera, the backdrop and
+│                               the file that remembers it,
 │                               the animations in the game's own terms, the render state
-│                               the game draws from, and the game camera the two world
-│                               views borrow
+│                               the game draws from, which texel of the figure is under the
+│                               pointer, and the game camera the two world views borrow
 ├── account/                   the Mojang upload, and the only code that holds the session token;
 │                               also reads, without it, which skin the account wears
-├── mixin/                     the five mixins: the skin worn before Mojang propagates it,
+├── player/                    finding a skin from a player's name, a UUID or an image's address:
+│                               public requests to Mojang, never the session's token
+├── studio/                    the studio: characters stood in the client's own level, the scene
+│                               and its history, its file per world, its camera, what is aimed at,
+│                               and the skins they can be given
+├── mixin/                     the eight mixins: the skin worn before Mojang propagates it,
 │                               the character posed in the world for the in-game view,
+│                               the arms of the two poses the game does not have,
 │                               the HUD left undrawn while a world view is open,
-│                               and, on Quilt alone, the screen event and the mod's own
-│                               resources, which the other loaders provide
+│                               and, on Quilt alone, the screen event, the client's tick, the
+│                               studio's key and the mod's own resources, which the other
+│                               loaders provide
 ├── style/                     the design system: palette, metrics, the four materials, the grain
 └── ui/
     ├── Canvas.java            the drawing surface, as an interface: everything paints through it
@@ -85,12 +99,15 @@ src/main/java/fr/clixmods/mcsc/mod/
     ├── Element.java, Paint.java   the widget base and the per-frame context
     ├── EditorChrome.java      where the four zones go: columns, drawers, paint order, hit list
     ├── EditorScale.java       the GUI scale this screen takes for itself, and gives back
+    ├── InterfaceSettings.java the size the player chose for it, kept in the config folder
+    ├── Flow.java              a strip of controls that wraps instead of losing some
     ├── SkinCreatorScreen.java the editor: project, catalogue, requests, windows, input
+    ├── Painting.java          the brush and the stroke, shared by the texture and the character
     ├── Figure.java, PlayerFigure.java   the player in the scene, and the game's way of drawing one
     ├── MenuButtons.java, SkinPanel.java, MenuFigure.java   the entry on the vanilla menus,
     │                           and its figure that watches the pointer
-    ├── widget/                button, tabs, tile, field, slider, checkbox, dropdown, layer row
-    ├── panel/                 top bar, library, scene, layers
+    ├── widget/                button, tile, list line, field, slider, checkbox, dropdown, layer row
+    ├── panel/                 top bar, library, scene, texture editor, layers
     └── window/                the modal base and the windows built on it
 ```
 
@@ -198,8 +215,15 @@ restores the tree exactly. **Leave the active version on `1.21.11` in commits**
 unless you intend to change it — an accidental switch shows up as a diff across
 every conditional in the repository.
 
-`./gradlew runClient` launches a development game, and takes the active version.
-It has never been run in this environment (no GPU); treat it as unverified.
+`./gradlew :1.21.11:runClient` launches a development game, with nothing to add by hand.
+**Always name the target**: a bare `./gradlew runClient` asks for every target's game, the
+active version or not. Verified up to the editor opening, under Xvfb with software rendering:
+Fabric 1.20.1, 1.21.11 and 26.4, and Quilt, NeoForge and Forge 1.21.11; Forge 1.20.1 up to
+the title screen. The other targets have not been run. 26.4 finds no OpenGL under Xvfb unless
+`libegl1` is installed and `SDL_VIDEO_FORCE_EGL=1` is set. Three lines exist for that game
+alone and leave the jars as they are: the whole Fabric API as `modLocalRuntime` in
+`build.gradle.kts`, `--mixin.config` in `build.forge.gradle.kts`, and
+`net.minecraftforge.gradle.merge-source-sets` in `gradle.properties`.
 
 ## Loaders
 
@@ -221,14 +245,15 @@ loader hands the mod control or answers it:
 |---|---|---|---|---|---|
 | Entry point | `ClientModInitializer`, listed in `fabric.mod.json` | the same interface, Quilt Loader's own, listed in `quilt.mod.json` | `@Mod(dist = Dist.CLIENT)` constructor | `@Mod` constructor, `clientSideOnly` in `mods.toml` | `MCSkinCreatorClient` |
 | Folders and mod version | `FabricLoader` | `QuiltLoader` | `FMLPaths`, `ModList` | the same names, `net.minecraftforge`; `ModList` static from 26.1 | `Platform` |
+| The client's tick and the studio's key | `ClientTickEvents`; `KeyBindingHelper`, `KeyMappingHelper` from 26.1 | `mixin/MinecraftMixin`, `mixin/OptionsMixin` | `ClientTickEvent.Post`, `RegisterKeyMappingsEvent` | `TickEvent.ClientTickEvent`, `RegisterKeyMappingsEvent`, on their own `BUS` from 1.21.6 | `Platform` |
 | Add the menu entry | `ScreenEvents.AFTER_INIT`, a live widget list | `mixin/ScreenMixin` calling `MenuButtons.afterInit` | `ScreenEvent.Init.Post` on `NeoForge.EVENT_BUS`, a read-only list plus `addListener` | the same event, on its own `ScreenEvent.Init.Post.BUS` (EventBus 7) | `ui/MenuButtons` |
 
 **A Quilt jar depends on Quilt Loader and nothing else** — not QSL, which stopped
 following game versions at 1.21.1, and not the Fabric API. That is the whole point of
 building it separately: never pull a Fabric API module or a QSL module into
-`build.quilt.gradle.kts`. The two things the Fabric API gave the mod, the screen event
-and the loading of the mod's own resources, are `ScreenMixin` and `ResourceManagerMixin`
-on Quilt. The entry point is not an exception: `ClientModInitializer`
+`build.quilt.gradle.kts`. The four things the Fabric API gave the mod, the screen event, the
+loading of the mod's own resources, the client's tick and a key in the controls, are
+`ScreenMixin`, `ResourceManagerMixin`, `MinecraftMixin` and `OptionsMixin` on Quilt. The entry point is not an exception: `ClientModInitializer`
 and the `client` entrypoint ship inside Quilt Loader, which calls them itself.
 
 Quilt Loom is not applied through loom-back-compat's project plugin, which only knows
@@ -332,8 +357,10 @@ differ from their neighbours in a few more places:
 | Hide the game HUD | `Options.hideGui` up to 26.1, `Gui.hud` from 26.2 | `scene/GameCamera` |
 | Draw the HUD | `Gui#render` on 1.21.x, `Gui#extractRenderState(GuiGraphicsExtractor, DeltaTracker)` on 26.1, `(DeltaTracker, boolean, boolean)` from 26.2 | `mixin/GuiMixin` |
 | Keyboard and mouse | GLFW up to 26.2, SDL on 26.3 with other key codes and other mouse buttons (left is 1, right is 3) | `InputConstants` everywhere, never `org.lwjgl.glfw` and never a bare button number |
+| Text input | always open up to 26.2; on 26.3 SDL sends no character until it is opened, which `EditBox` does through `Minecraft#onTextInputFocusChange` and the mod's own fields do not | `TypingSession`, `ScreenCompat` |
 | Open a link or a folder | `Util.getPlatform().openUri`/`openPath` up to 26.2 (`net.minecraft.Util` up to 1.21.10, `net.minecraft.util.Util` after; 1.20.1 has no `openPath`, only `openFile`), `Blaze3D.openUri`/`openPath` on 26.3 | `ScreenCompat` |
 | Draw hooks of screens and widgets | from 26.4 `extractRenderState`, `extractBackground` and `extractWidgetRenderState` take the extractor alone, which holds the mouse and the partial tick | `SkinCreatorScreen`, `MenuFigure`, `GameCanvas` |
+| Characters typed | from 26.3 `charTyped` is only sent while one of the game's own text fields has the cursor | `ScreenCompat#character` for the drawing shortcuts |
 | GUI pipelines | `RenderPipelines.GUI_TEXTURED` up to 26.3, `GuiPipeline.TEXTURED` from 26.4 | regex replacement in `stonecutter.gradle.kts` |
 | A texture of the mod's own | `DynamicTexture` up to 26.3; from 26.4 the texture manager takes providers and closes nothing it is handed | `skin/GameTexture`, which owns the image and closes it everywhere |
 | Swing the arm | `swing(hand)` and `attackArm`/`attackTime` up to 26.2, `swing(hand, SwingAnimation, boolean)` and `currentSwing`/`swingAnimation` on 26.3 | `scene/GameCamera`, `scene/ScenePose` |
@@ -388,7 +415,7 @@ changed shape. The boundaries below are where the API changed, read from the jar
 
 **The figure's state is the one place a type is swapped rather than branched.** It has
 had three names, and the files that pose the figure — `ScenePose`, `WorldPose`,
-`PosedPlayer`, `Canvas`, `GameCanvas`, and the preview's `ImageCanvas` — are written
+`PosedPlayer`, `FigureBoxes`, `Canvas`, `GameCanvas`, and the preview's `ImageCanvas` — are written
 against the newest and start with a `//~ figure` line. The two chained string
 replacements of that name in `stonecutter.gradle.kts` turn `AvatarRenderState` into
 `PlayerRenderState` before 1.21.9 and into the mod's `scene/FigureState` before 1.21.2,
@@ -434,11 +461,12 @@ the entity route".
 
 ## Mixins
 
-There are **five**, and the bar for a sixth is the same one all five cleared: there
-is no public way in, and the alternative is worse. Three apply on every loader; the
-other two, `ScreenMixin` and `ResourceManagerMixin`, on Quilt alone. Everything else the mod does, it does
+There are **eight**, and the bar for a ninth is the same one all eight cleared: there
+is no public way in, and the alternative is worse. Four apply on every loader; the
+other four, `ScreenMixin`, `ResourceManagerMixin`, `MinecraftMixin` and `OptionsMixin`, on
+Quilt alone. Everything else the mod does, it does
 through public API. Before 1.21.2 the in-game view's posing takes two classes instead
-of `AvatarRendererMixin`, and from 1.21.2 to 1.21.5 an accessor joins it — see below —
+of `AvatarRendererMixin` and `HumanoidModelMixin`, and from 1.21.2 to 1.21.5 an accessor joins it — see below —
 and which of them a target lists is written into `mcskincreator.mixins.json` by the
 build scripts (`poseMixins`).
 
@@ -469,6 +497,16 @@ renderer that came before `AvatarRenderer`, with a `PlayerRenderState`. Up to 1.
 **`mixin/EntityRenderDispatcherAccessor`** reads the dispatcher's private map of player
 renderers, which the editor's figure is drawn with there and which the dispatcher only
 hands out for an entity.
+
+**`mixin/HumanoidModelMixin`** (1.21.2 onwards) holds the arms for the wave and the T-pose,
+at the end of `HumanoidModel#setupAnim`. No field of a render state leads to either, the
+game bends the model again just before drawing it, and the editor's own figure goes through
+that model too, so this one serves both views. It is on the humanoid model and not the
+player's because armour is bent on its own from the same state. `WorldPose.armsOf` decides
+from the state it is handed: `PosedState` carries the arms of a figure the mod builds, and
+the character in the world is known by their entity's number. Keep it a question about that
+state rather than a note of the last one posed: a shader pack fills in several per frame.
+`setupAnim(HumanoidRenderState)` has the same signature from 1.21.2 to 26.4.1.
 
 **`mixin/PlayerModelMixin` and `mixin/PlayerRendererMixin`** do the same before 1.21.2,
 which has no render state to pose: the first bends the model at the end of
@@ -525,6 +563,17 @@ which `Platform.unregisteredResources` reads from Quilt Loader, right after the 
 own pack. Building that pack is its one versioned line, at 1.20.5. It is in the Quilt
 mixin config for the same reason as `ScreenMixin`: elsewhere the files would load twice.
 
+**`mixin/MinecraftMixin` and `mixin/OptionsMixin`** give the studio its tick and its key, on
+Quilt and nowhere else: the other loaders have an event for each, in `Platform`. The first
+hooks the end of `Minecraft#tick`; the second makes `Options#keyMappings` longer just before
+the options are read. Both are where the Fabric API's own are.
+
+**The studio has no mixin of its own.** Its characters are entities, `StudioFigure`, that the
+three mixins posing the in-game view recognise and hand their render state (or their model) to.
+The two of those on the player renderer also override its `shouldRender`, to leave the player
+out of their own picture: Forge and NeoForge draw them whenever they are not the camera. See
+`DECISIONS.md`, section 12.
+
 Two things about the setup are worth knowing before touching it:
 
 - **No refmap, and none is needed.** Loom rewrites the annotation itself when it remaps
@@ -559,7 +608,9 @@ a dependency globally to satisfy the oldest target.
 
 The Fabric API is pulled per module (`fapi("fabric-screen-api-v1")` in
 `build.gradle.kts`) rather than whole, so each target only fetches what the mod
-uses. Add modules there as they become necessary.
+uses. Add modules there as they become necessary. The whole API is there too, as
+`modLocalRuntime`: `runClient` needs the `fabric-api` mod that `fabric.mod.json` asks for,
+and nothing may compile against it.
 
 JUnit 5 is one line — `deps.junit` at the top of the TOML rather than in a per-target
 table — because the same version runs on Java 21 and on Java 25 alike. It is pulled

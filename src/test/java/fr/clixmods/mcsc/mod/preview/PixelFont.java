@@ -15,6 +15,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import fr.clixmods.mcsc.mod.style.SmallText;
+
 /**
  * The game's own font, read from the same textures the client reads.
  *
@@ -193,17 +195,16 @@ final class PixelFont {
     }
 
     /**
-     * The same string at half the size, drawn on the screen's grid rather than the
+     * The same string at the small size, drawn on the screen's grid rather than the
      * interface's.
      *
-     * <p>This is the preview's half of {@code Canvas#textSmall}. The game gets it by
-     * halving its matrix, which puts one font pixel on one screen pixel at an even GUI
-     * scale; here the glyph is laid down in screen pixels of that size directly, which
-     * comes to the same picture. At an odd scale neither is exact — the game smears it
-     * and this rounds it — and the editor takes an even one for that reason.
+     * <p>This is the preview's half of {@code Canvas#textSmall}. The game gets there by
+     * shrinking its matrix until one font pixel covers a whole number of screen pixels;
+     * here the glyph is laid down in squares of that many directly, which comes to the
+     * same picture.
      */
     void drawSmall(Raster raster, String text, int x, int y, int argb) {
-        int unit = Math.max(1, raster.scale() / 2);
+        int unit = SmallText.pixels(raster.scale());
         int cursor = x * raster.scale();
         int top = y * raster.scale();
         for (int offset = 0; offset < text.length(); ) {

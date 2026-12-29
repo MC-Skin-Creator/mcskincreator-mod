@@ -34,7 +34,7 @@ public final class Marquee {
         slide(paint, text, x, y, maxWidth, color, active, false);
     }
 
-    /** The same, at the half size the layer rows and the tile labels are set in. */
+    /** The same, at the small size the layer rows and the tile labels are set in. */
     public void drawSmall(Paint paint, Component text, int x, int y, int maxWidth, int color,
                           boolean active) {
         slide(paint, text, x, y, maxWidth, color, active, true);
@@ -114,7 +114,7 @@ public final class Marquee {
         return canvas.trimToWidth(text, room) + ELLIPSIS;
     }
 
-    /** The same, measured at the half size. */
+    /** The same, measured at the small size. */
     public static String cutSmall(Canvas canvas, String text, int maxWidth) {
         if (canvas.smallTextWidth(text) <= maxWidth) {
             return text;

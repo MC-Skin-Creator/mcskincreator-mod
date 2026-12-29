@@ -69,12 +69,13 @@ public final class ReadyMadeSkins {
                 skins.add(missing);
                 continue;
             }
-            List<byte[]> sources = new ArrayList<>(pieces.size());
+            List<PackedSkin> sources = new ArrayList<>(pieces.size());
             for (Stacked piece : pieces) {
                 sources.add(piece.source());
             }
-            // Keyed on the atlas buffers rather than the recoloured ones: a recolour is
-            // a fresh array every time, and it is itself part of what is worth sparing.
+            // Keyed on the packed atlas buffers rather than on what is blended: unpacking
+            // and recolouring give a fresh array every time, and are themselves part of
+            // what is worth sparing.
             Blend blend = this.blends.get(entry);
             if (blend == null || !blend.madeOf(sources)) {
                 List<byte[]> stacked = new ArrayList<>(pieces.size());
@@ -91,13 +92,13 @@ public final class ReadyMadeSkins {
     }
 
     /** A picture, and the very buffers it was blended from. */
-    private record Blend(List<byte[]> pieces, byte[] skin) {
+    private record Blend(List<PackedSkin> pieces, byte[] skin) {
         /**
-         * By identity, not by content: an atlas buffer is never written to once sliced,
-         * so the same array is the same pixels, and comparing the pixels would cost
+         * By identity, not by content: a packed buffer is never written to, so the same
+         * object is the same pixels, and comparing the pixels would cost
          * most of what blending them again does.
          */
-        boolean madeOf(List<byte[]> others) {
+        boolean madeOf(List<PackedSkin> others) {
             if (others.size() != this.pieces.size()) {
                 return false;
             }
@@ -114,15 +115,16 @@ public final class ReadyMadeSkins {
      * One buffer to stack, as the atlas holds it, and the colour override to apply to
      * it — applied only when the picture is actually blended.
      */
-    private record Stacked(byte[] source, String categoryId, CatalogItem item,
+    private record Stacked(PackedSkin source, String categoryId, CatalogItem item,
                            Map<String, Integer> colors, boolean slim) {
-        static Stacked plain(byte[] source) {
+        static Stacked plain(PackedSkin source) {
             return new Stacked(source, null, null, Map.of(), false);
         }
 
         byte[] colored() {
-            return this.colors.isEmpty() ? this.source
-                    : Composite.recolor(this.categoryId, this.item, this.colors, this.slim, this.source);
+            byte[] pixels = this.source.unpack();
+            return this.colors.isEmpty() ? pixels
+                    : Composite.recolor(this.categoryId, this.item, this.colors, this.slim, pixels);
         }
     }
 
@@ -132,7 +134,7 @@ public final class ReadyMadeSkins {
                                        byte[] under) {
         List<Stacked> buffers = new ArrayList<>(entry.pieces().size() + 1);
         if (under != null) {
-            buffers.add(Stacked.plain(under));
+            buffers.add(Stacked.plain(PackedSkin.of(under)));
         }
         for (CatalogModel.Piece piece : entry.pieces()) {
             CatalogCategory category = catalog.category(piece.categoryId()).orElse(null);
@@ -152,7 +154,7 @@ public final class ReadyMadeSkins {
             if (item == null) {
                 continue;
             }
-            byte[] buffer = sheet.buffer(item.atlasIndex(slim));
+            PackedSkin buffer = sheet.packed(item.atlasIndex(slim));
             if (buffer == null) {
                 return null;
             }

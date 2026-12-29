@@ -61,7 +61,9 @@ You can check the first ones yourself: search the repository for `getAccessToken
 |---|---|---|
 | `https://mcskincreator.app/api/v1` | the catalogue, the atlases, search, credits, and the front-view picture of a skin | the skin project, to be drawn (the server keeps nothing). No identifier, **no token.** |
 | `https://api.minecraftservices.com/minecraft/profile/skins` | applying a skin to your account | the session token and the PNG, **only when you press Apply** |
-| `https://sessionserver.mojang.com/session/minecraft/profile/` and `textures.minecraft.net` | reading the skin an account is wearing | nothing of the session |
+| `https://sessionserver.mojang.com/session/minecraft/profile/` and `textures.minecraft.net` | reading the skin an account is wearing, yours or a player's you look up | the account's public UUID, nothing of the session |
+| `https://api.mojang.com/users/profiles/minecraft/` | finding the UUID of a player you look up | the name you typed, nothing of the session |
+| an image's address you type in the import window | reading a skin from it | nothing. **Only when you press Find**, over https, and never to an address of your own machine or network, a redirect included |
 
 The back-end address can be replaced with `-Dmcskincreator.api=…` or the
 `MCSKINCREATOR_API` environment variable, which is a developer setting; nothing in
@@ -72,6 +74,7 @@ the mod sets it. The token goes to the Mojang endpoint above whatever that addre
 | File | Where | What it holds |
 |---|---|---|
 | `mcskincreator/skins/` | the game's `config/` folder | your saved skins, one file each, and the picture drawn for the list. They are stored here and nowhere else. |
+| `mcskincreator/studio/` | the game's `config/` folder | the characters you placed with the studio: one file per world or server, and a PNG of each skin they wear. A server's file is named after its address. |
 | `mcskincreator-project.json` | the game's `config/` folder | the skin you are editing, so it survives a restart |
 | exported PNGs | the game's `mcskincreator/` folder | the skins you chose to export |
 

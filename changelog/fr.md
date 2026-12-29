@@ -2,13 +2,58 @@
 
 ## Prochaine version
 
+### Nouveautés
+- Ajout des quatre styles du site au-dessus de la bibliothèque et dans *Modèles* : *Classique*, *Bare Bones*, *Dégradé* et *Dégradé +*. Les éléments, les tenues, les modèles et la recherche suivent celui que vous choisissez.
+- Ajout de l'import d'un skin depuis un fichier PNG : déposez-le sur la fenêtre du jeu quand l'éditeur est ouvert, ou mettez-le dans le dossier d'import. Il s'ouvre comme un nouveau skin dans *Mes skins*, ou se pose en calque par-dessus le skin en cours.
+- Les skins importés peuvent faire 64 sur 64, l'ancien format 64 sur 32, ou être une version agrandie de l'un des deux. L'éditeur devine si les bras sont classiques ou fins, et vous pouvez le changer.
+- Ajout d'un bouton *Aléatoire* au-dessus des calques, qui habille un personnage au hasard dans le style choisi. Le skin que vous modifiiez reste dans *Mes skins*, et un skin aléatoire auquel vous ne touchez pas est remplacé par le suivant.
+- Ajout de *Enregistrer un avatar* : une photo de profil carrée de votre skin, en seize styles, à plat ou en 3D, sur un fond transparent, uni ou dégradé. Deux d'entre eux peuvent s'enregistrer en GIF animé.
+- Ajout de *Enregistrer un rendu* : le personnage entier dans un PNG allant jusqu'à 1536 par 2048 pixels, dans la pose et sous l'angle de votre choix.
+- Ajout de *Enregistrer un GIF tournant* : votre personnage qui tourne sur lui-même, en boucle.
+- Ajout de *Enregistrer une planche de rotation* : toutes les images de la rotation sur un seul PNG.
+- Ajout de la recherche du skin d'un autre joueur : tapez son pseudo, son UUID ou l'adresse d'une image de skin dans la fenêtre d'import. Le skin s'ouvre comme un nouveau skin dans *Mes skins*, ou se pose en calque par-dessus le skin en cours. Il ne change jamais votre compte Minecraft tout seul.
+- Ajout du redimensionnement des panneaux : tirez le bord intérieur de la *Bibliothèque* ou des *Calques* pour changer leur largeur, et double-cliquez dessus pour retrouver celle d'origine. La *Bibliothèque* affiche plus ou moins d'éléments par ligne, et les largeurs sont conservées après un redémarrage.
+- Ajout des neuf paysages du site dans le *Fond* de la scène : prairie, neige, cerisiers, jungle, canyon, lagon, grotte, marais et enfer.
+- Ajout du choix de la couleur du *Fond* uni.
+- Ajout de deux poses, *Salut* et *T-pose*, dans l'éditeur, dans la vue en jeu et dans les images exportées.
+- Ajout d'un bouton *.json* dans *Mes skins*, qui enregistre le skin en cours dans un fichier de projet, avec ses calques, ses couleurs et ses réglages. Le site l'ouvre aussi.
+- Ajout de l'ouverture d'un projet `.json` enregistré ici ou sur le site, en le déposant sur la fenêtre du jeu ou depuis le dossier d'import. Il devient un nouveau skin dans *Mes skins*, et vous êtes prévenu si un de ses éléments n'est plus dans la bibliothèque.
+- Ajout du dessin sur la texture du skin : crayon, gomme, pot de peinture, pipette, lignes, rectangles et outil d'ombrage, avec plusieurs tailles de pinceau, un miroir gauche/droite et vos dernières couleurs. Choisissez l'affichage *Texture* ou *Les deux*, et zoomez avec la molette.
+- Ajout de la peinture directement sur le personnage en 3D, dans l'affichage *Les deux*. *Externe seul* et *Interne seul* limitent le pinceau aux vêtements ou à la peau dessous.
+- Ajout d'un sélecteur de couleur pour les éléments, le pinceau et le *Fond* : un carré pour choisir la nuance à l'œil, une barre pour changer de teinte, et vos dernières couleurs. Il s'ouvre à côté du personnage : vous voyez la couleur changer sur votre skin pendant que vous la choisissez.
+- Ajout d'un menu *Taille* dans la barre du haut, pour agrandir ou réduire l'éditeur sans toucher à la Taille de l'interface du jeu. *Auto* suit votre fenêtre.
+- Ajout du *Studio* : placez des personnages qui portent vos skins dans le monde du jeu, autour de vous, et prenez-les en photo. Appuyez sur K en jeu (la touche se change dans les commandes), ou choisissez *Le photographier dans le monde* dans la fenêtre d'export.
+- Chaque personnage peut porter un de *Mes skins*, un des *Modèles* ou le skin d'un autre joueur. Vous les déplacez, tournez, copiez et retirez à la souris, choisissez leur pose, animée ou figée, et où ils regardent, et leur donnez une copie des objets que vous tenez et de l'armure que vous portez.
+- La caméra du Studio vole librement et zoome, et *Prendre la photo* enregistre la vue sans l'interface dans le dossier des captures du jeu. Sur un serveur, la caméra reste près de vous et à portée de vos yeux.
+- Vos personnages sont encore là quand vous revenez dans le même monde ou sur le même serveur. Vous seul les voyez, sur n'importe quel serveur : rien n'est envoyé et rien n'est ajouté à votre monde.
+
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.
+- Un nouvel élément ou une tenue se place maintenant juste au-dessus du calque sélectionné, au lieu d'aller toujours tout en haut. Sans calque sélectionné, il va toujours en haut.
 - Choisir un des *Modèles* crée maintenant un nouveau skin dans *Mes skins*, au nom du modèle. Le skin que vous modifiiez reste tel quel.
 - Un panneau replié affiche maintenant son nom le long d'une fine barre. Cliquez n'importe où sur la barre pour le rouvrir.
+- La bibliothèque montre chaque élément une seule fois au lieu de quatre, et l'éditeur prend beaucoup moins de mémoire une fois *Modèles* ouvert.
+- Survoler un skin dans *Modèles* ou *Mes skins* le montre maintenant sur le personnage, avec ses calques à côté. Les deux s'ouvrent désormais à gauche et non plus devant le personnage, que vous pouvez toujours tourner et zoomer.
+- Les champs de texte acceptent maintenant le texte collé.
+- L'éditeur retient maintenant votre *Fond*, et vous laisse aussi le choisir depuis le menu principal.
+- L'éditeur est plus lisible : les noms, les catégories et les réglages sont maintenant écrits jusqu'à deux fois plus gros, et l'éditeur grandit avec votre fenêtre.
+- Toutes les catégories de la bibliothèque sont maintenant dans une seule liste à côté des éléments, à un clic, au lieu de deux menus.
+- Les barres d'opacité, de teinte, de saturation et de luminosité tiennent maintenant sur une ligne chacune, ce qui laisse plus de place aux calques. Un clic droit sur une barre la réinitialise.
 
 ### Corrections
+- Correction des champs de texte de l'éditeur qui ignoraient tout ce que vous tapiez : la recherche de la bibliothèque, le nom d'un skin ou d'un export, et le code couleur. (Minecraft 26.3 et plus.)
 - Correction de la recherche de la bibliothèque qui manquait les noms accentués avant la réponse du serveur : taper `chatains` trouve « Châtains » tout de suite.
+- Correction d'*Annuler* et *Rétablir* qui laissaient le panneau *Calques* tel quel : les réglages ou les couleurs changés juste après pouvaient être perdus.
+- Correction d'*Annuler* qui restait grisé après avoir masqué un calque ou déplacé un curseur.
+- Correction de neuf couleurs qui affichaient un nom interne, comme `icing` ou `web`, au lieu d'un libellé dans les réglages de couleur, sur les éléments des collections Halloween, Noël et Grand gel.
+- Correction des crédits des skins par défaut de Minecraft, comme Steve et Alex, qui disaient qu'ils ne sont pas publiés ici.
+- Correction de la recherche de la bibliothèque qui laissait des résultats de côté au-delà de 500.
+- Correction de l'aperçu d'un élément ou d'une tenue qui disparaissait quand vous reveniez sur le précédent avec la souris.
+- Correction des peaux qui cachaient les vêtements quand vous les survoliez dans la bibliothèque.
+- Correction des commandes qui se chevauchaient ou disparaissaient autour de l'aperçu dans les petites fenêtres.
+- Correction de la Taille de l'interface qui revenait à la mauvaise valeur après un redimensionnement de la fenêtre avec l'éditeur ouvert.
+- Correction des textes de l'éditeur qui se voyaient à travers ses fenêtres, comme *Fond* par-dessus *Enregistrer un avatar*. (Minecraft 1.21.5 et moins.)
+- Correction de l'interface du jeu affichée par-dessus les vues *1re personne* et *En jeu* de l'éditeur. (Forge sur Minecraft 1.20 à 1.20.4.)
 
 ## 0.6.0 — 2026-12-26
 

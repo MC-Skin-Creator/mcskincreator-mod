@@ -29,11 +29,9 @@ import net.minecraft.world.item.component.SwingAnimation;
  * Walking is not a set of angles, it is a walk speed; crouching is a boolean. Every
  * value below goes into a field the game's own player model already reads.
  *
- * <p>Which is also why the list is shorter than the site's. The site offers a wave and a
- * T-pose; neither exists in the game's player model, and reaching them would mean
- * driving the model's parts directly — the one route that is not the same call on both
- * Minecraft targets. Following the rule the interface is built on, a control whose
- * target is empty is absent rather than dead, so they are not offered.
+ * <p>The wave and the T-pose are the exception: the game's model has neither, so they are
+ * given as {@linkplain #arms arm angles} and put on the model once the game has bent it.
+ * The rest of the figure is standing, and the game's.
  */
 public enum ScenePose {
     /** Standing. The arms still sway: that is the game's, from {@code ageInTicks}. */
@@ -45,7 +43,9 @@ public enum ScenePose {
     ATTACK("attack"),
     SIT("sit"),
     SLEEP("sleep"),
-    ELYTRA("elytra");
+    ELYTRA("elytra"),
+    WAVE("wave"),
+    T_POSE("t_pose");
 
     /**
      * {@code limbSwingAmount}: ground speed times four, capped at one, which is what the
@@ -66,9 +66,12 @@ public enum ScenePose {
 
     /**
      * How wide the figure gets, in blocks: a standing player is a block across with the
-     * arms out, one lying down is its own height long.
+     * arms swaying, two with both held out, one and a half with one of them waving, and one
+     * lying down is its own height long.
      */
     private static final float SPREAD_UPRIGHT = 1.2F;
+    private static final float SPREAD_WAVING = 1.5F;
+    private static final float SPREAD_ARMS_OUT = 2.0F;
     private static final float SPREAD_LYING = 2.1F;
 
     private final String id;
@@ -89,7 +92,25 @@ public enum ScenePose {
      * is simply gone.
      */
     public float spread() {
-        return this == SLEEP || this == SWIM || this == ELYTRA ? SPREAD_LYING : SPREAD_UPRIGHT;
+        return switch (this) {
+            case SLEEP, SWIM, ELYTRA -> SPREAD_LYING;
+            case WAVE -> SPREAD_WAVING;
+            case T_POSE -> SPREAD_ARMS_OUT;
+            default -> SPREAD_UPRIGHT;
+        };
+    }
+
+    /**
+     * Where this pose holds the arms, or null when the game's model decides.
+     *
+     * @param playing false keeps the arm up and stops it waving, as in {@link #apply}
+     */
+    public ArmBend arms(float seconds, boolean playing) {
+        return switch (this) {
+            case WAVE -> ArmBend.wave(seconds * ArmBend.WAVE_SPEED, playing);
+            case T_POSE -> ArmBend.T_POSE;
+            default -> null;
+        };
     }
 
     /**
@@ -107,6 +128,9 @@ public enum ScenePose {
      */
     public void apply(AvatarRenderState state, float seconds, boolean playing) {
         state.ageInTicks = seconds * TICKS_PER_SECOND;
+        if (state instanceof PosedState posed) {
+            posed.arms = arms(seconds, playing);
+        }
 
         // The posture: what the figure is, true whether or not anything is moving.
         switch (this) {

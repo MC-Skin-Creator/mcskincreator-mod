@@ -28,9 +28,19 @@ public final class History {
     private final SkinProject project;
 
     private Object gesture;
+    private Runnable onMoved = () -> { };
 
     public History(SkinProject project) {
         this.project = project;
+    }
+
+    /**
+     * Who to tell once an undo or a redo has replaced the stack. Told from here rather than
+     * by each caller: the layers are copies by then, and a button or a shortcut that forgot
+     * to say so would leave the screen editing the ones that are gone.
+     */
+    public void onMoved(Runnable listener) {
+        this.onMoved = listener;
     }
 
     /** Records the state about to be replaced. Call before mutating, every time. */
@@ -81,6 +91,7 @@ public final class History {
         }
         this.future.addLast(this.project.snapshot());
         this.project.restore(this.past.removeLast());
+        this.onMoved.run();
         return true;
     }
 
@@ -90,6 +101,7 @@ public final class History {
         }
         this.past.addLast(this.project.snapshot());
         this.project.restore(this.future.removeLast());
+        this.onMoved.run();
         return true;
     }
 }

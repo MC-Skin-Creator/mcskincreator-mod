@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.List;
@@ -93,5 +94,17 @@ class ReadyMadeSkinsTest {
         byte[] second = pictures().get(1);
         assertNotSame(first, second);
         assertEquals(30, second[0]);
+    }
+
+    @Test
+    void a_buffer_comes_back_out_of_its_sheet_as_it_went_in() {
+        byte[] noisy = new byte[Composite.BYTES];
+        new java.util.Random(7).nextBytes(noisy);
+        CategorySprites sheet = CategorySprites.unuploaded("skin", List.of(noisy, skin(8, 40)));
+
+        assertArrayEquals(noisy, sheet.buffer(0));
+        assertArrayEquals(skin(8, 40), sheet.buffer(1));
+        assertSame(sheet.packed(1), sheet.packed(1));
+        assertTrue(sheet.packed(1).packedLength() < 200, "a nearly empty buffer packs to nearly nothing");
     }
 }

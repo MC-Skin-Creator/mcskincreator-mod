@@ -19,7 +19,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * The server takes {@code #rrggbb} and nothing else, and the colour window moves
- * through HSL: both directions have to hold.
+ * through hue, saturation and brightness: both directions have to hold.
  */
 class RgbTest {
     @Test
@@ -44,28 +44,26 @@ class RgbTest {
 
     @Test
     void thePrimariesLandWhereTheyShould() {
-        assertArrayEquals(new int[] {0, 100, 50}, Rgb.toHsl(0xFF0000));
-        assertArrayEquals(new int[] {120, 100, 50}, Rgb.toHsl(0x00FF00));
-        assertArrayEquals(new int[] {240, 100, 50}, Rgb.toHsl(0x0000FF));
-        assertArrayEquals(new int[] {0, 0, 100}, Rgb.toHsl(0xFFFFFF));
-        assertEquals(0xFF0000, Rgb.fromHsl(0, 100, 50));
-        assertEquals(0x00FF00, Rgb.fromHsl(120, 100, 50));
-        assertEquals(0xFFFFFF, Rgb.fromHsl(200, 30, 100));
-        assertEquals(0x000000, Rgb.fromHsl(200, 30, 0));
+        assertArrayEquals(new double[] {0, 1, 1}, Rgb.toHsv(0xFF0000));
+        assertArrayEquals(new double[] {120, 1, 1}, Rgb.toHsv(0x00FF00));
+        assertArrayEquals(new double[] {240, 1, 1}, Rgb.toHsv(0x0000FF));
+        assertArrayEquals(new double[] {0, 0, 1}, Rgb.toHsv(0xFFFFFF));
+        assertArrayEquals(new double[] {0, 0, 0}, Rgb.toHsv(0x000000));
+        assertEquals(0xFF0000, Rgb.fromHsv(0, 1, 1));
+        assertEquals(0xFF0000, Rgb.fromHsv(360, 1, 1));
+        assertEquals(0xFFFF00, Rgb.fromHsv(60, 1, 1));
+        assertEquals(0x00FFFF, Rgb.fromHsv(180, 1, 1));
+        assertEquals(0xFF00FF, Rgb.fromHsv(300, 1, 1));
+        assertEquals(0xFFFFFF, Rgb.fromHsv(200, 0, 1));
+        assertEquals(0x000000, Rgb.fromHsv(200, 0.3, 0));
     }
 
-    @ParameterizedTest(name = "#{0} survives a trip through HSL")
-    @ValueSource(ints = {0x359E61, 0xF198BF, 0x493026, 0x145E9E, 0xDBD2D2, 0x808080, 0x0A0909})
-    void aRoundTripStaysWithinOneStep(int rgb) {
-        int[] hsl = Rgb.toHsl(rgb);
-        int back = Rgb.fromHsl(hsl[0], hsl[1], hsl[2]);
-        for (int shift = 0; shift <= 16; shift += 8) {
-            int before = (rgb >> shift) & 0xFF;
-            int after = (back >> shift) & 0xFF;
-            // A whole percent of lightness is 2.55 levels of a channel, so that is the
-            // most a round trip can move one.
-            assertTrue(Math.abs(before - after) <= 4,
-                    Rgb.format(rgb) + " came back as " + Rgb.format(back));
+    /** Opening the window on a colour and touching nothing must not be able to change it. */
+    @Test
+    void everyColourSurvivesTheRoundTrip() {
+        for (int rgb = 0; rgb <= 0xFFFFFF; rgb += 251) {
+            double[] hsv = Rgb.toHsv(rgb);
+            assertEquals(rgb, Rgb.fromHsv(hsv[0], hsv[1], hsv[2]), Rgb.format(rgb));
         }
     }
 }

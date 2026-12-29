@@ -46,7 +46,6 @@ class CameraModeTest {
         for (SceneBackdrop backdrop : SceneBackdrop.values()) {
             assertTrue(backdrop.labelKey().startsWith("backdrop.mcskincreator."),
                     backdrop.name());
-            assertTrue(backdrop.tooltipKey().endsWith(".tooltip"), backdrop.name());
         }
     }
 

@@ -59,7 +59,7 @@ import net.minecraft.world.entity.Entity;
  * leaves a player in third person facing the wrong way has broken their game, not their
  * preview.
  */
-public final class GameCamera {
+public class GameCamera {
     private static final float DEGREES_PER_PIXEL = 0.35F;
 
     /** Short of straight up and down, where the camera flips over the character. */
@@ -124,7 +124,7 @@ public final class GameCamera {
         if (!this.holding) {
             this.borrowedType = this.client.options.getCameraType();
             this.borrowedEntity = this.client.getCameraEntity();
-            this.borrowedHud = hudHidden();
+            this.borrowedHud = hudHidden(this.client);
             this.borrowedYaw = player.getYRot();
             this.borrowedPitch = player.getXRot();
             this.borrowedBodyYaw = player.yBodyRot;
@@ -144,7 +144,7 @@ public final class GameCamera {
         // and nothing else — and wrong for first person, where the hand is the picture.
         // The views that keep their hand go through the mixin instead.
         boolean backdropOnly = !mode.takesGameCamera();
-        hideHud(backdropOnly);
+        hideHud(this.client, backdropOnly);
         HiddenHud.hide(!backdropOnly);
 
         // Anything but the in-game view looks out of the character's own eyes, and the
@@ -180,7 +180,7 @@ public final class GameCamera {
             WorldPose.clear();
             return;
         }
-        WorldPose.show(player.getUUID(), pose, playing, seconds, this.pinnedBodyYaw);
+        WorldPose.show(player.getUUID(), player.getId(), pose, playing, seconds, this.pinnedBodyYaw);
     }
 
     /**
@@ -239,7 +239,7 @@ public final class GameCamera {
         // Null is the game's own way of saying "the player", so handing null back is
         // handing back exactly what was taken.
         this.client.setCameraEntity(this.borrowedEntity);
-        hideHud(this.borrowedHud);
+        hideHud(this.client, this.borrowedHud);
         HiddenHud.hide(false);
         this.borrowedType = null;
         this.borrowedEntity = null;
@@ -253,21 +253,21 @@ public final class GameCamera {
      * {@code Options}, 26.2 moved it into {@code Hud} behind a getter and a toggle.
      * Both are public, so it stays a rename rather than becoming a reason for a mixin.
      */
-    private boolean hudHidden() {
+    public static boolean hudHidden(Minecraft client) {
         //? if >=26.2 {
-        /*return this.client.gui.hud.isHidden();
+        /*return client.gui.hud.isHidden();
         *///?} else {
-        return this.client.options.hideGui;
+        return client.options.hideGui;
         //?}
     }
 
-    private void hideHud(boolean hidden) {
+    public static void hideHud(Minecraft client, boolean hidden) {
         //? if >=26.2 {
-        /*if (this.client.gui.hud.isHidden() != hidden) {
-            this.client.gui.hud.toggle();
+        /*if (client.gui.hud.isHidden() != hidden) {
+            client.gui.hud.toggle();
         }
         *///?} else {
-        this.client.options.hideGui = hidden;
+        client.options.hideGui = hidden;
         //?}
     }
 }

@@ -36,6 +36,7 @@ import com.sun.net.httpserver.HttpServer;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
+import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
 
 /** The transport: gzip, the catalogue's ETag, and what is kept on disk. */
@@ -83,6 +84,20 @@ class McscApiCacheTest {
 
         assertEquals("skin", catalog.categories().get(0).id());
         assertEquals("gzip", this.encodings.get(0), "the client has to ask for it");
+    }
+
+    @Test
+    void aSearchNamesTheStyleItLooksIn() throws Exception {
+        List<String> asked = new ArrayList<>();
+        this.server.createContext("/api/v1/search", exchange -> {
+            asked.add(exchange.getRequestURI().getRawQuery());
+            reply(exchange, 200, "{\"q\":\"cap\",\"results\":[]}".getBytes(StandardCharsets.UTF_8), null, null);
+            exchange.close();
+        });
+
+        this.api.search("cap", SkinStyle.GRADIENT_DETAILED, 0, 2000).get();
+
+        assertEquals(List.of("q=cap&style=gradient-detailed&page=0&size=2000"), asked);
     }
 
     @Test

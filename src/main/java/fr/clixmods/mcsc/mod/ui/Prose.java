@@ -9,6 +9,7 @@ package fr.clixmods.mcsc.mod.ui;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.ToIntFunction;
 
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
@@ -38,11 +39,20 @@ public final class Prose {
      * needs the row count first, to know how tall it is before it draws anything.
      */
     public static List<String> wrap(Canvas canvas, Component text, int room) {
+        return wrap(text, room, canvas::textWidth);
+    }
+
+    /** The same, for a paragraph drawn at the small size. */
+    public static List<String> wrapSmall(Canvas canvas, Component text, int room) {
+        return wrap(text, room, canvas::smallTextWidth);
+    }
+
+    private static List<String> wrap(Component text, int room, ToIntFunction<String> width) {
         List<String> rows = new ArrayList<>();
         StringBuilder current = new StringBuilder();
         for (String word : text.getString().split(" ")) {
             String candidate = current.isEmpty() ? word : current + " " + word;
-            if (canvas.textWidth(candidate) > room && !current.isEmpty()) {
+            if (width.applyAsInt(candidate) > room && !current.isEmpty()) {
                 rows.add(current.toString());
                 current = new StringBuilder(word);
             } else {

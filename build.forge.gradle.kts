@@ -27,13 +27,14 @@ val requiredJava: JavaVersion = when {
 
 // The mixins that pose the character for the in-world view, written into the mixin
 // config. From 1.21.2 one on the render state the renderer fills in - AvatarRenderer's
-// from 1.21.9, PlayerRenderer's before - and up to 1.21.5 an accessor for the player
-// renderers, which the editor's figure is drawn with there. Before 1.21.2 there are no
+// from 1.21.9, PlayerRenderer's before - another on the model, for the two poses whose arms
+// no render state describes, and up to 1.21.5 an accessor for the player renderers, which
+// the editor's figure is drawn with there. Before 1.21.2 there are no
 // render states, and two take their place: the renderer turns and lays the body down,
 // the model bends the limbs.
 val poseMixins: String = when {
-    sc.current.parsed >= "1.21.6" -> listOf("AvatarRendererMixin")
-    sc.current.parsed >= "1.21.2" -> listOf("AvatarRendererMixin", "EntityRenderDispatcherAccessor")
+    sc.current.parsed >= "1.21.6" -> listOf("AvatarRendererMixin", "HumanoidModelMixin")
+    sc.current.parsed >= "1.21.2" -> listOf("AvatarRendererMixin", "HumanoidModelMixin", "EntityRenderDispatcherAccessor")
     else -> listOf("PlayerRendererMixin", "PlayerModelMixin")
 }.joinToString(", ") { "\"$it\"" }
 
@@ -54,6 +55,9 @@ minecraft {
     runs {
         register("client") {
             workingDir.set(rootProject.layout.projectDirectory.dir("run"))
+            // The jar names the mixin config in its manifest, which the development game
+            // has none of: without this it starts, with none of the mod's mixins.
+            args("--mixin.config", "mcskincreator.mixins.json")
         }
     }
 }

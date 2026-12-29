@@ -11,20 +11,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.Layer;
 import fr.clixmods.mcsc.mod.project.SkinProject;
-import fr.clixmods.mcsc.mod.skin.CategorySprites;
+import fr.clixmods.mcsc.mod.skin.LayerPicture;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
+import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.ScrollPane;
 import fr.clixmods.mcsc.mod.ui.window.ColorWindow;
@@ -47,26 +50,29 @@ import net.minecraft.network.chat.Component;
  *
  * <p>The list scrolls and the settings do not. They are a fixed panel at the foot of
  * the column: what is being adjusted stays under the hand while the list moves, and a
- * slider that can scroll out from under a drag is a slider nobody can use. What makes
- * that safe is that the editor now takes its own scale, so the column has some 450
- * pixels rather than 360 and the settings fit in what is left with room to spare —
- * they are clipped to their own band regardless, so they can never draw over the list
- * the way they did before.
+ * slider that can scroll out from under a drag is a slider nobody can use. Each
+ * setting is one bar and not two lines, which leaves the list the room it needs on a small
+ * window, and the settings are clipped to their own band regardless, so they can never
+ * draw over it.
  *
  * <p>With no selection the settings area says so rather than leaving an empty box,
  * which is what an empty state is for.
  */
 public class LayersPanel extends Panel {
     private final SkinProject project;
-    private final Function<String, CategorySprites> sprites;
+    private final Function<Layer, LayerPicture> pictures;
     private final History history;
     private final Runnable relayout;
     private final Runnable onAddRequested;
+    private final Runnable onRandom;
+    private final BooleanSupplier hasRandom;
     private final Runnable onImportRequested;
     private final java.util.function.Consumer<Layer> onPeek;
-    private final java.util.function.BiConsumer<Layer, String> onColorRequested;
+    private final java.util.function.BiConsumer<ElementLayer, String> onColorRequested;
 
     private final ScrollPane scroll = new ScrollPane();
+    /** The layer that was selected when the list was last laid out. */
+    private Layer revealed;
     private final List<PlacedRow> rows = new ArrayList<>();
     /** The header's controls and the settings, none of which scroll. */
     private final List<Element> fixed = new ArrayList<>();
@@ -79,24 +85,33 @@ public class LayersPanel extends Panel {
     /** The top of the settings band, which is where the scrolling list stops. */
     private int settingsTop;
     private Layer dragged;
+    private java.util.function.Consumer<Layer> onChosen = layer -> { };
 
     private record PlacedRow(LayerRow row, int contentY) {
     }
 
     public LayersPanel(SkinProject project,
-                       Function<String, CategorySprites> sprites, History history,
-                       Runnable relayout, Runnable onAddRequested, Runnable onImportRequested,
+                       Function<Layer, LayerPicture> pictures, History history,
+                       Runnable relayout, Runnable onAddRequested,
+                       Runnable onRandom, BooleanSupplier hasRandom, Runnable onImportRequested,
                        java.util.function.Consumer<Layer> onPeek,
-                       java.util.function.BiConsumer<Layer, String> onColorRequested) {
+                       java.util.function.BiConsumer<ElementLayer, String> onColorRequested) {
         super("panel.mcskincreator.layers", false);
         this.project = project;
-        this.sprites = sprites;
+        this.pictures = pictures;
         this.history = history;
         this.relayout = relayout;
         this.onAddRequested = onAddRequested;
+        this.onRandom = onRandom;
+        this.hasRandom = hasRandom;
         this.onImportRequested = onImportRequested;
         this.onPeek = onPeek;
         this.onColorRequested = onColorRequested;
+    }
+
+    /** Told of a layer chosen in the list by hand, once it is the selected one. */
+    public void onChosen(java.util.function.Consumer<Layer> onChosen) {
+        this.onChosen = onChosen;
     }
 
     @Override
@@ -146,6 +161,17 @@ public class LayersPanel extends Panel {
                 this.foldButton.y(), add.width(), Metrics.HEADER_BUTTON);
         this.fixed.add(addChild(add));
 
+        if (this.hasRandom.getAsBoolean()) {
+            PixelButton random = new PixelButton(Component.translatable("gui.mcskincreator.random"),
+                    PixelButton.Style.NORMAL, this.onRandom);
+            random.withTooltip(Component.translatable("gui.mcskincreator.random.tooltip"));
+            int randomRight = add.x() - Metrics.PAD_HAIR;
+            random.fitWithin(canvas, randomRight - titleRight(canvas) - Metrics.PAD_TIGHT);
+            random.setBounds(randomRight - random.width(), this.foldButton.y(),
+                    random.width(), Metrics.HEADER_BUTTON);
+            this.fixed.add(addChild(random));
+        }
+
         int left = contentLeft();
         int cursorY = this.y + header + Metrics.PAD_TIGHT;
 
@@ -170,9 +196,12 @@ public class LayersPanel extends Panel {
         this.fixed.add(addChild(model));
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
 
-        // The "Import a texture" button is left out until reading a file is written; the
-        // window, the callback and the strings are kept so it can be put back here.
-        cursorY += Metrics.PAD - Metrics.PAD_TIGHT;
+        PixelButton importing = new PixelButton(Component.translatable("gui.mcskincreator.import"),
+                PixelButton.Style.NORMAL, this.onImportRequested);
+        importing.withTooltip(Component.translatable("gui.mcskincreator.import.tooltip"));
+        importing.setBounds(left, cursorY, right - left, Metrics.BUTTON_HEIGHT_COMPACT);
+        this.fixed.add(addChild(importing));
+        cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD;
 
         int bottom = this.y + this.height - Metrics.PANEL_INSET;
         int available = Math.max(0, bottom - cursorY);
@@ -211,19 +240,29 @@ public class LayersPanel extends Panel {
                 ? ScrollPane.BAR_WIDTH + Metrics.PAD_TIGHT : 0;
         int rowWidth = right - left - gutter;
         int cursorY = 0;
+        int selectedY = -1;
 
         // Topmost first, the whole stack in the order it is composed in.
         for (Layer layer : this.project.displayOrder()) {
             LayerRow row = new LayerRow(layer,
-                    () -> this.sprites.apply(layer.categoryId()), this.project::isSlim,
+                    () -> this.pictures.apply(layer),
                     this.project::selected,
                     this::select, this::toggleVisible, this::duplicate, this::remove,
                     this::grab, this.onPeek);
             row.setBounds(left, cursorY, rowWidth, Metrics.LAYER_ROW);
             this.rows.add(new PlacedRow(addChild(row), cursorY));
+            if (layer == this.project.selected()) {
+                selectedY = cursorY;
+            }
             cursorY += Metrics.LAYER_ROW + Metrics.SEGMENT_GAP;
         }
         this.scroll.setContent(cursorY, this.bodyHeight);
+        // A layer lands above the selected one, which can be far down a long stack. Only
+        // when the selection changes: the wheel is free to leave it afterwards.
+        if (selectedY >= 0 && this.project.selected() != this.revealed) {
+            this.scroll.reveal(selectedY, Metrics.LAYER_ROW);
+        }
+        this.revealed = this.project.selected();
     }
 
     /** How tall the stack will come out, worked out before anything is placed. */
@@ -243,13 +282,18 @@ public class LayersPanel extends Panel {
         }
         // The rule that separates the band from the list is part of the band, or the
         // band's own clip cuts it off.
-        int heading = 1 + Metrics.PAD_TIGHT + canvas.smallLineHeight() + Metrics.PAD;
+        int heading = 1 + Metrics.PAD_TIGHT + canvas.smallLineHeight() + Metrics.PAD_TIGHT;
         if (this.project.selected() == null) {
             return heading + canvas.lineHeight() + Metrics.PAD;
         }
-        return heading + (Slider.heightFor(canvas) + Metrics.PAD_TIGHT) * 4
-                + swatchesHeight(this.project.selected().colorKeys().size())
+        return heading + (Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP) * 4 + Metrics.PAD_TIGHT
+                + swatchesHeight(colorKeys(this.project.selected()).size())
                 + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+    }
+
+    /** What a layer can be recoloured by: an element's keys, and none for a drawing. */
+    private static List<String> colorKeys(Layer layer) {
+        return layer instanceof ElementLayer element ? element.colorKeys() : List.of();
     }
 
     /** How many swatches fit on one line of the band. */
@@ -276,28 +320,31 @@ public class LayersPanel extends Panel {
             return;
         }
         int cursorY = this.settingsTop + 1 + Metrics.PAD_TIGHT
-                + canvas.smallLineHeight() + Metrics.PAD;
+                + canvas.smallLineHeight() + Metrics.PAD_TIGHT;
         int width = right - left;
 
-        cursorY = addSlider(canvas, left, cursorY, width, "opacity", 0, 100,
+        cursorY = addSlider(left, cursorY, width, "opacity", 0, 100, 100,
                 layer::opacity, layer::setOpacity, value -> Component.literal(value + "%"));
-        cursorY = addSlider(canvas, left, cursorY, width, "hue", -180, 180,
+        cursorY = addSlider(left, cursorY, width, "hue", -180, 180, 0,
                 layer::hue, layer::setHue, value -> Component.literal(value + "°"));
-        cursorY = addSlider(canvas, left, cursorY, width, "saturation", 0, 200,
+        cursorY = addSlider(left, cursorY, width, "saturation", 0, 200, 100,
                 layer::saturation, layer::setSaturation, value -> Component.literal(value + "%"));
-        cursorY = addSlider(canvas, left, cursorY, width, "brightness", -50, 50,
+        cursorY = addSlider(left, cursorY, width, "brightness", -50, 50, 0,
                 layer::brightness, layer::setBrightness,
                 value -> Component.literal(Integer.toString(value)));
+        cursorY += Metrics.PAD_TIGHT;
 
         // One swatch per key the element declares, and only those: the server recolours
         // by these keys and has nothing to apply another to. An element with none shows
         // no row at all rather than an empty one.
-        List<String> keys = layer.colorKeys();
+        List<String> keys = colorKeys(layer);
         int perRow = swatchesPerRow();
         for (int index = 0; index < keys.size(); index++) {
             String key = keys.get(index);
-            ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName(key), () -> layer.color(key),
-                    () -> this.onColorRequested.accept(layer, key));
+            // Only an element has keys, so there is one here.
+            ElementLayer element = (ElementLayer) layer;
+            ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName(key), () -> element.color(key),
+                    () -> this.onColorRequested.accept(element, key));
             int step = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
             swatch.setBounds(left + (index % perRow) * step, cursorY + (index / perRow) * step,
                     Metrics.BUTTON_HEIGHT_COMPACT, Metrics.BUTTON_HEIGHT_COMPACT);
@@ -319,8 +366,8 @@ public class LayersPanel extends Panel {
         this.fixed.add(reset);
     }
 
-    private int addSlider(Canvas canvas, int left, int top, int width, String id,
-                          int minimum, int maximum,
+    private int addSlider(int left, int top, int width, String id,
+                          int minimum, int maximum, int resting,
                           java.util.function.IntSupplier read,
                           java.util.function.IntConsumer write,
                           java.util.function.IntFunction<Component> format) {
@@ -332,15 +379,17 @@ public class LayersPanel extends Panel {
                 },
                 format,
                 // One drag is one entry in the history, however many frames it lasts.
-                () -> this.history.beginGesture(id), this.history::endGesture);
-        slider.setBounds(left, top, width, Slider.heightFor(canvas));
+                () -> this.history.beginGesture(id), this.history::endGesture)
+                .restingAt(resting);
+        slider.setBounds(left, top, width, Metrics.SLIDER_BAR);
         this.settings.add(addChild(slider));
         this.fixed.add(slider);
-        return top + Slider.heightFor(canvas) + Metrics.PAD_TIGHT;
+        return top + Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP;
     }
 
     private void select(Layer layer) {
         this.project.select(layer);
+        this.onChosen.accept(layer);
         this.relayout.run();
     }
 
@@ -448,7 +497,7 @@ public class LayersPanel extends Panel {
         canvas.textSmall(Component.literal(title), left, titleY, Palette.INK_MUTED);
         int titleWidth = canvas.smallTextWidth(title);
         int nameRoom = Math.max(0, right - left - titleWidth - Metrics.PAD_TIGHT);
-        canvas.textSmall(Component.literal(fr.clixmods.mcsc.mod.ui.Marquee.cutSmall(
+        canvas.textSmall(Component.literal(Marquee.cutSmall(
                         canvas, layer.name().getString(), nameRoom)),
                 left + titleWidth + Metrics.PAD_TIGHT, titleY, Palette.INK);
 

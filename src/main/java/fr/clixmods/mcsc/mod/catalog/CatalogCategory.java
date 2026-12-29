@@ -38,6 +38,22 @@ public record CatalogCategory(
         items = List.copyOf(items);
     }
 
+    /**
+     * This category with only what one style shows of it.
+     *
+     * <p>Eyes and mouths have no twin in the derived styles, so a category with nothing
+     * in the style asked for belongs to all of them and shows its classic elements. The
+     * elements are the same ones, atlas ranks included.
+     */
+    CatalogCategory in(SkinStyle style) {
+        List<CatalogItem> shown = this.items.stream().filter(item -> item.style() == style).toList();
+        if (shown.isEmpty()) {
+            shown = this.items.stream().filter(item -> item.style() == SkinStyle.CLASSIC).toList();
+        }
+        return new CatalogCategory(this.id, this.region, this.name, this.single, this.thumbCrop,
+                this.atlasPath, shown);
+    }
+
     /** The crop for one of this category's elements: its own, or the category's. */
     public ThumbCrop thumbCrop(CatalogItem item) {
         return item.thumbCrop() == null ? this.thumbCrop : item.thumbCrop();

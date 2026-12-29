@@ -27,11 +27,19 @@ import java.util.Map;
  *               which is worn by whichever body is already there
  * @param pieces the elements to stack, bottom first — the order the catalogue lists
  *               them in, which is the order they compose in
+ * @param style  how it is drawn, which decides the tab it shows under. Its pieces name
+ *               elements of that style themselves, so nothing else has to follow it
  */
-public record CatalogModel(String id, CatalogText name, Kind kind, boolean slim, List<Piece> pieces) {
+public record CatalogModel(String id, CatalogText name, Kind kind, boolean slim, List<Piece> pieces,
+                           SkinStyle style) {
 
     public CatalogModel {
         pieces = List.copyOf(pieces);
+    }
+
+    /** A ready-made stack of the classic style. */
+    public CatalogModel(String id, CatalogText name, Kind kind, boolean slim, List<Piece> pieces) {
+        this(id, name, kind, slim, pieces, SkinStyle.CLASSIC);
     }
 
     /** Which of the two the entry is, and so what choosing it does to the stack. */

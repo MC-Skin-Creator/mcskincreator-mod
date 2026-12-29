@@ -7,15 +7,17 @@
  */
 package fr.clixmods.mcsc.mod.ui.window;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.function.IntConsumer;
-import java.util.function.IntFunction;
-import java.util.function.IntSupplier;
 
+import fr.clixmods.mcsc.mod.catalog.PickedColor;
 import fr.clixmods.mcsc.mod.catalog.Rgb;
+import fr.clixmods.mcsc.mod.paint.Brush;
+import fr.clixmods.mcsc.mod.paint.RecentColors;
+import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
-import fr.clixmods.mcsc.mod.project.Layer;
 import fr.clixmods.mcsc.mod.project.SkinProject;
+import fr.clixmods.mcsc.mod.scene.BackdropSettings;
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
@@ -23,57 +25,169 @@ import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
+import fr.clixmods.mcsc.mod.ui.widget.ColorField;
+import fr.clixmods.mcsc.mod.ui.widget.ColorSwatch;
+import fr.clixmods.mcsc.mod.ui.widget.HexField;
+import fr.clixmods.mcsc.mod.ui.widget.HueStrip;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
-import fr.clixmods.mcsc.mod.ui.widget.Slider;
-import fr.clixmods.mcsc.mod.ui.widget.TextInput;
 import net.minecraft.network.chat.Component;
 
 /**
- * Choosing the colour of one key of one layer.
+ * Choosing a colour: that of one key of one layer, the brush's, or the flat backdrop's.
  *
- * <p>Hue, saturation and lightness rather than three channels, because that is how a
- * colour is looked for — "the same green, darker" is one slider here and three in RGB.
- * The hexadecimal field is there for the other way round: a colour copied from the
- * site, or from anywhere else, pasted in whole.
+ * <p>A square of every shade of one hue, a strip of every hue, and the hexadecimal field
+ * for a colour copied from anywhere else. Under them, the colours used lately, so that a
+ * hat can be given the colour of the shirt.
  *
- * <p>The colour is applied while it is being chosen, so the model shows it as the
- * sliders move — the skin is composed in the game, so a drag is shown frame by frame.
- * The window is kept in its own three numbers rather than read back from
- * the colour each time: a grey has no hue, and a hue slider that jumped to zero the
- * moment saturation touched nothing would lose what the player was holding.
+ * <p>The colour is applied while it is being chosen, and the window stands beside the
+ * scene rather than over it, so that it is chosen on the figure and not on a square.
  *
- * <p>Everything done in the window is one entry in the history, recorded on the first
- * change and not before, so opening a window and closing it leaves no step behind.
+ * <p>Everything done to a layer in the window is one entry in the history, recorded on the
+ * first change and not before, so opening a window and closing it leaves no step behind.
  * Cancel puts the colour back as it was when the window opened.
  */
-public class ColorWindow extends ModalWindow {
-    private static final int MAX_HEX_CHARS = 7;
+public class ColorWindow extends SideWindow<Void> {
+    private static final int RECENT_SIZE = Metrics.ui(26);
+    /** The square's height: as much of the window as leaves the rest in it. */
+    private static final int FIELD_MIN = Metrics.ui(80);
+    private static final double FIELD_SHARE = 0.32;
 
-    private final SkinProject project;
-    private final History history;
-    private final Layer layer;
-    private final String key;
-    private final Component keyName;
+    /** The colour being chosen, wherever it is kept. */
+    private interface Target {
+        int color();
+
+        void set(int rgb);
+
+        /** What the first button of the footer puts back, or null without one. */
+        default Integer original() {
+            return null;
+        }
+
+        /** What that button says. */
+        default String originalKey() {
+            return "";
+        }
+
+        Component name();
+
+        /** What it is the colour of, in smaller ink beside its name. */
+        default String owner() {
+            return "";
+        }
+    }
+
+    private final Target target;
+    private final RecentColors recent;
+    private final boolean ofLayer;
     private final int opening;
-    private final int[] hsl;
-    private final TextInput hex;
+    private final PickedColor color;
+    private final ColorField field;
+    private final HueStrip hues;
+    private final HexField hex;
 
-    private boolean recorded;
-    /** True while the field is being rewritten from the sliders, so it does not answer itself. */
-    private boolean syncing;
+    /** One key of one layer. */
+    public ColorWindow(SkinProject project, History history, ElementLayer layer, String key,
+                       RecentColors recent) {
+        this(new Target() {
+            private boolean recorded;
 
-    public ColorWindow(SkinProject project, History history, Layer layer, String key) {
-        super("window.mcskincreator.color", null);
-        this.project = project;
-        this.history = history;
-        this.layer = layer;
-        this.key = key;
-        this.keyName = keyName(key);
-        this.opening = layer.color(key);
-        this.hsl = Rgb.toHsl(this.opening);
-        this.hex = new TextInput(Component.literal(Rgb.format(this.opening)), MAX_HEX_CHARS,
-                this::typed);
-        syncField();
+            @Override
+            public int color() {
+                return layer.color(key);
+            }
+
+            @Override
+            public void set(int rgb) {
+                if (!this.recorded) {
+                    this.recorded = true;
+                    history.record();
+                }
+                layer.setColor(key, rgb);
+                project.touch();
+            }
+
+            @Override
+            public Integer original() {
+                return layer.defaultColor(key);
+            }
+
+            @Override
+            public String originalKey() {
+                return "gui.mcskincreator.color_original";
+            }
+
+            @Override
+            public Component name() {
+                return keyName(key);
+            }
+
+            @Override
+            public String owner() {
+                return layer.name().getString();
+            }
+        }, recent, true);
+    }
+
+    /** The colour of the brush, which is no part of the project: nothing to undo. */
+    public static ColorWindow ofBrush(Brush brush, RecentColors recent) {
+        return new ColorWindow(new Target() {
+            @Override
+            public int color() {
+                return brush.color();
+            }
+
+            @Override
+            public void set(int rgb) {
+                brush.setColor(rgb);
+            }
+
+            @Override
+            public Component name() {
+                return Component.translatable("gui.mcskincreator.brush_color");
+            }
+        }, recent, false);
+    }
+
+    /** The colour of the flat backdrop, a preference and no part of the project either. */
+    public static ColorWindow ofBackdrop(BackdropSettings settings, RecentColors recent) {
+        return new ColorWindow(new Target() {
+            @Override
+            public int color() {
+                return settings.color();
+            }
+
+            @Override
+            public void set(int rgb) {
+                settings.setColor(rgb);
+            }
+
+            @Override
+            public Integer original() {
+                return BackdropSettings.DEFAULT_COLOR;
+            }
+
+            @Override
+            public String originalKey() {
+                return "gui.mcskincreator.backdrop_color_default";
+            }
+
+            @Override
+            public Component name() {
+                return Component.translatable("window.mcskincreator.backdrop_color");
+            }
+        }, recent, false);
+    }
+
+    private ColorWindow(Target target, RecentColors recent, boolean ofLayer) {
+        super("window.mcskincreator.color", null, nothing -> { });
+        this.target = target;
+        this.recent = recent;
+        this.ofLayer = ofLayer;
+        this.opening = target.color();
+        this.color = new PickedColor(this.opening, target::set);
+        this.field = new ColorField(this.color);
+        this.hues = new HueStrip(this.color);
+        this.hex = new HexField(this.color);
     }
 
     /**
@@ -87,101 +201,87 @@ public class ColorWindow extends ModalWindow {
         return Component.translatableWithFallback("color.mcskincreator." + key, key);
     }
 
-    private void typed(String text) {
-        if (this.syncing) {
-            return;
-        }
-        Rgb.parse(text).ifPresent(rgb -> {
-            int[] read = Rgb.toHsl(rgb);
-            System.arraycopy(read, 0, this.hsl, 0, 3);
-            write(rgb);
-        });
+    /** Whether it holds on to a layer, which an undo replaces with a copy. */
+    public boolean ofLayer() {
+        return this.ofLayer;
     }
 
-    private void recordOnce() {
-        if (!this.recorded) {
-            this.recorded = true;
-            this.history.record();
-        }
+    private int fieldHeight() {
+        // Half the screen in portrait, nearly all of it otherwise.
+        int window = placement() == null ? screenHeight() : placement()[3];
+        return Math.max(FIELD_MIN, (int) (window * FIELD_SHARE));
     }
 
-    private void write(int rgb) {
-        if (this.layer.color(this.key) == rgb) {
-            return;
-        }
-        recordOnce();
-        this.layer.setColor(this.key, rgb);
-        this.project.touch();
-    }
-
-    private void fromSliders() {
-        write(Rgb.fromHsl(this.hsl[0], this.hsl[1], this.hsl[2]));
-        syncField();
-    }
-
-    private void syncField() {
-        this.syncing = true;
-        this.hex.setValue(Rgb.format(this.layer.color(this.key)));
-        this.syncing = false;
+    private int recentPerLine() {
+        return Math.max(1, (bodyWidth() + Metrics.SEGMENT_GAP) / (RECENT_SIZE + Metrics.SEGMENT_GAP));
     }
 
     @Override
     protected int contentHeight(Canvas canvas) {
-        return canvas.lineHeight() + Metrics.PAD
-                + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD
-                + (Slider.heightFor(canvas) + Metrics.PAD_TIGHT) * 3;
+        int height = canvas.lineHeight() + Metrics.PAD
+                + fieldHeight() + Metrics.PAD_TIGHT
+                + Metrics.SLIDER_BAR + Metrics.PAD
+                + Metrics.BUTTON_HEIGHT_COMPACT;
+        int colors = this.recent.all().size();
+        if (colors > 0) {
+            int lines = (colors + recentPerLine() - 1) / recentPerLine();
+            height += Metrics.PAD + canvas.smallLineHeight() + Metrics.PAD_HAIR
+                    + lines * (RECENT_SIZE + Metrics.SEGMENT_GAP);
+        }
+        return height;
     }
 
     @Override
     protected void layoutBody(Canvas canvas, int left, int top, int width) {
         int cursorY = top + canvas.lineHeight() + Metrics.PAD;
+        this.field.setBounds(left, cursorY, width, fieldHeight());
+        addBodyChild(this.field);
+        cursorY += fieldHeight() + Metrics.PAD_TIGHT;
 
-        // The swatch is drawn, not laid out: it is the colour, not a control.
-        int fieldLeft = left + Metrics.BUTTON_HEIGHT_COMPACT * 2 + Metrics.PAD;
-        this.hex.setBounds(fieldLeft, cursorY, Math.max(0, left + width - fieldLeft),
+        this.hues.setBounds(left, cursorY, width, Metrics.SLIDER_BAR);
+        addBodyChild(this.hues);
+        cursorY += Metrics.SLIDER_BAR + Metrics.PAD;
+
+        // The swatches beside it are drawn, not laid out: they are the colour, not a control.
+        int hexLeft = left + Metrics.BUTTON_HEIGHT_COMPACT * 2 + Metrics.PAD;
+        this.hex.setBounds(hexLeft, cursorY, Math.max(0, left + width - hexLeft),
                 Metrics.BUTTON_HEIGHT_COMPACT);
         addBodyChild(this.hex);
-        cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD;
+        cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD
+                + canvas.smallLineHeight() + Metrics.PAD_HAIR;
 
-        cursorY = slider(canvas, left, cursorY, width, "hue", 0, 359,
-                () -> this.hsl[0], value -> this.hsl[0] = value, value -> Component.literal(value + "°"));
-        cursorY = slider(canvas, left, cursorY, width, "saturation", 0, 100,
-                () -> this.hsl[1], value -> this.hsl[1] = value, value -> Component.literal(value + "%"));
-        slider(canvas, left, cursorY, width, "lightness", 0, 100,
-                () -> this.hsl[2], value -> this.hsl[2] = value, value -> Component.literal(value + "%"));
-    }
-
-    private int slider(Canvas canvas, int left, int top, int width, String id,
-                       int minimum, int maximum, IntSupplier read, IntConsumer write,
-                       IntFunction<Component> format) {
-        Slider slider = new Slider(Component.translatable("setting.mcskincreator." + id),
-                minimum, maximum, read,
-                value -> {
-                    write.accept(value);
-                    fromSliders();
-                },
-                format, () -> { }, () -> { });
-        slider.setBounds(left, top, width, Slider.heightFor(canvas));
-        addBodyChild(slider);
-        return top + Slider.heightFor(canvas) + Metrics.PAD_TIGHT;
+        List<Integer> colors = this.recent.all();
+        for (int index = 0; index < colors.size(); index++) {
+            int rgb = colors.get(index);
+            ColorSwatch swatch = new ColorSwatch(Component.literal(Rgb.format(rgb)), () -> rgb,
+                    () -> this.color.take(rgb));
+            int step = RECENT_SIZE + Metrics.SEGMENT_GAP;
+            swatch.setBounds(left + index % recentPerLine() * step, cursorY + index / recentPerLine() * step,
+                    RECENT_SIZE, RECENT_SIZE);
+            addBodyChild(swatch);
+        }
     }
 
     @Override
     protected void drawBody(Paint paint, int left, int top, int width) {
         Canvas canvas = paint.canvas();
-        String name = this.keyName.getString();
+        String name = Marquee.cut(canvas, this.target.name().getString(), width);
         canvas.text(Component.literal(name), left, top, Palette.INK);
         int nameWidth = canvas.textWidth(name);
         int room = Math.max(0, width - nameWidth - Metrics.PAD);
-        canvas.text(Component.literal(Marquee.cut(canvas, this.layer.name().getString(), room)),
+        canvas.text(Component.literal(Marquee.cut(canvas, this.target.owner(), room)),
                 left + nameWidth + Metrics.PAD, top, Palette.INK_MUTED);
 
         // Before and after, side by side: the colour the window opened on, and the one
         // it would leave.
-        int swatchY = top + canvas.lineHeight() + Metrics.PAD;
         int size = Metrics.BUTTON_HEIGHT_COMPACT;
-        swatch(canvas, left, swatchY, size, this.opening);
-        swatch(canvas, left + size, swatchY, size, this.layer.color(this.key));
+        swatch(canvas, left, this.hex.y(), size, this.opening);
+        swatch(canvas, left + size, this.hex.y(), size, this.color.rgb());
+
+        if (!this.recent.all().isEmpty()) {
+            canvas.textSmall(Component.translatable("gui.mcskincreator.recent_colors"),
+                    left, this.hex.y() + size + Metrics.PAD, Palette.INK_FAINT);
+        }
     }
 
     private static void swatch(Canvas canvas, int x, int y, int size, int rgb) {
@@ -197,25 +297,31 @@ public class ColorWindow extends ModalWindow {
 
     @Override
     protected List<PixelButton> footer(Canvas canvas, Runnable close) {
-        PixelButton original = new PixelButton(Component.translatable("gui.mcskincreator.color_original"),
+        List<PixelButton> footer = new ArrayList<>();
+        Integer first = this.target.original();
+        if (first != null) {
+            PixelButton original = new PixelButton(Component.translatable(this.target.originalKey()),
+                    PixelButton.Style.NORMAL, () -> this.color.take(first));
+            if (this.ofLayer) {
+                original.withTooltip(Component.translatable("gui.mcskincreator.color_original.tooltip"));
+            }
+            footer.add(original);
+        }
+        footer.add(new PixelButton(Component.translatable("gui.mcskincreator.cancel"),
                 PixelButton.Style.NORMAL, () -> {
-                    int rgb = this.layer.defaultColor(this.key);
-                    System.arraycopy(Rgb.toHsl(rgb), 0, this.hsl, 0, 3);
-                    write(rgb);
-                    syncField();
-                });
-        original.withTooltip(Component.translatable("gui.mcskincreator.color_original.tooltip"));
-        return List.of(
-                original,
-                new PixelButton(Component.translatable("gui.mcskincreator.cancel"),
-                        PixelButton.Style.NORMAL, () -> {
-                            if (this.layer.color(this.key) != this.opening) {
-                                this.layer.setColor(this.key, this.opening);
-                                this.project.touch();
-                            }
-                            close.run();
-                        }),
-                new PixelButton(Component.translatable("gui.mcskincreator.confirm"),
-                        PixelButton.Style.PRIMARY, close));
+                    this.color.take(this.opening);
+                    close.run();
+                }));
+        footer.add(new PixelButton(Component.translatable("gui.mcskincreator.confirm"),
+                PixelButton.Style.PRIMARY, close));
+        return footer;
+    }
+
+    /** However the window was closed, a colour it leaves behind is one to find again. */
+    @Override
+    public void dismissed() {
+        if (this.color.rgb() != this.opening) {
+            this.recent.note(this.color.rgb());
+        }
     }
 }

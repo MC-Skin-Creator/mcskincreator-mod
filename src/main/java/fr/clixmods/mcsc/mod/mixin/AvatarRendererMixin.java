@@ -9,8 +9,15 @@
 package fr.clixmods.mcsc.mod.mixin;
 
 import fr.clixmods.mcsc.mod.scene.WorldPose;
+import fr.clixmods.mcsc.mod.studio.StudioCamera;
+import fr.clixmods.mcsc.mod.studio.StudioFigure;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Avatar;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -51,23 +58,51 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * </ul>
  */
 @Mixin(net.minecraft.client.renderer.entity.player.AvatarRenderer.class)
-public abstract class AvatarRendererMixin {
+@SuppressWarnings({"rawtypes", "unchecked"})
+public abstract class AvatarRendererMixin extends LivingEntityRenderer {
+    protected AvatarRendererMixin(EntityRendererProvider.Context context, EntityModel model, float shadow) {
+        super(context, model, shadow);
+    }
+
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;"
             + "Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
             at = @At("RETURN"))
     private void mcskincreator$poseForTheEditor(Avatar avatar, AvatarRenderState state,
                                                 float partialTick, CallbackInfo info) {
-        if (WorldPose.applies(avatar.getUUID())) {
+        if (avatar instanceof StudioFigure figure) {
+            figure.pose(state);
+        } else if (WorldPose.applies(avatar.getUUID())) {
             WorldPose.apply(state);
         }
     }
+
+    //? if >=26.3 {
+    /*// Leaves the player out of the picture the studio takes, see StudioCamera#hides.
+    @Override
+    public boolean shouldRender(Entity entity, Frustum frustum, double x, double y, double z, float partialTick) {
+        return !StudioCamera.hides(entity) && super.shouldRender(entity, frustum, x, y, z, partialTick);
+    }
+    *///?} else {
+    /** Leaves the player out of the picture the studio takes, see {@code StudioCamera#hides}. */
+    @Override
+    public boolean shouldRender(Entity entity, Frustum frustum, double x, double y, double z) {
+        return !StudioCamera.hides(entity) && super.shouldRender(entity, frustum, x, y, z);
+    }
+    //?}
 }
 //?} elif >=1.21.2 {
 /*package fr.clixmods.mcsc.mod.mixin;
 
 import fr.clixmods.mcsc.mod.scene.WorldPose;
+import fr.clixmods.mcsc.mod.studio.StudioCamera;
+import fr.clixmods.mcsc.mod.studio.StudioFigure;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.PlayerRenderState;
+import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -78,15 +113,28 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 // the pose is put on it once it has. It has three overloads of the method as well,
 // hence the descriptor.
 @Mixin(net.minecraft.client.renderer.entity.player.PlayerRenderer.class)
-public abstract class AvatarRendererMixin {
+@SuppressWarnings({"rawtypes", "unchecked"})
+public abstract class AvatarRendererMixin extends LivingEntityRenderer {
+    protected AvatarRendererMixin(EntityRendererProvider.Context context, EntityModel model, float shadow) {
+        super(context, model, shadow);
+    }
+
     @Inject(method = "extractRenderState(Lnet/minecraft/client/player/AbstractClientPlayer;"
             + "Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;F)V",
             at = @At("RETURN"))
     private void mcskincreator$poseForTheEditor(AbstractClientPlayer player, PlayerRenderState state,
                                                 float partialTick, CallbackInfo info) {
-        if (WorldPose.applies(player.getUUID())) {
+        if (player instanceof StudioFigure figure) {
+            figure.pose(state);
+        } else if (WorldPose.applies(player.getUUID())) {
             WorldPose.apply(state);
         }
+    }
+
+    // Leaves the player out of the picture the studio takes, see StudioCamera#hides.
+    @Override
+    public boolean shouldRender(Entity entity, Frustum frustum, double x, double y, double z) {
+        return !StudioCamera.hides(entity) && super.shouldRender(entity, frustum, x, y, z);
     }
 }
 *///?}

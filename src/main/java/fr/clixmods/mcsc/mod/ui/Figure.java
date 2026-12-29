@@ -7,6 +7,7 @@
  */
 package fr.clixmods.mcsc.mod.ui;
 
+import fr.clixmods.mcsc.mod.scene.FigureAim;
 import fr.clixmods.mcsc.mod.scene.SceneShot;
 
 /**
@@ -54,4 +55,12 @@ public interface Figure {
      * honest answer is to draw nothing.
      */
     void draw(Canvas canvas, SceneShot shot, int mouseX, int mouseY, float delta);
+
+    /**
+     * The texel of the skin under a point of the screen, on the figure as {@link #draw} would
+     * draw it now; or null beside it, and wherever there is no figure to point at.
+     */
+    default int[] aim(SceneShot shot, double x, double y, FigureAim.Seen seen) {
+        return null;
+    }
 }

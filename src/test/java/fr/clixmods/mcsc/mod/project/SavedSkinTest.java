@@ -133,4 +133,16 @@ class SavedSkinTest {
         assertEquals("Lumberjack (3)", SavedSkin.uniqueName("Lumberjack",
                 List.of("Lumberjack", "Lumberjack (2)", "Lumberjack (4)")));
     }
+
+    /** What lets a random draw be replaced by the next one: only while it is as it was drawn. */
+    @Test
+    void anEntryIsTheSameUntilItIsRenamedOrEdited() {
+        JsonObject stack = JsonParser.parseString("{\"v\":1,\"layers\":[]}").getAsJsonObject();
+        JsonObject edited = JsonParser.parseString("{\"v\":1,\"slim\":true,\"layers\":[]}").getAsJsonObject();
+        SavedSkin drawn = new SavedSkin("a1", "Random skin", 1, stack);
+        assertTrue(drawn.sameSkin(new SavedSkin("a1", "Random skin", 9, stack.deepCopy())));
+        assertFalse(drawn.sameSkin(new SavedSkin("b2", "Random skin", 1, stack)));
+        assertFalse(drawn.sameSkin(new SavedSkin("a1", "Wizard", 1, stack)));
+        assertFalse(drawn.sameSkin(new SavedSkin("a1", "Random skin", 1, edited)));
+    }
 }

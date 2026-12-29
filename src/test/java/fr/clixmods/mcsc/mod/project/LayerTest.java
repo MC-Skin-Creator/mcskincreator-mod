@@ -39,14 +39,14 @@ class LayerTest {
         return new CatalogItem("cap", LABELS, 4, 5, null, "");
     }
 
-    private static Layer layer() {
-        return new Layer(category(), item(), "en_us");
+    private static ElementLayer layer() {
+        return new ElementLayer(category(), item(), "en_us");
     }
 
     @ParameterizedTest(name = "opacity {0} is held at {1}")
     @CsvSource({"50, 50", "0, 0", "100, 100", "-1, 0", "-1000, 0", "101, 100", "1000, 100"})
     void opacityStaysBetweenZeroAndAHundred(int asked, int kept) {
-        Layer layer = layer();
+        ElementLayer layer = layer();
 
         layer.setOpacity(asked);
 
@@ -56,7 +56,7 @@ class LayerTest {
     @ParameterizedTest(name = "hue {0} is held at {1}")
     @CsvSource({"0, 0", "90, 90", "-180, -180", "180, 180", "-181, -180", "181, 180", "9000, 180"})
     void hueStaysWithinHalfATurnEitherWay(int asked, int kept) {
-        Layer layer = layer();
+        ElementLayer layer = layer();
 
         layer.setHue(asked);
 
@@ -66,7 +66,7 @@ class LayerTest {
     @ParameterizedTest(name = "saturation {0} is held at {1}")
     @CsvSource({"100, 100", "0, 0", "200, 200", "-1, 0", "201, 200"})
     void saturationStaysBetweenZeroAndTwoHundred(int asked, int kept) {
-        Layer layer = layer();
+        ElementLayer layer = layer();
 
         layer.setSaturation(asked);
 
@@ -74,9 +74,9 @@ class LayerTest {
     }
 
     @ParameterizedTest(name = "brightness {0} is held at {1}")
-    @CsvSource({"0, 0", "-50, -50", "50, 50", "-51, -50", "51, 50"})
-    void brightnessStaysWithinFiftyEitherWay(int asked, int kept) {
-        Layer layer = layer();
+    @CsvSource({"0, 0", "-100, -100", "100, 100", "-101, -100", "101, 100"})
+    void brightnessStaysWithinAHundredEitherWay(int asked, int kept) {
+        ElementLayer layer = layer();
 
         layer.setBrightness(asked);
 
@@ -85,7 +85,7 @@ class LayerTest {
 
     @Test
     void aFreshLayerIsVisibleOpaqueAndUnadjusted() {
-        Layer layer = layer();
+        ElementLayer layer = layer();
 
         assertTrue(layer.visible());
         assertEquals(100, layer.opacity());
@@ -94,7 +94,7 @@ class LayerTest {
 
     @Test
     void opacityIsNotAnAdjustment() {
-        Layer layer = layer();
+        ElementLayer layer = layer();
 
         layer.setOpacity(30);
 
@@ -109,7 +109,7 @@ class LayerTest {
     }
 
     private void assertAdjusted(Consumer<Layer> change) {
-        Layer layer = layer();
+        ElementLayer layer = layer();
 
         change.accept(layer);
 
@@ -125,14 +125,14 @@ class LayerTest {
 
     @Test
     void aCopyCarriesTheStateAndThenGoesItsOwnWay() {
-        Layer layer = layer();
+        ElementLayer layer = layer();
         layer.setVisible(false);
         layer.setOpacity(40);
         layer.setHue(12);
         layer.setSaturation(150);
         layer.setBrightness(-20);
 
-        Layer copy = layer.copy();
+        ElementLayer copy = layer.copy();
 
         assertEquals(layer.categoryId(), copy.categoryId());
         assertEquals(layer.region(), copy.region());
@@ -150,7 +150,7 @@ class LayerTest {
 
     @Test
     void theSlimBufferIsUsedOnlyForTheSlimModel() {
-        Layer layer = layer();
+        ElementLayer layer = layer();
 
         assertEquals(4, layer.atlasIndex(false));
         assertEquals(5, layer.atlasIndex(true));
@@ -158,7 +158,7 @@ class LayerTest {
 
     @Test
     void anElementWithoutASlimBufferKeepsTheClassicOne() {
-        Layer layer = new Layer(category(), new CatalogItem("cap", LABELS, 4, CatalogItem.NONE, null, ""), "en_us");
+        ElementLayer layer = new ElementLayer(category(), new CatalogItem("cap", LABELS, 4, CatalogItem.NONE, null, ""), "en_us");
 
         assertEquals(4, layer.atlasIndex(false));
         assertEquals(4, layer.atlasIndex(true));
@@ -166,23 +166,23 @@ class LayerTest {
 
     @Test
     void theLabelsAreResolvedOnceForThePlayersLanguage() {
-        assertEquals("Casquette", new Layer(category(), item(), "fr_fr").name().getString());
-        assertEquals("Gorra", new Layer(category(), item(), "es_es").name().getString());
-        assertEquals("Cap", new Layer(category(), item(), "en_us").name().getString());
-        assertEquals("Chapeaux", new Layer(category(), item(), "fr_fr").categoryName().getString());
+        assertEquals("Casquette", new ElementLayer(category(), item(), "fr_fr").name().getString());
+        assertEquals("Gorra", new ElementLayer(category(), item(), "es_es").name().getString());
+        assertEquals("Cap", new ElementLayer(category(), item(), "en_us").name().getString());
+        assertEquals("Chapeaux", new ElementLayer(category(), item(), "fr_fr").categoryName().getString());
     }
 
-    private static Layer colored() {
+    private static ElementLayer colored() {
         java.util.Map<String, Integer> colors = new java.util.LinkedHashMap<>();
         colors.put("main", 0x359E61);
         colors.put("band", 0xFFFFFF);
         CatalogItem hat = new CatalogItem("cap", LABELS, 4, 5, null, "", colors);
-        return new Layer(category(), hat, "en_us");
+        return new ElementLayer(category(), hat, "en_us");
     }
 
     @Test
     void theKeysAreTheElementsInTheCataloguesOrder() {
-        Layer layer = colored();
+        ElementLayer layer = colored();
 
         assertEquals(List.of("main", "band"), layer.colorKeys());
         assertEquals(0x359E61, layer.color("main"));
@@ -191,7 +191,7 @@ class LayerTest {
 
     @Test
     void aKeyTheElementDoesNotDeclareIsRefused() {
-        Layer layer = colored();
+        ElementLayer layer = colored();
 
         assertFalse(layer.setColor("cape", 0xFF0000));
         assertEquals(List.of("main", "band"), layer.colorKeys());
@@ -200,7 +200,7 @@ class LayerTest {
 
     @Test
     void onlyTheKeysMovedOffTheirOwnColourAreCarried() {
-        Layer layer = colored();
+        ElementLayer layer = colored();
 
         layer.setColor("band", 0xFF0000);
         assertEquals(java.util.Map.of("band", 0xFF0000), layer.changedColors());
@@ -211,7 +211,7 @@ class LayerTest {
 
     @Test
     void theOriginalColoursButtonPutsTheKeysBackToo() {
-        Layer layer = colored();
+        ElementLayer layer = colored();
         layer.setColor("main", 0x123456);
         layer.setHue(40);
 
@@ -223,8 +223,8 @@ class LayerTest {
 
     @Test
     void aCopyDoesNotShareItsColours() {
-        Layer layer = colored();
-        Layer copy = layer.copy();
+        ElementLayer layer = colored();
+        ElementLayer copy = layer.copy();
 
         layer.setColor("main", 0x123456);
 

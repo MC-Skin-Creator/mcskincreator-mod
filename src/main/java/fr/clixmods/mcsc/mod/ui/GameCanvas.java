@@ -15,6 +15,7 @@ import java.util.List;
 *///?} else {
 import net.minecraft.client.gui.GuiGraphics;
 //?}
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -33,6 +34,8 @@ import net.minecraft.client.renderer.RenderType;
 /*import com.mojang.blaze3d.vertex.PoseStack;
 import fr.clixmods.mcsc.mod.scene.ModelFigure;
 *///?}
+
+import fr.clixmods.mcsc.mod.style.SmallText;
 
 /**
  * The {@link Canvas} the game paints on, and the one file in the interface that knows
@@ -60,6 +63,8 @@ public final class GameCanvas implements Canvas {
     //?}
 
     private final Font font;
+    /** What one interface pixel is on the screen, which decides the small text's size. */
+    private final int guiScale;
     private int scissorDepth;
 
     //? if >=26.1 {
@@ -69,6 +74,7 @@ public final class GameCanvas implements Canvas {
     //?}
         this.graphics = graphics;
         this.font = font;
+        this.guiScale = Math.max(1, (int) Minecraft.getInstance().getWindow().getGuiScale());
     }
 
     @Override
@@ -91,54 +97,45 @@ public final class GameCanvas implements Canvas {
         return this.font.width(text);
     }
 
-    /**
-     * The fraction the small text is drawn at.
-     *
-     * <p>A half and nothing else. At the even GUI scales this editor takes, half a
-     * game pixel is a whole screen pixel, so the bitmap lands on the grid exactly;
-     * two thirds or three quarters would land between pixels and smear every glyph.
-     */
-    private static final float SMALL = 0.5F;
-
     @Override
     public int smallLineHeight() {
-        return (lineHeight() + 1) / 2;
+        return SmallText.shrink(lineHeight(), this.guiScale);
     }
 
     @Override
     public int smallTextWidth(Component text) {
-        return (textWidth(text) + 1) / 2;
+        return SmallText.shrink(textWidth(text), this.guiScale);
     }
 
     @Override
     public int smallTextWidth(String text) {
-        return (textWidth(text) + 1) / 2;
+        return SmallText.shrink(textWidth(text), this.guiScale);
     }
 
     @Override
     public String trimToSmallWidth(String text, int room) {
-        return trimToWidth(text, room * 2);
+        return trimToWidth(text, SmallText.grow(room, this.guiScale));
     }
 
     @Override
     public void textSmall(Component text, int x, int y, int argb) {
-        // Halve the matrix and double the coordinates: the glyphs land where they were
-        // asked for, at half the size. The scissor in force was set in screen pixels
+        // The origin is moved to where the text goes and the matrix shrunk around it, so
+        // the first letter starts on a screen pixel and every one of its own pixels
+        // covers a whole number of them. The scissor in force was set in screen pixels
         // and is unaffected, because it is state and not part of the matrix.
+        float shrunk = (float) SmallText.pixels(this.guiScale) / this.guiScale;
         //? if >=1.21.6 {
         Matrix3x2fStack pose = this.graphics.pose();
         pose.pushMatrix();
-        pose.scale(SMALL, SMALL);
+        pose.translate((float) x, (float) y);
+        pose.scale(shrunk, shrunk);
         //?} else {
         /*PoseStack pose = this.graphics.pose();
         pose.pushPose();
-        pose.scale(SMALL, SMALL, 1.0F);
+        pose.translate((float) x, (float) y, 0.0F);
+        pose.scale(shrunk, shrunk, 1.0F);
         *///?}
-        //? if >=26.1 {
-        /*this.graphics.text(this.font, text, x * 2, y * 2, argb, false);
-        *///?} else {
-        this.graphics.drawString(this.font, text, x * 2, y * 2, argb, false);
-        //?}
+        textFlat(text, 0, 0, argb);
         //? if >=1.21.6 {
         pose.popMatrix();
         //?} else {
@@ -153,6 +150,11 @@ public final class GameCanvas implements Canvas {
             return;
         }
         this.graphics.fill(x, y, x + width, y + height, argb);
+    }
+
+    @Override
+    public void gradient(int x, int y, int width, int height, int top, int bottom) {
+        this.graphics.fillGradient(x, y, x + width, y + height, top, bottom);
     }
 
     /** Text with the game's own one pixel shadow — not a copy of the site's two. */
@@ -432,6 +434,18 @@ public final class GameCanvas implements Canvas {
             this.scissorDepth--;
             this.graphics.disableScissor();
         }
+    }
+
+    @Override
+    public void startAbove() {
+        //? if >=1.21.6 {
+        this.graphics.nextStratum();
+        //?} else {
+        /*// Texts wait for the end of the frame, so they are drawn before it moves nearer. It is
+        // never moved back: the pose lasts one frame, and what comes later goes over the rest.
+        this.graphics.flush();
+        this.graphics.pose().translate(0, 0, 1);
+        *///?}
     }
 
     /** Queues a tooltip for this frame; the game draws it above everything else. */
