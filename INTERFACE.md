@@ -476,6 +476,31 @@ painted and none is described twice. Kept to one shell, the brush lands on it ev
 is bare or covered. Beside the character, the drag turns it as it always did, and the brush
 is shown on the texture at the texel aimed at.
 
+## The studio
+
+`StudioScreen` is not the editor: the world is the picture, and everything is done in it.
+Pressing a character selects it, dragging moves it, the wheel over it turns it, and everywhere
+else a drag looks around and the game's own movement keys fly the camera. There is no mode to
+be in: a character about to be placed follows the pointer, lined in gold, until it is pressed
+down.
+
+- **One column** (`panel/StudioPanel`), on the left, for what a pointer cannot say: who is
+  there, and the pose, the angles and the clothes of the one selected. It folds to a rail for
+  the moment of framing. A strip across the top (`panel/StudioBar`) holds undo, the zoom, the
+  picture and the way out, the green button last as in the editor.
+- **A pose is stopped, not switched off.** Unticking *Animated* gives a slider over the
+  movement, so that a walk can be photographed in mid-step. The editor's figure stands still
+  instead, because there nobody is taking a picture.
+- **Items and armour are copied from the player**, by a tick each. A list of every item would
+  be a second inventory, and the player already has one.
+- **The line around a character is the game's glow**, in the palette's colours: lime for the
+  selected one, white for the one pointed at, gold for the one being placed.
+- **One line of help**, low in the picture, says what can be done right now, with the player's
+  own keys in it.
+
+`ElementScreen` is what turns the game's input and drawing, versions included, into what a
+screen made of `Element`s answers. `build/ui-preview/studio/` shows the column and the window.
+
 ## Traps already paid for
 
 - Don't lay a panel's contents out from its edge; lay them out from its frame.

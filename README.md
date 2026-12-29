@@ -29,6 +29,9 @@ on your account in one click.
   skin. They are separate from the ones you save on the website.
 - **Save a picture of your skin.** Export the skin file, an avatar in one of sixteen styles, a
   large render of the character, a GIF of them turning or a sheet of its frames.
+- **Photograph it in your world.** The studio (the K key, in game) stands characters in your
+  skins around you, in the pose you choose, and takes their picture with a free camera. Only
+  you see them, and it works on any server.
 - **Wear it for real.** Apply the skin to your Minecraft account, classic or slim arms.
   You see it on your own character right away, no restart. Other players see it a little
   later, once Minecraft's servers catch up.

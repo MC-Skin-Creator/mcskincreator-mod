@@ -74,6 +74,7 @@ the mod sets it. The token goes to the Mojang endpoint above whatever that addre
 | File | Where | What it holds |
 |---|---|---|
 | `mcskincreator/skins/` | the game's `config/` folder | your saved skins, one file each, and the picture drawn for the list. They are stored here and nowhere else. |
+| `mcskincreator/studio/` | the game's `config/` folder | the characters you placed with the studio: one file per world or server, and a PNG of each skin they wear. A server's file is named after its address. |
 | `mcskincreator-project.json` | the game's `config/` folder | the skin you are editing, so it survives a restart |
 | exported PNGs | the game's `mcskincreator/` folder | the skins you chose to export |
 

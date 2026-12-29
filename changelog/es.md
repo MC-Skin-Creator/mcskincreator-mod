@@ -22,6 +22,10 @@
 - Añadida la pintura directamente sobre el personaje en 3D, en la vista *Ambos*. *Solo externa* y *Solo interna* limitan el pincel a la ropa o a la piel de debajo.
 - Añadido un selector de color para los elementos, el pincel y el *Fondo*: un cuadro para elegir el tono a ojo, una barra para cambiar de matiz y tus últimos colores. Se abre junto al personaje: ves cómo cambia el color en tu skin mientras lo eliges.
 - Añadido un menú *Tamaño* en la barra superior, para agrandar o reducir el editor sin tocar el Tamaño de interfaz del juego. *Auto* sigue a tu ventana.
+- Añadido el *Estudio*: coloca personajes con tus skins en el mundo del juego, a tu alrededor, y hazles una foto. Pulsa K en la partida (la tecla se cambia en los controles) o elige *Fotografiarla en el mundo* en la ventana de exportación.
+- Cada personaje puede llevar una de *Mis skins*, uno de los *Modelos* o la skin de otro jugador. Los mueves, giras, copias y quitas con el ratón, eliges su pose, animada o quieta, y hacia dónde miran, y les das una copia de los objetos que llevas en las manos y de la armadura que llevas puesta.
+- La cámara del Estudio vuela libremente y acerca la imagen, y *Hacer la foto* guarda la vista sin la interfaz en la carpeta de capturas del juego. En un servidor, la cámara se queda cerca de ti y a tu vista.
+- Tus personajes siguen ahí cuando vuelves al mismo mundo o servidor. Solo tú los ves, en cualquier servidor: no se envía nada y no se añade nada a tu mundo.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.

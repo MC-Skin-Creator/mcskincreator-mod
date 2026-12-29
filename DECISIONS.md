@@ -675,3 +675,54 @@ What follows from it:
   Minecraft client has no reason to wake; it is what the tests read them with.
 
 The site's landscape backdrops are left out: they are pictures, and the jar carries none.
+
+## 12. The studio's characters are entities of the client's level
+
+The studio stands characters in the player's world and photographs them. They had to take the
+world's light, its shadows and its depth, on fifteen versions whose way of drawing inside the
+world was rewritten three times between them, and with a shader pack if there is one.
+
+**So the mod draws nothing in the world.** A character is a player entity (`studio/StudioFigure`)
+added to the *client's* level, the way the game adds every other player of a server, and the
+game draws it with the code it draws players with. Light, shadow, depth, armour, held items and
+the glow around a selected one come with that. The class is nearly the same from 1.20.1 to
+26.4.1: what changed is how the level takes an entity (1.20.2) and how a player answers their
+skin (1.20.2, 1.21.9). The alternative was a hook into the level's rendering per generation of
+renderer and per loader, and lighting them by hand.
+
+What makes it safe:
+
+- **Nobody else hears of it.** A client's level is never saved and its entities are never
+  sent. The integrated server has a level of its own, and never sees them either.
+- **It does nothing but be drawn.** It does not tick, is not pushed, is not aimed at, does not
+  stop a block from being placed. Its number is negative, where the server never counts, so no
+  packet can mean it, and since it cannot be aimed at none is ever sent about it.
+- **It costs nothing when there is nobody.** One tick compares two references, and the mixins
+  that pose it are the ones already there for the in-game view, asking one more `instanceof`.
+
+What it cannot escape: another mod that lists the players of the level, a minimap for one, can
+list these too.
+
+**The camera is an entity too**, in no level at all, given to `Minecraft#setCameraEntity` as a
+spectator's is. The player then stops sending their position, so the studio waits for them to
+stand on something: a server that last heard of them in mid-air throws them out for flying.
+It is a free camera on other people's servers, so it is held to what the third person view
+already shows: 8 blocks from the player's eyes, no more than 4 above them, in plain sight of
+them, and stopped by blocks. In one's own world, 64 blocks and the blocks alone. A blow, a
+death or a change of world closes the studio, and blindness refuses it.
+
+**The scene is kept with the mod, not with the world**: `config/mcskincreator/studio/`, a file
+per world or server, with the skins' pixels beside it so that it comes back whatever has become
+of the skin. The world's folder is not the mod's to write in, and a server has none.
+
+**The picture is the game's own screenshot**, of a frame where the interface, the glow and the
+character being placed were left out, in the game's `screenshots/` folder.
+
+### What showing them to other players would take
+
+Not built. Other clients draw what their server sends, so it needs the server's side: a mod or
+a plugin that receives a scene, checks who may place what and where, and sends it on. To
+players with the mod, the scene itself would do. To the others, it would have to be entities
+their game knows: the mannequin from 1.21.9, which wears a profile's skin, and fake players
+through packets before. Either way the skins have to be reachable by the other clients, which
+only draw textures served by Mojang: so signed ones, one upload each.

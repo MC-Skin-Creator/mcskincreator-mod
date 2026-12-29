@@ -22,6 +22,10 @@
 - Ajout de la peinture directement sur le personnage en 3D, dans l'affichage *Les deux*. *Externe seul* et *Interne seul* limitent le pinceau aux vêtements ou à la peau dessous.
 - Ajout d'un sélecteur de couleur pour les éléments, le pinceau et le *Fond* : un carré pour choisir la nuance à l'œil, une barre pour changer de teinte, et vos dernières couleurs. Il s'ouvre à côté du personnage : vous voyez la couleur changer sur votre skin pendant que vous la choisissez.
 - Ajout d'un menu *Taille* dans la barre du haut, pour agrandir ou réduire l'éditeur sans toucher à la Taille de l'interface du jeu. *Auto* suit votre fenêtre.
+- Ajout du *Studio* : placez des personnages qui portent vos skins dans le monde du jeu, autour de vous, et prenez-les en photo. Appuyez sur K en jeu (la touche se change dans les commandes), ou choisissez *Le photographier dans le monde* dans la fenêtre d'export.
+- Chaque personnage peut porter un de *Mes skins*, un des *Modèles* ou le skin d'un autre joueur. Vous les déplacez, tournez, copiez et retirez à la souris, choisissez leur pose, animée ou figée, et où ils regardent, et leur donnez une copie des objets que vous tenez et de l'armure que vous portez.
+- La caméra du Studio vole librement et zoome, et *Prendre la photo* enregistre la vue sans l'interface dans le dossier des captures du jeu. Sur un serveur, la caméra reste près de vous et à portée de vos yeux.
+- Vos personnages sont encore là quand vous revenez dans le même monde ou sur le même serveur. Vous seul les voyez, sur n'importe quel serveur : rien n'est envoyé et rien n'est ajouté à votre monde.
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.

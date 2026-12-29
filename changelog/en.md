@@ -22,6 +22,10 @@
 - Added painting straight on the character in 3D, in the *Both* view. *Outer only* and *Inner only* keep the brush to the clothes or to the skin under them.
 - Added a colour picker for the colours of the elements, the brush and the *Backdrop*: a square to pick a shade by eye, a bar to change the hue, and the colours you used lately. It opens beside the character, so you see the colour change on your skin as you choose it.
 - Added a *Size* menu to the top bar, to make the editor bigger or smaller without touching the game's GUI Scale. *Auto* follows your window.
+- Added the *Studio*: place characters wearing your skins in the game world, around you, and take their picture. Press K in game (the key is in the controls), or choose *Photograph it in the world* in the export window.
+- Each character can wear one of *My skins*, one of the *Models* or another player's skin. You move, turn, copy and remove them with the mouse, choose their pose, moving or still, and where they look, and give them a copy of the items you hold and of the armour you wear.
+- The Studio's camera flies freely and zooms, and *Take the picture* saves the view without the interface in the game's screenshots folder. On a server the camera stays near you and in your sight.
+- Your characters are still there when you come back to the same world or server. Only you see them, on any server: nothing is sent and nothing is added to your world.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

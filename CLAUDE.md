@@ -81,12 +81,16 @@ src/main/java/fr/clixmods/mcsc/mod/
 │                               also reads, without it, which skin the account wears
 ├── player/                    finding a skin from a player's name, a UUID or an image's address:
 │                               public requests to Mojang, never the session's token
-├── mixin/                     the six mixins: the skin worn before Mojang propagates it,
+├── studio/                    the studio: characters stood in the client's own level, the scene
+│                               and its history, its file per world, its camera, what is aimed at,
+│                               and the skins they can be given
+├── mixin/                     the eight mixins: the skin worn before Mojang propagates it,
 │                               the character posed in the world for the in-game view,
 │                               the arms of the two poses the game does not have,
 │                               the HUD left undrawn while a world view is open,
-│                               and, on Quilt alone, the screen event and the mod's own
-│                               resources, which the other loaders provide
+│                               and, on Quilt alone, the screen event, the client's tick, the
+│                               studio's key and the mod's own resources, which the other
+│                               loaders provide
 ├── style/                     the design system: palette, metrics, the four materials, the grain
 └── ui/
     ├── Canvas.java            the drawing surface, as an interface: everything paints through it
@@ -241,14 +245,15 @@ loader hands the mod control or answers it:
 |---|---|---|---|---|---|
 | Entry point | `ClientModInitializer`, listed in `fabric.mod.json` | the same interface, Quilt Loader's own, listed in `quilt.mod.json` | `@Mod(dist = Dist.CLIENT)` constructor | `@Mod` constructor, `clientSideOnly` in `mods.toml` | `MCSkinCreatorClient` |
 | Folders and mod version | `FabricLoader` | `QuiltLoader` | `FMLPaths`, `ModList` | the same names, `net.minecraftforge`; `ModList` static from 26.1 | `Platform` |
+| The client's tick and the studio's key | `ClientTickEvents`; `KeyBindingHelper`, `KeyMappingHelper` from 26.1 | `mixin/MinecraftMixin`, `mixin/OptionsMixin` | `ClientTickEvent.Post`, `RegisterKeyMappingsEvent` | `TickEvent.ClientTickEvent`, `RegisterKeyMappingsEvent`, on their own `BUS` from 1.21.6 | `Platform` |
 | Add the menu entry | `ScreenEvents.AFTER_INIT`, a live widget list | `mixin/ScreenMixin` calling `MenuButtons.afterInit` | `ScreenEvent.Init.Post` on `NeoForge.EVENT_BUS`, a read-only list plus `addListener` | the same event, on its own `ScreenEvent.Init.Post.BUS` (EventBus 7) | `ui/MenuButtons` |
 
 **A Quilt jar depends on Quilt Loader and nothing else** — not QSL, which stopped
 following game versions at 1.21.1, and not the Fabric API. That is the whole point of
 building it separately: never pull a Fabric API module or a QSL module into
-`build.quilt.gradle.kts`. The two things the Fabric API gave the mod, the screen event
-and the loading of the mod's own resources, are `ScreenMixin` and `ResourceManagerMixin`
-on Quilt. The entry point is not an exception: `ClientModInitializer`
+`build.quilt.gradle.kts`. The four things the Fabric API gave the mod, the screen event, the
+loading of the mod's own resources, the client's tick and a key in the controls, are
+`ScreenMixin`, `ResourceManagerMixin`, `MinecraftMixin` and `OptionsMixin` on Quilt. The entry point is not an exception: `ClientModInitializer`
 and the `client` entrypoint ship inside Quilt Loader, which calls them itself.
 
 Quilt Loom is not applied through loom-back-compat's project plugin, which only knows
@@ -456,9 +461,10 @@ the entity route".
 
 ## Mixins
 
-There are **six**, and the bar for a seventh is the same one all six cleared: there
+There are **eight**, and the bar for a ninth is the same one all eight cleared: there
 is no public way in, and the alternative is worse. Four apply on every loader; the
-other two, `ScreenMixin` and `ResourceManagerMixin`, on Quilt alone. Everything else the mod does, it does
+other four, `ScreenMixin`, `ResourceManagerMixin`, `MinecraftMixin` and `OptionsMixin`, on
+Quilt alone. Everything else the mod does, it does
 through public API. Before 1.21.2 the in-game view's posing takes two classes instead
 of `AvatarRendererMixin` and `HumanoidModelMixin`, and from 1.21.2 to 1.21.5 an accessor joins it — see below —
 and which of them a target lists is written into `mcskincreator.mixins.json` by the
@@ -556,6 +562,15 @@ the same signature on every target, checked with `javap` - and puts the mod's ro
 which `Platform.unregisteredResources` reads from Quilt Loader, right after the game's
 own pack. Building that pack is its one versioned line, at 1.20.5. It is in the Quilt
 mixin config for the same reason as `ScreenMixin`: elsewhere the files would load twice.
+
+**`mixin/MinecraftMixin` and `mixin/OptionsMixin`** give the studio its tick and its key, on
+Quilt and nowhere else: the other loaders have an event for each, in `Platform`. The first
+hooks the end of `Minecraft#tick`; the second makes `Options#keyMappings` longer just before
+the options are read. Both are where the Fabric API's own are.
+
+**The studio has no mixin of its own.** Its characters are entities, `StudioFigure`, that the
+three mixins posing the in-game view recognise and hand their render state (or their model) to.
+See `DECISIONS.md`, section 12.
 
 Two things about the setup are worth knowing before touching it:
 
