@@ -7,6 +7,7 @@
  */
 package fr.clixmods.mcsc.mod;
 
+import fr.clixmods.mcsc.mod.scene.HiddenHud;
 import fr.clixmods.mcsc.mod.studio.Studio;
 import fr.clixmods.mcsc.mod.ui.MenuButtons;
 //? if fabric || quilt {
@@ -78,6 +79,7 @@ public final class MCSkinCreatorClient {
         LOGGER.info("MC Skin Creator {} loaded", version());
         MenuButtons.register();
         Studio.register();
+        Platform.leaveOutHud(HiddenHud::hidden);
     }
 
     /**

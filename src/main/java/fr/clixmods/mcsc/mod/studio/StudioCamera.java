@@ -12,6 +12,7 @@ import java.util.UUID;
 
 import com.mojang.authlib.GameProfile;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
+import fr.clixmods.mcsc.mod.scene.HiddenHud;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -101,6 +102,8 @@ public final class StudioCamera {
         this.client.options.setCameraType(CameraType.FIRST_PERSON);
         this.client.setCameraEntity(this.eye);
         GameCamera.hideHud(this.client, true);
+        // That flag gives way to an open screen for part of it, the chat for one.
+        HiddenHud.hide(true);
         away = true;
     }
 
@@ -127,6 +130,7 @@ public final class StudioCamera {
                 && this.borrowedEntity.level() == this.client.level;
         this.client.setCameraEntity(there ? this.borrowedEntity : this.client.player);
         GameCamera.hideHud(this.client, this.borrowedHud);
+        HiddenHud.hide(false);
         if (this.client.options.fov().get() != this.borrowedFov) {
             this.client.options.fov().set(this.borrowedFov);
         }

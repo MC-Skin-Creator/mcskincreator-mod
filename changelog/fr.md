@@ -53,6 +53,7 @@
 - Correction des commandes qui se chevauchaient ou disparaissaient autour de l'aperçu dans les petites fenêtres.
 - Correction de la Taille de l'interface qui revenait à la mauvaise valeur après un redimensionnement de la fenêtre avec l'éditeur ouvert.
 - Correction des textes de l'éditeur qui se voyaient à travers ses fenêtres, comme *Fond* par-dessus *Enregistrer un avatar*. (Minecraft 1.21.5 et moins.)
+- Correction de l'interface du jeu affichée par-dessus les vues *1re personne* et *En jeu* de l'éditeur. (Forge sur Minecraft 1.20 à 1.20.4.)
 
 ## 0.6.0 — 2026-12-26
 

@@ -53,6 +53,7 @@
 - Fixed controls overlapping or missing around the preview in small windows.
 - Fixed the wrong GUI Scale coming back after resizing the window with the editor open.
 - Fixed texts of the editor showing through its windows, such as *Backdrop* over *Save an avatar*. (Minecraft 1.21.5 and earlier.)
+- Fixed the game's HUD showing over the *First person* and *In game* views of the editor. (Forge on Minecraft 1.20 to 1.20.4.)
 
 ## 0.6.0 — 2026-12-26
 

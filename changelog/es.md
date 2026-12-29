@@ -53,6 +53,7 @@
 - Corregidos los controles que se solapaban o desaparecían alrededor de la vista previa en ventanas pequeñas.
 - Corregido el Tamaño de interfaz, que volvía a un valor equivocado tras redimensionar la ventana con el editor abierto.
 - Corregidos los textos del editor que se veían a través de sus ventanas, como *Fondo* por encima de *Guardar un avatar*. (Minecraft 1.21.5 y anteriores.)
+- Corregida la interfaz del juego que se veía sobre las vistas *1.ª persona* y *En el juego* del editor. (Forge en Minecraft 1.20 a 1.20.4.)
 
 ## 0.6.0 — 2026-12-26
 

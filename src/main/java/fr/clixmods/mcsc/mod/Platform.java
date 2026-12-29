@@ -9,6 +9,7 @@ package fr.clixmods.mcsc.mod;
 
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 //? if fabric {
@@ -29,6 +30,9 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLPaths;
+*///?}
+//? if forge && <1.20.5 {
+/*import net.minecraftforge.client.event.RenderGuiEvent;
 *///?}
 //? if fabric && >=26.1 {
 /*import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -119,11 +123,28 @@ public final class Platform {
         //?} elif neoforge {
         /*ModLoadingContext.get().getActiveContainer().getEventBus()
                 .addListener((RegisterKeyMappingsEvent event) -> event.register(key.get()));
-        *///?} elif forge && >=1.21.6 {
+        *///?} elif forge && >=1.21.9 {
         /*RegisterKeyMappingsEvent.BUS.addListener(event -> event.register(key.get()));
+        *///?} elif forge && >=1.21.6 {
+        /*RegisterKeyMappingsEvent.getBus(FMLJavaModLoadingContext.get().getModBusGroup())
+                .addListener(event -> event.register(key.get()));
         *///?} elif forge {
         /*FMLJavaModLoadingContext.get().getModEventBus()
                 .addListener((RegisterKeyMappingsEvent event) -> event.register(key.get()));
+        *///?}
+    }
+
+    /**
+     * Leaves the game's HUD undrawn while {@code hidden}. For Forge up to 1.20.4 alone, which
+     * draws the HUD with a class of its own that {@code mixin/GuiMixin} never sees.
+     */
+    public static void leaveOutHud(BooleanSupplier hidden) {
+        //? if forge && <1.20.5 {
+        /*MinecraftForge.EVENT_BUS.addListener((RenderGuiEvent.Pre event) -> {
+            if (hidden.getAsBoolean()) {
+                event.setCanceled(true);
+            }
+        });
         *///?}
     }
 
