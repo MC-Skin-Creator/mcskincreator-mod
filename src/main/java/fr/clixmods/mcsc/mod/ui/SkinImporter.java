@@ -144,7 +144,7 @@ final class SkinImporter implements AutoCloseable {
                 }, task -> Minecraft.getInstance().execute(task));
     }
 
-    private record Attempt(ImportWindow.Choice choice, Project project, Component refusal) {
+    record Attempt(ImportWindow.Choice choice, Project project, Component refusal) {
     }
 
     private static boolean hasExtension(Path file, String extension) {
@@ -169,7 +169,8 @@ final class SkinImporter implements AutoCloseable {
         }
     }
 
-    private static Attempt attempt(String query) {
+    /** Looks a player up, or an image. Blocks, so never on the client thread. */
+    static Attempt attempt(String query) {
         try {
             PlayerSkins.Found found = PLAYERS.find(query);
             String name = found.player() ? found.name() : nameOf(found.name());

@@ -372,7 +372,7 @@ public final class EditorPreview {
         this.chrome.draw(new Paint(canvas(width, height, 1), -1, -1, 0L, null), 0.0F);
     }
 
-    private static ImageCanvas canvas(int width, int height, int scale) {
+    static ImageCanvas canvas(int width, int height, int scale) {
         ImageCanvas canvas = new ImageCanvas(width, height, scale);
         canvas.supply(Tiles.texture(), grain());
         if (MARK_IMAGE != null) {

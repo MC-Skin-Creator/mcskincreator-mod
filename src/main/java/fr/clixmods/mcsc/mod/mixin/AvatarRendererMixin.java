@@ -9,6 +9,7 @@
 package fr.clixmods.mcsc.mod.mixin;
 
 import fr.clixmods.mcsc.mod.scene.WorldPose;
+import fr.clixmods.mcsc.mod.studio.StudioFigure;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Avatar;
 import org.spongepowered.asm.mixin.Mixin;
@@ -57,7 +58,9 @@ public abstract class AvatarRendererMixin {
             at = @At("RETURN"))
     private void mcskincreator$poseForTheEditor(Avatar avatar, AvatarRenderState state,
                                                 float partialTick, CallbackInfo info) {
-        if (WorldPose.applies(avatar.getUUID())) {
+        if (avatar instanceof StudioFigure figure) {
+            figure.pose(state);
+        } else if (WorldPose.applies(avatar.getUUID())) {
             WorldPose.apply(state);
         }
     }
@@ -66,6 +69,7 @@ public abstract class AvatarRendererMixin {
 /*package fr.clixmods.mcsc.mod.mixin;
 
 import fr.clixmods.mcsc.mod.scene.WorldPose;
+import fr.clixmods.mcsc.mod.studio.StudioFigure;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.state.PlayerRenderState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -84,7 +88,9 @@ public abstract class AvatarRendererMixin {
             at = @At("RETURN"))
     private void mcskincreator$poseForTheEditor(AbstractClientPlayer player, PlayerRenderState state,
                                                 float partialTick, CallbackInfo info) {
-        if (WorldPose.applies(player.getUUID())) {
+        if (player instanceof StudioFigure figure) {
+            figure.pose(state);
+        } else if (WorldPose.applies(player.getUUID())) {
             WorldPose.apply(state);
         }
     }

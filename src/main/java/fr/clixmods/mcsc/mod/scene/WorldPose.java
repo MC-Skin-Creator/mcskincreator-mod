@@ -10,6 +10,7 @@ package fr.clixmods.mcsc.mod.scene;
 
 import java.util.UUID;
 
+import fr.clixmods.mcsc.mod.studio.StudioFigure;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 
 /**
@@ -102,8 +103,9 @@ public final class WorldPose {
 
     /**
      * Where the arms go on the model bent from {@code state}: the editor's own figure
-     * carries them, the character in the world is told by its entity's number. Null, for
-     * everybody else and for the poses the game knows, leaves the model as it is.
+     * carries them, the character in the world and the studio's are told by their entity's
+     * number. Null, for everybody else and for the poses the game knows, leaves the model as
+     * it is.
      *
      * <p>Asked when the model is bent rather than noted when the state is filled in: a
      * shader pack fills in one state for the shadow and another for the picture.
@@ -113,8 +115,9 @@ public final class WorldPose {
             return posed.arms;
         }
         //? if >=1.21.2 {
-        if (subject != null && state instanceof AvatarRenderState avatar && avatar.id == entity) {
-            return pose.arms(seconds, playing);
+        if (state instanceof AvatarRenderState avatar) {
+            return subject != null && avatar.id == entity
+                    ? pose.arms(seconds, playing) : StudioFigure.armsOf(avatar.id);
         }
         //?}
         return null;

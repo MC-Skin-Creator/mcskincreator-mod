@@ -110,6 +110,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import fr.clixmods.mcsc.mod.skin.SkinBlend;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
 import fr.clixmods.mcsc.mod.skin.StackPreview;
+import fr.clixmods.mcsc.mod.studio.Studio;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
@@ -2370,6 +2371,10 @@ public class SkinCreatorScreen extends Screen {
         cards.add(new CardWindow.Card("export.mcskincreator.front",
                 "export.mcskincreator.front_detail", this::openFrontViewName));
         cards.addAll(this.pictures.cards());
+        if (this.minecraft.level != null) {
+            cards.add(new CardWindow.Card("export.mcskincreator.studio",
+                    "export.mcskincreator.studio_detail", this::openStudio));
+        }
 
         // Applying is what the window is for, so it leads, green and with the mark; the
         // files are the way round it, under a divider. Without a signed-in session there
@@ -2502,6 +2507,12 @@ public class SkinCreatorScreen extends Screen {
         } catch (IOException | RuntimeException cause) {
             MCSkinCreatorClient.LOGGER.warn("Reading back the applied skin failed", cause);
         }
+    }
+
+    /** Closes the editor on the game, which opens the studio at its next tick. */
+    private void openStudio() {
+        ScreenCompat.setScreen(this.minecraft, null);
+        Studio.ask();
     }
 
     private void openExportFolder() {

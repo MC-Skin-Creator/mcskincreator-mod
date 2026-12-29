@@ -11,6 +11,7 @@
 import fr.clixmods.mcsc.mod.scene.ModelFigure;
 import fr.clixmods.mcsc.mod.scene.PosedState;
 import fr.clixmods.mcsc.mod.scene.WorldPose;
+import fr.clixmods.mcsc.mod.studio.StudioFigure;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -36,7 +37,11 @@ public abstract class PlayerModelMixin {
     private void mcskincreator$poseForTheEditor(LivingEntity entity, float limbSwing, float limbSwingAmount,
                                                 float ageInTicks, float headYaw, float headPitch,
                                                 CallbackInfo info) {
-        if (WorldPose.applies(entity.getUUID())) {
+        if (entity instanceof StudioFigure figure) {
+            PosedState state = new PosedState();
+            figure.pose(state);
+            ModelFigure.pose((PlayerModel<?>) (Object) this, state);
+        } else if (WorldPose.applies(entity.getUUID())) {
             PosedState state = new PosedState();
             WorldPose.apply(state);
             ModelFigure.pose((PlayerModel<?>) (Object) this, state);

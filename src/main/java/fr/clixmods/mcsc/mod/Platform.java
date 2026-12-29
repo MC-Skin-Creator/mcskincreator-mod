@@ -9,18 +9,35 @@ package fr.clixmods.mcsc.mod;
 
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 //? if fabric {
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 //?} elif quilt {
 /*import org.quiltmc.loader.api.QuiltLoader;
 *///?} elif neoforge {
 /*import net.neoforged.fml.ModList;
+import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.common.NeoForge;
 *///?} else {
-/*import net.minecraftforge.fml.ModList;
+/*import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLPaths;
 *///?}
+//? if fabric && >=26.1 {
+/*import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+*///?} elif fabric {
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+//?} elif forge && <1.21.6 {
+/*import net.minecraftforge.common.MinecraftForge;
+*///?}
+import net.minecraft.client.KeyMapping;
 
 /**
  * What the mod asks of the loader it runs on, outside of hooking into the game.
@@ -68,6 +85,46 @@ public final class Platform {
         *///?} else {
         return Optional.empty();
         //?}
+    }
+
+    /**
+     * Runs {@code action} at the end of every tick of the client, in a world or not, paused or
+     * not. On Quilt, which has no event for it, {@code mixin/MinecraftMixin} calls the studio.
+     */
+    public static void onClientTick(Runnable action) {
+        //? if fabric {
+        ClientTickEvents.END_CLIENT_TICK.register(client -> action.run());
+        //?} elif neoforge {
+        /*NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> action.run());
+        *///?} elif forge && >=1.21.6 {
+        /*TickEvent.ClientTickEvent.Post.BUS.addListener(event -> action.run());
+        *///?} elif forge {
+        /*MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END) {
+                action.run();
+            }
+        });
+        *///?}
+    }
+
+    /**
+     * Adds a key to the game's controls. Called from the entry point; the key itself is only
+     * asked for when the loader is ready for it. On Quilt it is {@code mixin/OptionsMixin}.
+     */
+    public static void registerKey(Supplier<KeyMapping> key) {
+        //? if fabric && >=26.1 {
+        /*KeyMappingHelper.registerKeyMapping(key.get());
+        *///?} elif fabric {
+        KeyBindingHelper.registerKeyBinding(key.get());
+        //?} elif neoforge {
+        /*ModLoadingContext.get().getActiveContainer().getEventBus()
+                .addListener((RegisterKeyMappingsEvent event) -> event.register(key.get()));
+        *///?} elif forge && >=1.21.6 {
+        /*RegisterKeyMappingsEvent.BUS.addListener(event -> event.register(key.get()));
+        *///?} elif forge {
+        /*FMLJavaModLoadingContext.get().getModEventBus()
+                .addListener((RegisterKeyMappingsEvent event) -> event.register(key.get()));
+        *///?}
     }
 
     /** The mod version as the loader read it from the mod's metadata file. */
