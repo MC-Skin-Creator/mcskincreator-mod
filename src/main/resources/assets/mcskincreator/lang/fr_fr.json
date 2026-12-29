@@ -355,7 +355,6 @@
   "credits.mcskincreator.work": "%s, par %s (%s) — %s",
   "credits.mcskincreator.nothing_to_credit": "Tout ce qui est empilé ici est dessiné par MC Skin Creator lui-même.",
   "window.mcskincreator.color": "Couleur",
-  "setting.mcskincreator.lightness": "Clarté",
   "gui.mcskincreator.color_original": "D'origine",
   "gui.mcskincreator.color_original.tooltip": "Remettre la couleur dans laquelle l'élément a été dessiné",
   "color.mcskincreator.main": "Principale",

@@ -152,6 +152,11 @@ public final class GameCanvas implements Canvas {
         this.graphics.fill(x, y, x + width, y + height, argb);
     }
 
+    @Override
+    public void gradient(int x, int y, int width, int height, int top, int bottom) {
+        this.graphics.fillGradient(x, y, x + width, y + height, top, bottom);
+    }
+
     /** Text with the game's own one pixel shadow — not a copy of the site's two. */
     @Override
     public void text(Component text, int x, int y, int argb) {

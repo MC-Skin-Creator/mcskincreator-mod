@@ -49,6 +49,12 @@ public interface Canvas {
     /** Fills a rectangle. Alpha is honoured, which is what draws the window backdrop. */
     void fill(int x, int y, int width, int height, int argb);
 
+    /**
+     * A rectangle going from one colour at the top to another at the bottom. For choosing a
+     * colour from, and for nothing of the interface's own: its materials are flat.
+     */
+    void gradient(int x, int y, int width, int height, int top, int bottom);
+
     /** Text with the game's own one pixel shadow — not a copy of the site's two. */
     void text(Component text, int x, int y, int argb);
 

@@ -18,7 +18,8 @@ import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Paint;
 
 /**
- * A window that lists whole skins, and stands beside the scene instead of over it.
+ * A window that stands beside the scene instead of over it: one that lists whole skins, or
+ * {@link ColorWindow}, which has no entries and shows its colour on the figure all the same.
  *
  * <p>Pointing at an entry shows it on the figure, so the figure has to be in sight: the
  * window takes the library's place, as the site's own panels do, and

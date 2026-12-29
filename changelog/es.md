@@ -20,6 +20,7 @@
 - Añadida la apertura de un proyecto `.json` guardado aquí o en la web, soltándolo sobre la ventana del juego o desde la carpeta de importación. Se convierte en una skin nueva en *Mis skins*, y se te avisa si alguno de sus elementos ya no está en la biblioteca.
 - Añadido el dibujo sobre la textura de la skin: lápiz, goma, bote de pintura, cuentagotas, líneas, rectángulos y herramienta de sombreado, con varios tamaños de pincel, un espejo izquierda/derecha y tus últimos colores. Elige la vista *Textura* o *Ambos*, y acerca con la rueda.
 - Añadida la pintura directamente sobre el personaje en 3D, en la vista *Ambos*. *Solo externa* y *Solo interna* limitan el pincel a la ropa o a la piel de debajo.
+- Añadido un selector de color para los elementos, el pincel y el *Fondo*: un cuadro para elegir el tono a ojo, una barra para cambiar de matiz y tus últimos colores. Se abre junto al personaje: ves cómo cambia el color en tu skin mientras lo eliges.
 - Añadido un menú *Tamaño* en la barra superior, para agrandar o reducir el editor sin tocar el Tamaño de interfaz del juego. *Auto* sigue a tu ventana.
 
 ### Mejoras

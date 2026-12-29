@@ -81,7 +81,6 @@ import fr.clixmods.mcsc.mod.ui.panel.TopBar;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 import fr.clixmods.mcsc.mod.ui.window.AboutWindow;
-import fr.clixmods.mcsc.mod.ui.window.BackdropColorWindow;
 import fr.clixmods.mcsc.mod.ui.window.CardWindow;
 import fr.clixmods.mcsc.mod.ui.window.ColorWindow;
 import fr.clixmods.mcsc.mod.ui.window.ConfirmWindow;
@@ -374,7 +373,7 @@ public class SkinCreatorScreen extends Screen {
             this.scene = new ScenePanel(new TextureEditor(this.preview, this.painting), new PlayerFigure(this.preview),
                     new GameCamera(Minecraft.getInstance()),
                     new GameLandscape(), backdropSettings,
-                    () -> open(new BackdropColorWindow(backdropSettings)),
+                    () -> open(ColorWindow.ofBackdrop(backdropSettings, this.painting.recent())),
                     this::relayout, () -> this.hoveredLabel);
             this.importer = new SkinImporter(this.minecraft, this::relayout, this::openProject);
             this.layers = new LayersPanel(this.project, this::picture,
@@ -914,7 +913,8 @@ public class SkinCreatorScreen extends Screen {
 
             @Override
             public void chooseColor() {
-                open(ColorWindow.ofBrush(SkinCreatorScreen.this.painting.brush()));
+                open(ColorWindow.ofBrush(SkinCreatorScreen.this.painting.brush(),
+                        SkinCreatorScreen.this.painting.recent()));
             }
 
             @Override
@@ -2122,7 +2122,7 @@ public class SkinCreatorScreen extends Screen {
      * is no longer in it — every change after the undo silently lost. It closes instead.
      */
     private void historyMoved() {
-        if (this.window instanceof ColorWindow) {
+        if (this.window instanceof ColorWindow color && color.ofLayer()) {
             closeWindow();
         } else {
             relayout();
@@ -2130,7 +2130,7 @@ public class SkinCreatorScreen extends Screen {
     }
 
     private void openColor(ElementLayer layer, String key) {
-        open(new ColorWindow(this.project, this.history, layer, key));
+        open(new ColorWindow(this.project, this.history, layer, key, this.painting.recent()));
     }
 
     /** Asks for a new name, then gives the library back. */

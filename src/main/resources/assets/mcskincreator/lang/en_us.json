@@ -355,7 +355,6 @@
   "credits.mcskincreator.work": "%s, by %s (%s) — %s",
   "credits.mcskincreator.nothing_to_credit": "Everything stacked here was drawn by MC Skin Creator itself.",
   "window.mcskincreator.color": "Colour",
-  "setting.mcskincreator.lightness": "Lightness",
   "gui.mcskincreator.color_original": "Original",
   "gui.mcskincreator.color_original.tooltip": "Put back the colour the element was drawn in",
   "color.mcskincreator.main": "Main",

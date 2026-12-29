@@ -17,19 +17,21 @@ import java.util.function.IntFunction;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
+import fr.clixmods.mcsc.mod.catalog.PickedColor;
 import fr.clixmods.mcsc.mod.catalog.Rgb;
 import fr.clixmods.mcsc.mod.export.Backdrop;
 import fr.clixmods.mcsc.mod.style.Metrics;
-import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.LivePicture;
 import fr.clixmods.mcsc.mod.ui.Paint;
+import fr.clixmods.mcsc.mod.ui.widget.ColorField;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
+import fr.clixmods.mcsc.mod.ui.widget.HexField;
+import fr.clixmods.mcsc.mod.ui.widget.HueStrip;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
 import fr.clixmods.mcsc.mod.ui.widget.Slider;
-import fr.clixmods.mcsc.mod.ui.widget.TextInput;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -40,18 +42,14 @@ import net.minecraft.network.chat.Component;
  * it can differ from what lands on disk but the size.
  */
 abstract class PictureWindow extends ModalWindow {
-    private static final int MAX_HEX_CHARS = 7;
-
     private final LivePicture preview;
     private final Runnable relayout;
-    private final TextInput hex;
+    private final PickedColor color;
+    private final HexField hex;
+    private final ColorField field;
+    private final HueStrip hues;
 
     private Backdrop.Kind backdrop;
-    /** The colour as it is chosen: hue, saturation, lightness. */
-    private final int[] hsl;
-    private int rgb;
-    /** True while the field is being rewritten from the sliders, so it does not answer itself. */
-    private boolean syncing;
     private Element swatchBeside;
 
     /**
@@ -63,10 +61,10 @@ abstract class PictureWindow extends ModalWindow {
         this.preview = preview;
         this.relayout = relayout;
         this.backdrop = backdrop.kind();
-        this.rgb = backdrop.rgb();
-        this.hsl = Rgb.toHsl(this.rgb);
-        this.hex = new TextInput(Component.literal(Rgb.format(this.rgb)), MAX_HEX_CHARS, this::typed);
-        syncField();
+        this.color = new PickedColor(backdrop.rgb(), rgb -> { });
+        this.hex = new HexField(this.color);
+        this.field = new ColorField(this.color);
+        this.hues = new HueStrip(this.color);
     }
 
     // ----------------------------------------------------------- the settings
@@ -128,39 +126,14 @@ abstract class PictureWindow extends ModalWindow {
     protected final List<Element> colorSettings(Canvas canvas) {
         this.swatchBeside = this.hex;
         this.hex.setBounds(0, 0, 0, Metrics.BUTTON_HEIGHT_COMPACT);
-        return List.of(this.hex,
-                slider(canvas, "setting.mcskincreator.hue", 0, 359, () -> this.hsl[0],
-                        value -> mix(0, value), value -> value + "°"),
-                slider(canvas, "setting.mcskincreator.saturation", 0, 100, () -> this.hsl[1],
-                        value -> mix(1, value), value -> value + "%"),
-                slider(canvas, "setting.mcskincreator.lightness", 0, 100, () -> this.hsl[2],
-                        value -> mix(2, value), value -> value + "%"));
+        // Two rows of the settings, in the place of three sliders with the strip under it.
+        this.field.setBounds(0, 0, 0, Metrics.SLIDER_BAR * 2 + Metrics.PAD);
+        this.hues.setBounds(0, 0, 0, Metrics.SLIDER_BAR);
+        return List.of(this.hex, this.field, this.hues);
     }
 
     protected final Backdrop backdrop() {
-        return new Backdrop(this.backdrop, this.rgb);
-    }
-
-    private void mix(int channel, int value) {
-        this.hsl[channel] = value;
-        this.rgb = Rgb.fromHsl(this.hsl[0], this.hsl[1], this.hsl[2]);
-        syncField();
-    }
-
-    private void typed(String text) {
-        if (this.syncing) {
-            return;
-        }
-        Rgb.parse(text).ifPresent(typed -> {
-            this.rgb = typed;
-            System.arraycopy(Rgb.toHsl(typed), 0, this.hsl, 0, 3);
-        });
-    }
-
-    private void syncField() {
-        this.syncing = true;
-        this.hex.setValue(Rgb.format(this.rgb));
-        this.syncing = false;
+        return new Backdrop(this.backdrop, this.color.rgb());
     }
 
     /** For a control whose choice changes which settings there are. */
@@ -229,7 +202,7 @@ abstract class PictureWindow extends ModalWindow {
             int x = this.swatchBeside.x() - size - Metrics.PAD_TIGHT;
             Surface.slot(canvas, x, this.swatchBeside.y(), size, size);
             canvas.fill(x + inset, this.swatchBeside.y() + inset, size - inset * 2, size - inset * 2,
-                    Rgb.argb(this.rgb));
+                    Rgb.argb(this.color.rgb()));
         }
     }
 

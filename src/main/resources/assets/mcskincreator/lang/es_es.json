@@ -355,7 +355,6 @@
   "credits.mcskincreator.work": "%s, por %s (%s) — %s",
   "credits.mcskincreator.nothing_to_credit": "Todo lo apilado aquí lo ha dibujado MC Skin Creator.",
   "window.mcskincreator.color": "Color",
-  "setting.mcskincreator.lightness": "Claridad",
   "gui.mcskincreator.color_original": "Original",
   "gui.mcskincreator.color_original.tooltip": "Restablecer el color con el que se dibujó el elemento",
   "color.mcskincreator.main": "Principal",
