@@ -489,6 +489,15 @@ convert <site's file>.webp -filter Lanczos -resize 1280x -strip -interlace JPEG 
 
 then name it in `SceneBackdrop` and in the three lang files.
 
+Reading one takes a tenth of a second or more, during which the scene showed its flat
+ground: a black flash each time the editor opened on a landscape. Showing the player's own
+colour instead was tried, and flashes just as much. Each landscape therefore has a sketch,
+32 by 18 pixels and 1.5 kB, read on the spot and shown blurred until the picture is there:
+
+```sh
+convert <id>.jpg -filter box -resize 32x18! -strip -define png:color-type=2 -depth 8 <id>_small.png
+```
+
 ### The editor pauses a single-player game
 
 `isPauseScreen()` returned false, which nobody noticed while the scene was a figure on a

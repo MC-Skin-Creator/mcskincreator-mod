@@ -18,8 +18,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -67,6 +70,37 @@ class SceneBackdropTest {
             }
         }
         assertTrue(weight < MAX_WEIGHT, "the landscapes weigh " + weight + " bytes");
+    }
+
+    /** Else the scene would flash one landscape before showing another. */
+    @Test
+    void everySketchIsClosestToThePictureItStandsFor() throws IOException {
+        Map<SceneBackdrop, int[]> pictures = new EnumMap<>(SceneBackdrop.class);
+        for (SceneBackdrop landscape : landscapes()) {
+            pictures.put(landscape, pixels(landscape.picturePath()));
+        }
+        for (SceneBackdrop landscape : landscapes()) {
+            int[] sketch = pixels(landscape.sketchPath());
+            assertSame(landscape, landscapes().stream()
+                    .min(Comparator.comparingLong(other -> apart(sketch, pictures.get(other)))).orElseThrow());
+        }
+    }
+
+    private static long apart(int[] one, int[] other) {
+        long apart = 0;
+        for (int pixel = 0; pixel < one.length; pixel++) {
+            for (int shift = 0; shift < 24; shift += 8) {
+                apart += Math.abs((one[pixel] >> shift & 0xFF) - (other[pixel] >> shift & 0xFF));
+            }
+        }
+        return apart;
+    }
+
+    private static int[] pixels(String path) throws IOException {
+        try (InputStream stream = SceneBackdropTest.class.getResourceAsStream(ASSETS + path)) {
+            assertNotNull(stream, path);
+            return LandscapePixels.read(stream, 32, 18).argb();
+        }
     }
 
     @ParameterizedTest

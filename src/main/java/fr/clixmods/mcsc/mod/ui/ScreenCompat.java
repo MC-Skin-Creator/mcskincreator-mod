@@ -11,6 +11,8 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 //? if fabric {
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 //?}
@@ -18,12 +20,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 //? if >=1.21.9 {
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.input.InputQuirks;
 //?}
 //? if >=26.3 {
 /*import com.mojang.blaze3d.Blaze3D;
-import com.mojang.blaze3d.platform.InputConstants;
 *///?} elif >=1.21.11 {
 import net.minecraft.util.Util;
 //?} else {
@@ -143,10 +143,65 @@ public final class ScreenCompat {
         *///?}
     }
 
+    /** Whether a key is the shortcut that selects a whole field. */
+    public static boolean isSelectAll(int key, int modifiers) {
+        return isEditShortcut('a', InputConstants.KEY_A, key, modifiers);
+    }
+
+    /** Whether a key is the copy shortcut. */
+    public static boolean isCopy(int key, int modifiers) {
+        return isEditShortcut('c', InputConstants.KEY_C, key, modifiers);
+    }
+
+    /** Whether a key is the cut shortcut. */
+    public static boolean isCut(int key, int modifiers) {
+        return isEditShortcut('x', InputConstants.KEY_X, key, modifiers);
+    }
+
+    /**
+     * Control, or command on macOS, and the key that types {@code letter}. The game names a
+     * key by where a US keyboard has it, so on an AZERTY one the key marked A is its Q: the
+     * letter decides, and the place only where the keyboard has no Latin letters.
+     */
+    private static boolean isEditShortcut(char letter, int place, int key, int modifiers) {
+        //? if >=1.21.9 {
+        boolean held = (modifiers & InputQuirks.EDIT_SHORTCUT_KEY_MODIFIER) != 0;
+        //?} else {
+        /*boolean held = Minecraft.getInstance() != null && Screen.hasControlDown();
+        *///?}
+        if (!held || hasShiftDown() || hasAltDown()) {
+            return false;
+        }
+        String name = keyName(key);
+        boolean latin = name.length() == 1 && Character.toLowerCase(name.charAt(0)) >= 'a'
+                && Character.toLowerCase(name.charAt(0)) <= 'z';
+        return latin ? Character.toLowerCase(name.charAt(0)) == letter : key == place;
+    }
+
+    /** What the player's keyboard calls a key, or nothing outside a running game. */
+    private static String keyName(int key) {
+        if (Minecraft.getInstance() == null) {
+            return "";
+        }
+        //? if >=26.3 {
+        /*return InputConstants.Type.KEYBOARD.getOrCreate(key).getDisplayName().getString();
+        *///?} else {
+        return InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
+        //?}
+    }
+
     /** What the system's clipboard holds, as text. */
     public static String clipboard() {
         Minecraft client = Minecraft.getInstance();
         return client == null ? "" : client.keyboardHandler.getClipboard();
+    }
+
+    /** Puts text on the system's clipboard. */
+    public static void copy(String text) {
+        Minecraft client = Minecraft.getInstance();
+        if (client != null) {
+            client.keyboardHandler.setClipboard(text);
+        }
     }
 
     /** Whether alt is held, asked the same way. */
@@ -173,7 +228,7 @@ public final class ScreenCompat {
             // Named by what it types without shift, which is not a digit on every keyboard.
             return '0';
         }
-        String name = InputConstants.Type.KEYBOARD.getOrCreate(key).getDisplayName().getString();
+        String name = keyName(key);
         return name.codePointCount(0, name.length()) == 1 ? name.codePointAt(0) : 0;
         *///?} else {
         return 0;

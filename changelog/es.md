@@ -30,7 +30,7 @@
 - Un panel plegado muestra ahora su nombre a lo largo de una barra fina. Haz clic en cualquier parte de la barra para volver a abrirlo.
 - La biblioteca muestra cada elemento una sola vez en lugar de cuatro, y el editor usa mucha menos memoria una vez abierto *Modelos*.
 - Pasar el ratón sobre una skin en *Modelos* o *Mis skins* la muestra ahora en el personaje, con sus capas al lado. Las dos se abren ahora a la izquierda y no delante del personaje, que puedes seguir girando y acercando.
-- Los campos de texto aceptan ahora texto pegado.
+- Los campos de texto aceptan ahora texto pegado, y Ctrl+A selecciona todo lo que contienen, para reemplazarlo, copiarlo, cortarlo o borrarlo.
 - El editor recuerda ahora tu *Fondo*, y te deja elegirlo también desde el menú principal.
 - El editor se lee mejor: los nombres, las categorías y los ajustes se escriben ahora hasta el doble de grandes, y el editor crece con tu ventana.
 - Todas las categorías de la biblioteca están ahora en una sola lista junto a los elementos, a un clic, en lugar de dos menús.

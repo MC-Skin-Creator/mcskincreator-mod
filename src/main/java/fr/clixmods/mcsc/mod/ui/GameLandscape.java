@@ -30,13 +30,18 @@ import net.minecraft.server.packs.resources.ResourceManager;
  * runs at a time: while the window is being dragged the scene changes size every frame,
  * and the picture already there, cropped to the new size, stands in until the next one.
  * The same goes for a change of landscape, which is why there is no flash of the flat
- * ground between two of them.
+ * ground between two of them. When there is none yet, a sketch of a few hundred pixels,
+ * small enough to be read on the spot, is spread over the scene in its place.
  *
  * <p>Everything but the reading runs on the client thread.
  */
 public final class GameLandscape implements Landscape {
     /** Past this many pixels a side the picture has nothing left to give, only weight. */
     private static final int MAX_SIDE = 2560;
+
+    /** The size the sketch is spread to: enough for its blur to look smooth. */
+    private static final int SKETCH_WIDTH = 320;
+    private static final int SKETCH_HEIGHT = 180;
 
     /** One picture at one size. */
     private record Request(SceneBackdrop landscape, int width, int height) {
@@ -57,6 +62,9 @@ public final class GameLandscape implements Landscape {
         }
         Request wanted = request(landscape, width, height);
         if (this.reading == null && !wanted.equals(this.shown)) {
+            if (this.shown == null) {
+                sketch(landscape);
+            }
             read(wanted);
         }
         if (this.shown != null) {
@@ -74,6 +82,23 @@ public final class GameLandscape implements Landscape {
                 Math.max(1, (int) Math.round(height * scale)));
     }
 
+    /** Shows the sketch at once. Without one the scene waits for the picture on its flat ground. */
+    private void sketch(SceneBackdrop landscape) {
+        try (InputStream stream = Minecraft.getInstance().getResourceManager().getResourceOrThrow(
+                MCSkinCreatorClient.id(landscape.sketchPath())).open();
+             NativeImage small = NativeImage.read(stream)) {
+            int[] argb = new int[small.getWidth() * small.getHeight()];
+            for (int pixel = 0; pixel < argb.length; pixel++) {
+                argb[pixel] = ImagePixels.get(small, pixel % small.getWidth(), pixel / small.getWidth());
+            }
+            this.texture.upload(image(new LandscapePixels(small.getWidth(), small.getHeight(), argb)
+                    .resized(SKETCH_WIDTH, SKETCH_HEIGHT)));
+            this.shown = new Request(landscape, SKETCH_WIDTH, SKETCH_HEIGHT);
+        } catch (IOException cause) {
+            MCSkinCreatorClient.LOGGER.warn("Could not read the sketch of {}", landscape, cause);
+        }
+    }
+
     private void read(Request request) {
         this.reading = request;
         Minecraft client = Minecraft.getInstance();
@@ -83,13 +108,15 @@ public final class GameLandscape implements Landscape {
     }
 
     private static NativeImage image(ResourceManager resources, Request request) {
-        LandscapePixels pixels;
         try (InputStream stream = resources.getResourceOrThrow(
                 MCSkinCreatorClient.id(request.landscape().picturePath())).open()) {
-            pixels = LandscapePixels.read(stream, request.width(), request.height());
+            return image(LandscapePixels.read(stream, request.width(), request.height()));
         } catch (IOException cause) {
             throw new UncheckedIOException(cause);
         }
+    }
+
+    private static NativeImage image(LandscapePixels pixels) {
         NativeImage image = new NativeImage(pixels.width(), pixels.height(), false);
         for (int y = 0; y < pixels.height(); y++) {
             for (int x = 0; x < pixels.width(); x++) {

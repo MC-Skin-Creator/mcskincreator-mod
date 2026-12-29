@@ -30,7 +30,7 @@
 - A folded panel now shows its name down a thin bar. Click anywhere on the bar to open it again.
 - The library shows each item once instead of four times, and the editor uses much less memory once *Models* is open.
 - Pointing at a skin in *Models* or *My skins* now shows it on the character, with its layers beside it. Both now open on the left instead of over the character, which you can still turn and zoom.
-- Text fields now accept pasted text.
+- Text fields now accept pasted text, and Ctrl+A selects everything in one, to replace, copy, cut or delete it.
 - The editor now remembers your *Backdrop*, and lets you choose it from the title screen too.
 - The editor is easier to read: names, categories and settings are now written up to twice as large, and the editor grows with your window.
 - Every category of the library is now in one list beside the elements, one click away, instead of two menus.
