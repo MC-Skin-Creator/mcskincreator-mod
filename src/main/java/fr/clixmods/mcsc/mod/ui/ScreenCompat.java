@@ -24,11 +24,15 @@ import net.minecraft.client.input.InputQuirks;
 //?}
 //? if >=26.3 {
 /*import com.mojang.blaze3d.Blaze3D;
+import org.lwjgl.sdl.SDLKeyboard;
 *///?} elif >=1.21.11 {
 import net.minecraft.util.Util;
 //?} else {
 /*import net.minecraft.Util;
 *///?}
+//? if <26.3 {
+import org.lwjgl.glfw.GLFW;
+//?}
 
 /**
  * The calls outside drawing whose names differ between the supported Minecraft versions.
@@ -158,36 +162,46 @@ public final class ScreenCompat {
         return isEditShortcut('x', InputConstants.KEY_X, key, modifiers);
     }
 
-    /**
-     * Control, or command on macOS, and the key that types {@code letter}. The game names a
-     * key by where a US keyboard has it, so on an AZERTY one the key marked A is its Q: the
-     * letter decides, and the place only where the keyboard has no Latin letters.
-     */
+    /** Control, or command on macOS, and the key that types {@code letter}. */
     private static boolean isEditShortcut(char letter, int place, int key, int modifiers) {
         //? if >=1.21.9 {
         boolean held = (modifiers & InputQuirks.EDIT_SHORTCUT_KEY_MODIFIER) != 0;
         //?} else {
         /*boolean held = Minecraft.getInstance() != null && Screen.hasControlDown();
         *///?}
-        if (!held || hasShiftDown() || hasAltDown()) {
-            return false;
-        }
+        return held && !hasShiftDown() && !hasAltDown() && types(letter, place, key);
+    }
+
+    /**
+     * Whether a key is the one marked {@code letter}. The game names a key by where a US
+     * keyboard has it, so on an AZERTY one the key marked A is its Q and the one marked Z its
+     * W: the letter decides, and the place only where the keyboard has no Latin letters.
+     *
+     * @param place the key a US keyboard has that letter on
+     */
+    static boolean types(char letter, int place, int key) {
         String name = keyName(key);
         boolean latin = name.length() == 1 && Character.toLowerCase(name.charAt(0)) >= 'a'
                 && Character.toLowerCase(name.charAt(0)) <= 'z';
         return latin ? Character.toLowerCase(name.charAt(0)) == letter : key == place;
     }
 
-    /** What the player's keyboard calls a key, or nothing outside a running game. */
+    /**
+     * What the player's keyboard writes with a key, or nothing outside a running game.
+     *
+     * <p>Asked of the window library, and not of {@code InputConstants}: the game keeps the
+     * first answer it gets, which is wrong once the player switches to another layout.
+     */
     private static String keyName(int key) {
-        if (Minecraft.getInstance() == null) {
+        if (Minecraft.getInstance() == null || key < 0) {
             return "";
         }
         //? if >=26.3 {
-        /*return InputConstants.Type.KEYBOARD.getOrCreate(key).getDisplayName().getString();
+        /*String name = SDLKeyboard.SDL_GetKeyName(SDLKeyboard.SDL_GetKeyFromScancode(key, (short) 0, false));
         *///?} else {
-        return InputConstants.Type.KEYSYM.getOrCreate(key).getDisplayName().getString();
+        String name = GLFW.glfwGetKeyName(key, -1);
         //?}
+        return name == null ? "" : name;
     }
 
     /** What the system's clipboard holds, as text. */

@@ -40,6 +40,7 @@
 - Correction des champs de texte de l'éditeur qui ignoraient tout ce que vous tapiez : la recherche de la bibliothèque, le nom d'un skin ou d'un export, et le code couleur. (Minecraft 26.3 et plus.)
 - Correction de la recherche de la bibliothèque qui manquait les noms accentués avant la réponse du serveur : taper `chatains` trouve « Châtains » tout de suite.
 - Correction d'*Annuler* et *Rétablir* qui laissaient le panneau *Calques* tel quel : les réglages ou les couleurs changés juste après pouvaient être perdus.
+- Correction de Ctrl+Z qui n'annulait pas sur les claviers AZERTY et QWERTZ.
 - Correction d'*Annuler* qui restait grisé après avoir masqué un calque ou déplacé un curseur.
 - Correction de neuf couleurs qui affichaient un nom interne, comme `icing` ou `web`, au lieu d'un libellé dans les réglages de couleur, sur les éléments des collections Halloween, Noël et Grand gel.
 - Correction des crédits des skins par défaut de Minecraft, comme Steve et Alex, qui disaient qu'ils ne sont pas publiés ici.

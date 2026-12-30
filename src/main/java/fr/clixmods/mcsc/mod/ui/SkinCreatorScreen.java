@@ -3041,7 +3041,7 @@ public class SkinCreatorScreen extends Screen {
             return false;
         }
 
-        if (control && key == InputConstants.KEY_Z) {
+        if (control && ScreenCompat.types('z', InputConstants.KEY_Z, key)) {
             if (shift) {
                 this.history.redo();
             } else {
@@ -3049,11 +3049,11 @@ public class SkinCreatorScreen extends Screen {
             }
             return true;
         }
-        if (control && key == InputConstants.KEY_Y) {
+        if (control && ScreenCompat.types('y', InputConstants.KEY_Y, key)) {
             this.history.redo();
             return true;
         }
-        if (control && key == InputConstants.KEY_S) {
+        if (control && ScreenCompat.types('s', InputConstants.KEY_S, key)) {
             openExport();
             return true;
         }
