@@ -22,6 +22,7 @@
 - Ajout de la peinture directement sur le personnage en 3D, dans l'affichage *Les deux*. *Externe seul* et *Interne seul* limitent le pinceau aux vêtements ou à la peau dessous.
 - Ajout d'un sélecteur de couleur pour les éléments, le pinceau et le *Fond* : un carré pour choisir la nuance à l'œil, une barre pour changer de teinte, et vos dernières couleurs. Il s'ouvre à côté du personnage : vous voyez la couleur changer sur votre skin pendant que vous la choisissez.
 - Ajout d'un menu *Taille* dans la barre du haut, pour agrandir ou réduire l'éditeur sans toucher à la Taille de l'interface du jeu. *Auto* suit votre fenêtre.
+- Ajout des *Skins automatiques* dans *Mes skins* : votre skin change tout seul la nuit, en armure, quand vous êtes blessé ou affamé, quand il pleut, sous l'eau, en feu, dans le Nether ou dans l'End. Vous seul voyez ces changements : les autres joueurs voient toujours le skin de votre compte Minecraft.
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.

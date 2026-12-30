@@ -22,6 +22,7 @@
 - Added painting straight on the character in 3D, in the *Both* view. *Outer only* and *Inner only* keep the brush to the clothes or to the skin under them.
 - Added a colour picker for the colours of the elements, the brush and the *Backdrop*: a square to pick a shade by eye, a bar to change the hue, and the colours you used lately. It opens beside the character, so you see the colour change on your skin as you choose it.
 - Added a *Size* menu to the top bar, to make the editor bigger or smaller without touching the game's GUI Scale. *Auto* follows your window.
+- Added *Automatic skins* in *My skins*: your skin changes by itself at night, in armour, when you are hurt or hungry, when it rains, under water, on fire, in the Nether or in the End. Only you see the changes: the other players keep seeing the skin of your Minecraft account.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

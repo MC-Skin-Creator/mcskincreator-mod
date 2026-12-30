@@ -27,7 +27,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Lets {@link AppliedSkin} answer for the player who has just applied a skin.
+ * Lets {@link AppliedSkin} answer for the player who has just applied a skin, or whose skin
+ * follows the game.
  *
  * <p>The only mixin in the mod, and it is here because the game offers no other way in.
  * A running client draws a player from the profile it was handed when it joined, and
