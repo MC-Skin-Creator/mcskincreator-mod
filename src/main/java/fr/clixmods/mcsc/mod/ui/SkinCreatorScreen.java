@@ -31,7 +31,6 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.Platform;
 import fr.clixmods.mcsc.mod.account.AccountSkin;
-import fr.clixmods.mcsc.mod.account.SkinPreparation;
 import fr.clixmods.mcsc.mod.account.WornSkin;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
@@ -784,7 +783,6 @@ public class SkinCreatorScreen extends Screen {
         if (this.window instanceof ImportWindow) {
             this.importer.tick(now);
         }
-        this.automatic.tick(this.window);
         if (this.settling != null) {
             settle(now);
         }
@@ -1671,7 +1669,6 @@ public class SkinCreatorScreen extends Screen {
             return;
         }
         this.sessionStarted = true;
-        this.automatic.offerToPutBack();
 
         CurrentProject.State state = CurrentProject.get();
         // A skin imported before the catalogue arrived is already the project in progress.
@@ -1713,9 +1710,7 @@ public class SkinCreatorScreen extends Screen {
     private void checkAccount(CurrentProject.State state) {
         CurrentProject.Account known = state == null ? null : state.account();
         User user = this.minecraft.getUser();
-        // While the rules' skins are being signed the account wears one of them, not a new skin.
-        if (CurrentProject.appliedThisSession() || user == null
-                || SkinPreparation.running() || SkinPreparation.unfinished()) {
+        if (CurrentProject.appliedThisSession() || user == null) {
             decide(known == null ? null : known.fingerprint(), known == null ? "" : known.address(), null);
             return;
         }

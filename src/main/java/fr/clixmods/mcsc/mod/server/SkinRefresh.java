@@ -57,7 +57,7 @@ public final class SkinRefresh {
     /** The server the plans belong to: a game that hosts its own worlds runs several in turn. */
     private static volatile MinecraftServer current;
 
-    static final ScheduledExecutorService LOOKUPS =
+    private static final ScheduledExecutorService LOOKUPS =
             Executors.newSingleThreadScheduledExecutor(task -> {
                 Thread thread = new Thread(task, "mcskincreator-profiles");
                 thread.setDaemon(true);
@@ -77,12 +77,12 @@ public final class SkinRefresh {
                         .then(word("texture")
                                 .then(word("model")
                                         .executes(SkinRefresh::askFor))));
-        AutomaticSkins.addTo(command);
+        LookExchange.addTo(command);
         dispatcher.register(command);
     }
 
     /** One word. 26.4 takes the game's own arguments alone, and a server given another does not start. */
-    static RequiredArgumentBuilder<CommandSourceStack, String> word(String name) {
+    private static RequiredArgumentBuilder<CommandSourceStack, String> word(String name) {
         //? if >=26.4 {
         /*return Commands.argument(name, StringArgument.word());
         *///?} else {
@@ -163,14 +163,14 @@ public final class SkinRefresh {
             plan.end();
             return;
         }
-        Property worn = AutomaticSkins.usual(player);
+        Property worn = Profiles.textures(player.getGameProfile());
         boolean seen = found != null && found.looksLike(worn == null ? null : SignedSkin.read(Profiles.value(worn)));
         SkinRequest wanted = plan.wanted();
         if (found != null && (wanted == null ? !seen : found.answers(wanted))) {
             plan.end();
             if (!seen) {
                 try {
-                    AutomaticSkins.setUsual(player, textures);
+                    SkinChange.apply(player, textures);
                     MCSkinCreator.LOGGER.info("Showing everyone the new skin of {}",
                             Profiles.name(player.getGameProfile()));
                 } catch (RuntimeException failure) {

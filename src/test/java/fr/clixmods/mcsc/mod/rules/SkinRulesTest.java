@@ -41,7 +41,9 @@ class SkinRulesTest {
         SkinRules rules = SkinRules.at(file());
         assertTrue(rules.enabled());
         assertFalse(rules.shown(), "nobody else sees them until the player asks");
+        assertTrue(rules.received());
         rules.setShown(true);
+        rules.setReceived(false);
         rules.put(NIGHT);
         rules.put(HURT);
         rules.put(HELMET);
@@ -52,6 +54,7 @@ class SkinRulesTest {
         assertEquals(List.of(NIGHT, HELMET, HURT), again.rules());
         assertFalse(again.enabled());
         assertTrue(again.shown());
+        assertFalse(again.received());
         assertEquals(List.of(), again.active());
     }
 

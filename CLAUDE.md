@@ -77,6 +77,8 @@ src/main/java/fr/clixmods/mcsc/mod/
 ├── project/                   what is being edited: the layer stack (catalogue elements and drawing
 │                               layers that carry their own pixels), its history, and the
 │                               project in progress that outlives the editor
+├── looks/                     the automatic skins of the other players: what the server says
+│                               they wear, and the pictures it takes
 ├── rules/                     the automatic skins: the player's rules, which one holds, and the
 │                               skins they wear, composed ahead of time
 ├── scene/                     how the character is looked at: the camera, the backdrop and
@@ -468,8 +470,8 @@ the entity route".
 
 ## Mixins
 
-There are **eight and three accessors**, and the bar for the next is the same one all of them
-cleared: there is no public way in, and the alternative is worse. Five apply on every
+There are **nine and three accessors**, and the bar for the next is the same one all of them
+cleared: there is no public way in, and the alternative is worse. Six apply on every
 loader's client; the accessors on both sides, for the server half; and three, `ScreenMixin`,
 `ResourceManagerMixin` and `CommandsMixin`, on Quilt alone. Everything else the mod does, it does
 through public API. **A dedicated server applies the `mixins` list of the config and never the
@@ -484,14 +486,15 @@ way in is private on at least one target — `SkinManager#registerTextures` is
 package-private on 1.21.11 and private on 26.2, `PlayerInfo#skinLookup` is private on
 both, all checked with `javap`.
 
-Showing the automatic skins to the others goes through `account/SkinPreparation` (has Mojang
-sign each skin once), `account/ShownToOthers` (tells the server) and `server/AutomaticSkins`.
-`server/SkinRequest`, `SignedSkin` and `LookupPlan` are compiled into the Paper plugin too:
-they name no class the plugin does not have.
-
 The same class calls `rules/RuleWardrobe` at the end of the player's own `tick`, which has
 the same signature on every target: that is what makes the automatic skins follow the game
 without a tick event, which Quilt does not have.
+
+**`mixin/CommandSuggestionsMixin`** hands `looks/SkinExchange` the answers to its questions.
+Showing the automatic skins to the others goes through the completions of a command
+(`server/LookExchange`, `server/SharedLooks`): a question and an answer of up to 32500
+characters on every version and loader, without a packet of the mod's own. The public way to ask,
+`customSuggestion`, holds one question at a time and would drop those of a player who is typing.
 
 **`mixin/AvatarRendererMixin`** takes the return of
 `AvatarRenderer#extractRenderState` and poses the local player for the editor's in-game

@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -25,10 +24,8 @@ import com.mojang.blaze3d.platform.NativeImage;
 
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.Platform;
-import fr.clixmods.mcsc.mod.account.ShownToOthers;
-import fr.clixmods.mcsc.mod.account.SignedSkins;
-import fr.clixmods.mcsc.mod.account.SkinPreparation;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
+import fr.clixmods.mcsc.mod.looks.SkinExchange;
 import fr.clixmods.mcsc.mod.project.CurrentProject;
 import fr.clixmods.mcsc.mod.project.SavedSkin;
 import fr.clixmods.mcsc.mod.project.SkinLibrary;
@@ -37,6 +34,7 @@ import fr.clixmods.mcsc.mod.skin.GameSkins;
 import fr.clixmods.mcsc.mod.skin.ManagedTexture;
 import fr.clixmods.mcsc.mod.skin.PreviewSkin;
 import fr.clixmods.mcsc.mod.skin.SkinLook;
+import fr.clixmods.mcsc.mod.skin.SkinModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -49,7 +47,7 @@ import net.minecraft.network.chat.Component;
  * costs nothing. With no rule, or the switch off, {@link #tick} is the test of one field.
  *
  * <p>It replaces what this client draws. The other players go on seeing the skin of the
- * account, unless the player asked for more, see {@link ShownToOthers}. {@code skin/AppliedSkin} asks it, after
+ * account, unless the player asked for more, see {@link SkinExchange}. {@code skin/AppliedSkin} asks it, after
  * the editor's own preview and before a skin applied during this session.
  *
  * <p>Everything runs on the client thread, but for the reading and the composing.
@@ -59,8 +57,8 @@ public final class RuleWardrobe {
     private static final int TRIAL_TICKS = 200;
     private static final int TICKS_PER_SECOND = 20;
 
-    /** A skin ready to be worn, the document it was composed from, and what Mojang can sign. */
-    private record Ready(ManagedTexture texture, SkinLook look, JsonObject made, SkinPreparation.Wanted sheet) {
+    /** A skin ready to be worn, the document it was composed from, and what the others get of it. */
+    private record Ready(ManagedTexture texture, SkinLook look, JsonObject made, SkinExchange.Shared shared) {
     }
 
     private static final Map<String, Ready> READY = new HashMap<>();
@@ -80,6 +78,8 @@ public final class RuleWardrobe {
     private static int trialLeft;
 
     private static SkinRule worn;
+    /** What the others are to see, null for the usual skin. */
+    private static SkinExchange.Shared shared;
     private static SkinLook look;
     private static UUID wearer;
 
@@ -121,9 +121,7 @@ public final class RuleWardrobe {
     /** Once a tick of the player on this client, from {@code mixin/AbstractClientPlayerMixin}. */
     public static void tick(LocalPlayer player) {
         if (idle) {
-            if (ShownToOthers.showing()) {
-                ShownToOthers.tick(player, null, List.of());
-            }
+            shared = null;
             return;
         }
         SkinRules rules = SkinRules.get();
@@ -154,29 +152,22 @@ public final class RuleWardrobe {
             CHOOSER.reset();
             refresh();
         }
-        // A rule that is only being tried is nobody else's business: they are told nothing of it.
-        wear(rules.active().isEmpty() ? null
-                : CHOOSER.tick(rules.active(), SituationReader.of(player), rule -> READY.containsKey(rule.skinId())));
-        if (rules.shown() || ShownToOthers.showing()) {
-            Ready now = worn == null || !rules.shown() ? null : READY.get(worn.skinId());
-            ShownToOthers.tick(player, now == null ? null : now.sheet().look(), rules.shown() ? looks() : List.of());
+        if (rules.active().isEmpty()) {
+            wear(null);
+            shared = null;
+            return;
         }
+        wear(CHOOSER.tick(rules.active(), SituationReader.of(player), rule -> READY.containsKey(rule.skinId())));
+        Ready now = worn == null || !rules.shown() ? null : READY.get(worn.skinId());
+        shared = now == null ? null : now.shared();
     }
 
-    private static List<String> looks() {
-        return READY.values().stream().map(ready -> ready.sheet().look()).toList();
-    }
-
-    /** The skins of the rules that Mojang has not signed yet, each once. */
-    public static List<SkinPreparation.Wanted> unsigned() {
-        UUID account = GameSkins.localId(Minecraft.getInstance());
-        Map<String, SkinPreparation.Wanted> missing = new LinkedHashMap<>();
-        for (Ready ready : READY.values()) {
-            if (SignedSkins.get().of(account, ready.sheet().look()) == null) {
-                missing.putIfAbsent(ready.sheet().look(), ready.sheet());
-            }
-        }
-        return List.copyOf(missing.values());
+    /**
+     * What the other players are to see on this one, or null for the usual skin. A rule that
+     * is only being tried changes nothing of it.
+     */
+    public static SkinExchange.Shared shared() {
+        return shared;
     }
 
     private static void wear(SkinRule rule) {
@@ -291,8 +282,7 @@ public final class RuleWardrobe {
         SkinRule before = worn;
         discard(id);
         READY.put(id, new Ready(texture, new SkinLook(texture.id(), null, composed.model()), document,
-                new SkinPreparation.Wanted(SkinPreparation.look(composed.sheet(), composed.model()),
-                        composed.sheet(), composed.model())));
+                SkinExchange.Shared.of(composed.image(), composed.model() == SkinModel.SLIM)));
         if (before != null && before.skinId().equals(id)) {
             // Worn right now: the new version takes the place of the old one on the spot.
             wear(before);

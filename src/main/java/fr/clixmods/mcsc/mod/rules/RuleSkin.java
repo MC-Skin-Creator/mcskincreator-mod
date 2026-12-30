@@ -19,6 +19,7 @@ import fr.clixmods.mcsc.mod.project.Layer;
 import fr.clixmods.mcsc.mod.project.SavedSkin;
 import fr.clixmods.mcsc.mod.project.SkinProject;
 import fr.clixmods.mcsc.mod.remote.McscApi;
+import fr.clixmods.mcsc.mod.server.SkinImage;
 import fr.clixmods.mcsc.mod.skin.Composite;
 import fr.clixmods.mcsc.mod.skin.ProjectJson;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
@@ -29,7 +30,11 @@ import fr.clixmods.mcsc.mod.skin.SkinModel;
  * <p>The editor composes out of its own textures, which are gone once it closes. The pixels
  * come from the cache on disk here, and from the site only when that has none.
  */
-record RuleSkin(byte[] sheet, SkinModel model) {
+record RuleSkin(byte[] sheet, SkinModel model, SkinImage image) {
+    private RuleSkin(byte[] sheet, SkinModel model) {
+        this(sheet, model, SkinImage.of(sheet));
+    }
+
     /**
      * Composes {@code skin}. Not to be called on the client thread: it reads files.
      *

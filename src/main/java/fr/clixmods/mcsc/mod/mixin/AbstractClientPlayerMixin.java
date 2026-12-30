@@ -7,6 +7,7 @@
  */
 package fr.clixmods.mcsc.mod.mixin;
 
+import fr.clixmods.mcsc.mod.looks.SkinExchange;
 import fr.clixmods.mcsc.mod.rules.RuleWardrobe;
 import fr.clixmods.mcsc.mod.skin.AppliedSkin;
 import fr.clixmods.mcsc.mod.skin.GameSkins;
@@ -90,6 +91,7 @@ public abstract class AbstractClientPlayerMixin {
     private void mcskincreator$followTheRules(CallbackInfo info) {
         if ((Object) this instanceof LocalPlayer player) {
             RuleWardrobe.tick(player);
+            SkinExchange.tick(player);
         }
     }
 }

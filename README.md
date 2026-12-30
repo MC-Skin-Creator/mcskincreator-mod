@@ -156,9 +156,9 @@ reconnecting.
   the new skins as well. Players with the mod can join any server.
 - A player who changed skin some other way, on the website for instance, can type
   `/mcskincreator refresh`.
-- **Automatic skins**: players who chose to are seen with a skin that follows the game, at night or
-  when their health is low for instance. To refuse it, set `"automaticSkins"` to `false` in
-  `config/mcskincreator/server.json` and restart.
+- **Automatic skins**: the players who chose to are seen with a skin that follows the game, at night
+  or when their health is low for instance, by those who have the mod too. To refuse it, set
+  `"automaticSkins"` to `false` in `config/mcskincreator/server.json` and restart.
 - The server must be able to reach `sessionserver.mojang.com`, as it does to let players in.
 - **Offline mode**: nothing happens, since the server does not know the players' accounts.
   Behind Velocity or BungeeCord, install it on the servers behind the proxy, with player

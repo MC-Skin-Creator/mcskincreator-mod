@@ -8,10 +8,9 @@ that is a bug to report.
 
 ## What the mod reads
 
-The session's **access token**, and nothing else of the session. It is read when a skin is
-sent to your account, which starts from a button and from nothing else: **Apply** in the
-export window, or **Prepare and show them** for the automatic skins, see below. Never at
-startup.
+The session's **access token**, and nothing else of the session. It is read when you
+press **Apply** in the export window, and at no other moment: not at startup, not on
+a timer, not in the background.
 
 - [`GameSession`](src/main/java/fr/clixmods/mcsc/mod/account/GameSession.java) is the
   only code that reads it. It is package-private, so nothing outside
@@ -31,15 +30,8 @@ https://api.minecraftservices.com/minecraft/profile/skins
 That is the call the official launcher makes to change a skin. It is a single constant,
 [`MojangSkins.ENDPOINT`](src/main/java/fr/clixmods/mcsc/mod/account/MojangSkins.java),
 and `Authorization` is set in one place in the whole code base, the request built in
-that same file. **Apply** sends one skin, a minute at least after the one before.
-
-**Showing your automatic skins to the other players is the one press that sends several.**
-Mojang signs only what an account wears, so
-[`SkinPreparation`](src/main/java/fr/clixmods/mcsc/mod/account/SkinPreparation.java) puts each
-skin on your account once, a minute apart, reads its signed public profile, then puts your own
-skin back. The window says so before it starts, and it can be stopped. Your own skin is written
-to `config/mcskincreator/skin-to-put-back.json` before anything is sent, so a game that stops
-halfway offers to put it back the next time the editor opens.
+that same file. Uploading happens once per press of the button, and the button locks
+between two uploads.
 
 ## What the mod never does with it
 
@@ -79,15 +71,19 @@ after Mojang has accepted a skin, and only to a server that lists that command.
   own, and only to the one their account wears.
 - **It cannot be flooded.** [`LookupPlan`](src/main/java/fr/clixmods/mcsc/mod/server/LookupPlan.java)
   allows one look every 5 seconds and 60 an hour for a player, whatever they send.
-- **It can also show skins that follow the game**, when the player asked for it. The client then
-  sends the property Mojang signed, in several `/mcskincreator keep` commands, and one short
-  `/mcskincreator wear` at each change
-  ([`ShownToOthers`](src/main/java/fr/clixmods/mcsc/mod/account/ShownToOthers.java)). It is the
-  text of a public profile. The server checks it with the same `SignedSkin`, so a player can only
-  wear what their own account has worn, and
-  [`WearPlan`](src/main/java/fr/clixmods/mcsc/mod/server/WearPlan.java) allows one change every
-  5 seconds and 240 an hour. A server refuses it all with `"automaticSkins": false` in
-  `config/mcskincreator/server.json`.
+- **It can also carry the skins that follow the game**, for the players who chose to show them. The
+  pixels then go to the server and from there to the players who have the mod, and nowhere else:
+  not to Mojang, not to the MC Skin Creator site. Nothing of the session goes with them.
+  - A player speaks for themselves alone, and
+    [`SkinImage`](src/main/java/fr/clixmods/mcsc/mod/server/SkinImage.java) takes 64 by 64 pixels
+    and nothing else: not a picture file, so there is no decoder to attack, and never more memory
+    than one skin. The client checks what it receives the same way.
+  - [`SharedLooks`](src/main/java/fr/clixmods/mcsc/mod/server/SharedLooks.java) bounds it: 16 images
+    kept for a player, one change a second, four images a second each way. All of it goes when the
+    player leaves, and nothing is written to disk.
+  - **Nobody checks what these skins show**, Mojang included. A player stops seeing them by
+    unticking *See the other players' automatic skins*. A server stops carrying them with
+    `"automaticSkins": false` in `config/mcskincreator/server.json`.
 - The server's only address is `https://sessionserver.mojang.com/session/minecraft/profile/`,
   through the game's own library, with the player's public UUID. It stores nothing.
 

@@ -7,8 +7,6 @@
  */
 package fr.clixmods.mcsc.mod.account;
 
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -85,9 +83,6 @@ public final class AccountSkin {
      */
     public static void apply(Minecraft client, byte[] sheet, SkinModel model) {
         byte[] png = toPng(sheet);
-        if (SkinPreparation.takesOver(client, png, model == SkinModel.SLIM)) {
-            return;
-        }
         synchronized (LOCK) {
             pending = new Pending(png, model == SkinModel.SLIM);
             if (armed) {
@@ -115,7 +110,10 @@ public final class AccountSkin {
             }
         }
         try {
-            upload(client, next.png(), next.slim())
+            // Read here and handed straight on: the token is an argument from this line to
+            // the request and is held nowhere in between.
+            String accessToken = GameSession.accessToken(client);
+            MojangSkins.upload(accessToken, next.png(), MojangSkins.variant(next.slim()))
                     .whenComplete((texture, failure) -> {
                         finished(client, next, failure);
                         if (failure == null) {
@@ -126,30 +124,6 @@ public final class AccountSkin {
         } catch (RuntimeException cause) {
             finished(client, next, cause);
         }
-    }
-
-    private static CompletableFuture<Optional<String>> upload(Minecraft client, byte[] png, boolean slim) {
-        // Read here and handed straight on: the token is an argument from this line to
-        // the request and is held nowhere in between.
-        String accessToken = GameSession.accessToken(client);
-        return MojangSkins.upload(accessToken, png, MojangSkins.variant(slim));
-    }
-
-    /** Sends one skin for {@link SkinPreparation}, which waits for {@link #cooldownLeft} itself. */
-    static CompletableFuture<Optional<String>> uploadNow(Minecraft client, byte[] png, boolean slim) {
-        return upload(client, png, slim).whenComplete((texture, failure) -> {
-            long now = System.currentTimeMillis();
-            SkinUploadException refusal = failure == null ? null : refusal(failure);
-            if (failure == null) {
-                COOLDOWN.lockAfterUpload(now);
-            } else if (refusal != null && refusal.reason() == SkinUploadException.Reason.RATE_LIMITED) {
-                COOLDOWN.lockUntilRetry(now, refusal.retryAfter().orElse(null));
-            }
-        });
-    }
-
-    static long cooldownLeft() {
-        return COOLDOWN.millisLeft(System.currentTimeMillis());
     }
 
     private static void finished(Minecraft client, Pending sent, Throwable failure) {
@@ -195,7 +169,7 @@ public final class AccountSkin {
     }
 
     /** A sheet as Mojang takes it, encoding the raw shape and leaving a PNG alone. */
-    static byte[] toPng(byte[] sheet) {
+    private static byte[] toPng(byte[] sheet) {
         if (Png.isPng(sheet)) {
             return sheet;
         }

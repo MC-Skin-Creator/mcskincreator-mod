@@ -76,9 +76,7 @@ final class Profiles {
     static GameProfile wearing(GameProfile profile, Property textures) {
         Multimap<String, Property> properties = ArrayListMultimap.create(properties(profile));
         properties.removeAll(TEXTURES);
-        if (textures != null) {
-            properties.put(TEXTURES, textures);
-        }
+        properties.put(TEXTURES, textures);
         //? if >=1.21.9 {
         return new GameProfile(profile.id(), profile.name(), new PropertyMap(properties));
         //?} else {

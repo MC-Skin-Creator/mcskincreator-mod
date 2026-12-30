@@ -34,11 +34,8 @@ public record SkinRequest(String texture, SkinModel model) {
     /** The command, and the word after it. */
     public static final String COMMAND = "mcskincreator";
     public static final String REFRESH = "refresh";
-
-    /** The words of the skins that follow the game: bring one in, and wear one of them. */
-    public static final String KEEP = "keep";
-    public static final String WEAR = "wear";
-    public static final String USUAL = "usual";
+    /** The word of the skins that follow the game, see {@code LookExchange}. */
+    public static final String LOOK = "look";
 
     /** SHA-256 in hexadecimal, which Mojang writes without its leading zeros. */
     private static final Pattern TEXTURE = Pattern.compile("[0-9a-f]{1,64}");
@@ -58,21 +55,6 @@ public record SkinRequest(String texture, SkinModel model) {
     /** What the client sends, without the slash. At most 90 characters, of the 256 allowed. */
     public String command() {
         return COMMAND + " " + REFRESH + " " + this.texture + " " + (this.model.slim() ? SLIM : CLASSIC);
-    }
-
-    /** What the client sends to wear a skin of its own that the server keeps, see {@code AutomaticSkins}. */
-    public String wearCommand() {
-        return COMMAND + " " + WEAR + " " + this.texture + " " + (this.model.slim() ? SLIM : CLASSIC);
-    }
-
-    /** What the client sends to wear the skin of the account again. */
-    public static String wearUsualCommand() {
-        return COMMAND + " " + WEAR + " " + USUAL;
-    }
-
-    /** One part of a skin for the server to keep. At most 220 characters. */
-    public static String keepCommand(int index, int count, String part) {
-        return COMMAND + " " + KEEP + " " + index + " " + count + " " + part;
     }
 
     /** The command's two arguments read back, or empty when they are not what a client sends. */

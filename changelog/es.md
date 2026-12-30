@@ -25,7 +25,7 @@
 - Añadido que los demás jugadores vean tu nueva skin al momento, sin que vuelvas a conectarte, en un servidor que también tenga el mod. Es opcional: los jugadores sin el mod pueden seguir entrando en ese servidor, y también ven las nuevas skins.
 - Añadido el comando `/mcskincreator refresh` en esos servidores, para cuando cambias de skin en otro sitio.
 - Añadidas las *Skins automáticas* en *Mis skins*: tu skin cambia sola de noche, con armadura, cuando estás herido o hambriento, cuando llueve, bajo el agua, en llamas, en el Nether o en el End. Solo tú ves los cambios, salvo que elijas mostrarlos.
-- Añadido *Mostrarlas a los demás jugadores* en las *Skins automáticas*: ven cambiar tu skin en los servidores que tienen MC Skin Creator y lo permiten. Antes, tu cuenta de Minecraft lleva cada skin durante un minuto, una sola vez, y luego vuelve la tuya. (No en servidores Paper.)
+- Añadido *Mostrar mis skins automáticas a los demás* en las *Skins automáticas*: en un servidor que tenga MC Skin Creator, los jugadores que también lo tengan ven cambiar tu skin. *Ver las skins automáticas de los demás* permite ocultar las suyas.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.

@@ -13,7 +13,8 @@
     "AbstractClientPlayerMixin",
     ${poseMixins},
     "GuiMixin",
-    "ClientPacketListenerMixin"
+    "ClientPacketListenerMixin",
+    "CommandSuggestionsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

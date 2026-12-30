@@ -161,35 +161,33 @@ is passed to; one that already shows the skin does nothing.
 ### The others see it follow the game
 
 A rule changes the skin many times in an evening, and Mojang takes one upload a minute at best.
-So nothing is sent to Mojang while playing.
+So the server carries the pixels itself, from one player with the mod to the others with the mod.
+Mojang is not asked anything, and the account is not touched.
 
-**A signed property is kept, and handed to the server at each change.** It carries a date and
-nobody reads it: neither the client nor the server, in the twelve authlib builds of the supported
-versions (4.0.43 to 13.0.85, the only field of the payload the session service reads is
-`textures`). What is checked is Mojang's signature and the texture's address by the clients, and
-the signature and the account by the server.
+**Rather than properties signed ahead of time.** A signed property has no expiry that anything
+checks, so each skin could be signed once and handed to the server at each change, and players
+without the mod would see it too. But Mojang signs only what an account wears: every skin would
+have to be put on the account for a minute, then the player's own put back. It was built and
+seen working against a stand-in for Mojang, and set aside for that. It remains the way to reach
+players without the mod.
 
-**Getting them signed changes the account.** Mojang signs what an account wears, so each skin is
-worn for a moment, once, and the player's own is put back. That is why it is asked for in a
-window of its own, why the original is on disk before the first upload, and why an account with
-a default skin is refused: there is no picture to put back.
+**The messages are completions of a command.** The game asks the server how a command could go on
+and gets a list back: a question and an answer, 32500 characters each way, the same packets from
+1.20 to 26.4, on every loader and through a proxy. Commands alone would not do: one holds 256
+characters up to 1.20.4, and the server has no way to answer. Packets of the mod's own were ruled
+out above, for `refresh`.
 
-**The property goes in several commands.** It is about 1200 characters, and a command holds 256
-up to 1.20.4. The parts are spaced by 25 ticks, since the game counts 20 for a command and
-disconnects at 200. They are sent once per connection, ahead of time; a change is one command.
+**The client asks, the server never pushes.** Once a second, "what changed since number N". That
+one question serves a change, a player who has just joined and one who comes back into sight, with
+no tracking of who sees whom. An image goes up once and down once to each player; after that a
+change is its SHA-256.
 
-**The server decides.** `keep` and `wear` are not in its commands when `server.json` refuses,
-and the client then sends nothing. A skin that shows low health is an advantage given away or a
-bluff, and that is for the server to allow.
+**The pixels, not a PNG.** 64 by 64 by 4 bytes, compressed. What arrives inflates to exactly that
+or is refused, and no image decoder runs on what a stranger sent. The body is made solid on
+arrival, as the game does with the skins it downloads, so a skin cannot make a player invisible.
 
-**Not on Paper.** Its API has `setPlayerProfile` and nothing under it, which respawns the player
-on their own screen: the world reloads and whatever is open closes. Once, after applying a skin,
-that is bearable. At each fall in health, in the middle of a fight or with the inventory open, it
-is not. The plugin does not list `wear`, so the client keeps the change to itself there.
-
-**What it does not do.** The cape in a kept property is the one worn the day it was signed. And
-the others see the character leave and come back within a tick at each change, as with any skin
-change; hence at most one every five seconds.
+**Three switches.** The player's to show theirs (off), the player's to see the others' (on), the
+server's to carry them (on). Nobody moderates these images, which is why the last two exist.
 
 The project's `SkinModel` goes up with the sheet as Mojang's `classic` or `slim`, so the arms
 are the width the skin was drawn for. The upload needs a PNG, and the composer answers

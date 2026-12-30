@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
+import fr.clixmods.mcsc.mod.looks.ReceivedLooks;
 import fr.clixmods.mcsc.mod.rules.RuleWardrobe;
 
 /**
@@ -170,7 +171,8 @@ public final class AppliedSkin {
         }
         UUID wearer = profileId;
         if (wearer == null || !wearer.equals(id) || !TEXTURE.isUploaded()) {
-            return null;
+            // Another player, or this one with nothing applied, of whom the server says nothing.
+            return ReceivedLooks.worn(id);
         }
         return new SkinLook(TEXTURE.id(), null, model);
     }
