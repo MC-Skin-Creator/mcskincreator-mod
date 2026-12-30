@@ -164,7 +164,7 @@ A rule changes the skin many times in an evening, and Mojang takes one upload a 
 So nothing is sent to Mojang while playing.
 
 **A signed property is kept, and handed to the server at each change.** It carries a date and
-nobody reads it: neither the client nor the server, in the nine authlib builds of the supported
+nobody reads it: neither the client nor the server, in the twelve authlib builds of the supported
 versions (4.0.43 to 13.0.85, the only field of the payload the session service reads is
 `textures`). What is checked is Mojang's signature and the texture's address by the clients, and
 the signature and the account by the server.
