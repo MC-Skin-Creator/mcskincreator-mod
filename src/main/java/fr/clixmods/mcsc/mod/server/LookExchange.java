@@ -74,8 +74,12 @@ final class LookExchange {
             current = new WeakReference<>(server);
             looks = new SharedLooks();
         }
-        looks.keepOnly(id -> server.getPlayerList().getPlayer(id) != null);
-        Optional<String> answer = looks.answer(player.getUUID(), builder.getRemaining(), System.currentTimeMillis());
+        long now = System.currentTimeMillis();
+        looks.keepOnly(id -> {
+            ServerPlayer here = server.getPlayerList().getPlayer(id);
+            return here == null ? null : here.connection;
+        }, now);
+        Optional<String> answer = looks.answer(player.getUUID(), player.connection, builder.getRemaining(), now);
         answer.ifPresent(builder::suggest);
         return builder.buildFuture();
     }

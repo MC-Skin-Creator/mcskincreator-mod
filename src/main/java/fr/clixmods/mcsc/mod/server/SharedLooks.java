@@ -12,8 +12,9 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.UUID;
-import java.util.function.Predicate;
+import java.util.function.Function;
 
 /**
  * Who wears what on this server, and the images it takes: what the players with the mod say,
@@ -25,7 +26,8 @@ import java.util.function.Predicate;
  * wear LOOK        ok, or send when the server has not got that image, or wait
  * wear usual       ok, or wait
  * put IMAGE        ok, or no
- * seen NUMBER      NUMBER PLAYER=LOOK PLAYER=usual ...   what changed since that number
+ * seen NUMBER      NUMBER PLAYER=LOOK PLAYER=usual ...   what changed since that number,
+ *                  up to the one answered: with too much for one answer, the rest is next
  * image NAME       the image, or wait, or nothing
  * </pre>
  *
@@ -57,7 +59,21 @@ final class SharedLooks {
     /** The least time between two images from one player, and between two to one player. */
     static final long BETWEEN_IMAGES = 250;
 
+    /**
+     * The longest an answer may be. The game writes a completion of 32767 characters at most,
+     * and a longer one would disconnect whoever asked.
+     */
+    static final int LONGEST = 30_000;
+    /** How long the others are told of somebody who left: far more than between two of their questions. */
+    static final long REMEMBERED = 60_000;
+
+    /** Somebody who left with a skin on, to be drawn as usual if they come back. */
+    private record Gone(long changed, long when) {
+    }
+
     private static final class Wearer {
+        /** The connection they are on: another one is somebody who left and came back. */
+        private final Object session;
         /** Images by name, the first in first. */
         private final Map<String, String> images = new LinkedHashMap<>();
         private WornLook look;
@@ -66,19 +82,27 @@ final class SharedLooks {
         private long nextChange;
         private long nextPut;
         private long nextImage;
+
+        private Wearer(Object session) {
+            this.session = session;
+        }
     }
 
     private final Map<UUID, Wearer> wearers = new HashMap<>();
+    private final Map<UUID, Gone> gone = new HashMap<>();
     private long changes;
 
-    /** Answers {@code question}, asked by {@code player}. Empty for one that means nothing. */
-    Optional<String> answer(UUID player, String question, long now) {
+    /**
+     * Answers {@code question}, asked by {@code player} on {@code session}, their connection.
+     * Empty for one that means nothing.
+     */
+    Optional<String> answer(UUID player, Object session, String question, long now) {
         int space = question.indexOf(' ');
         if (space < 0) {
             return Optional.empty();
         }
         String rest = question.substring(space + 1);
-        Wearer wearer = this.wearers.computeIfAbsent(player, id -> new Wearer());
+        Wearer wearer = this.wearers.computeIfAbsent(player, id -> new Wearer(session));
         return switch (question.substring(0, space)) {
             case WEAR -> wear(wearer, rest, now);
             case PUT -> Optional.of(put(wearer, rest, now));
@@ -138,14 +162,30 @@ final class SharedLooks {
         } catch (NumberFormatException malformed) {
             return Optional.empty();
         }
-        StringBuilder answer = new StringBuilder().append(this.changes);
-        this.wearers.forEach((id, wearer) -> {
-            // A number from the future is one of another run of the server: everything is new.
-            if (!id.equals(player) && wearer.changed > (since > this.changes ? 0 : since)) {
-                answer.append(' ').append(id).append('=').append(wearer.look == null ? USUAL : wearer.look.word());
+        // A number from the future is one of another run of the server: everything is new.
+        long from = since > this.changes ? 0 : since;
+        // By their number, so that an answer cut short says where the next one starts.
+        TreeMap<Long, String> news = new TreeMap<>();
+        this.gone.forEach((id, left) -> {
+            if (left.changed() > from && !id.equals(player)) {
+                news.put(left.changed(), id + "=" + USUAL);
             }
         });
-        return Optional.of(answer.toString());
+        this.wearers.forEach((id, wearer) -> {
+            if (wearer.changed > from && !id.equals(player)) {
+                news.put(wearer.changed, id + "=" + (wearer.look == null ? USUAL : wearer.look.word()));
+            }
+        });
+        long upTo = this.changes;
+        StringBuilder said = new StringBuilder();
+        for (Map.Entry<Long, String> change : news.entrySet()) {
+            if (said.length() + change.getValue().length() > LONGEST) {
+                upTo = news.lowerKey(change.getKey());
+                break;
+            }
+            said.append(' ').append(change.getValue());
+        }
+        return Optional.of(upTo + said.toString());
     }
 
     private String image(Wearer asking, String name, long now) {
@@ -167,8 +207,23 @@ final class SharedLooks {
         return now < next && next - now <= gap;
     }
 
-    /** Forgets the players who left, and their images with them. */
-    void keepOnly(Predicate<UUID> here) {
-        this.wearers.keySet().removeIf(id -> !here.test(id));
+    /**
+     * Forgets the players who left, and their images with them. One who is back already counts
+     * as well: they start again with their usual skin, and the others are told so.
+     *
+     * @param sessions the connection a player is on now, null for one who is not here
+     */
+    void keepOnly(Function<UUID, Object> sessions, long now) {
+        this.wearers.entrySet().removeIf(entry -> {
+            Wearer wearer = entry.getValue();
+            if (wearer.session == sessions.apply(entry.getKey())) {
+                return false;
+            }
+            if (wearer.look != null) {
+                this.gone.put(entry.getKey(), new Gone(++this.changes, now));
+            }
+            return true;
+        });
+        this.gone.values().removeIf(left -> now - left.when() > REMEMBERED);
     }
 }

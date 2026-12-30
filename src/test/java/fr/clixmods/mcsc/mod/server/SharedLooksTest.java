@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 class SharedLooksTest {
     private static final UUID ONE = new UUID(1, 1);
     private static final UUID TWO = new UUID(2, 2);
+    private static final Object SESSION = "the first connection";
 
     private final SharedLooks looks = new SharedLooks();
     private long now = 1_790_000_000_000L;
@@ -31,7 +32,7 @@ class SharedLooksTest {
     /** A question once every limit has passed. */
     private String ask(UUID player, String question) {
         this.now += SharedLooks.BETWEEN_CHANGES;
-        return this.looks.answer(player, question, this.now).orElse("");
+        return this.looks.answer(player, SESSION, question, this.now).orElse("");
     }
 
     private String wear(UUID player, SkinImage image) {
@@ -77,7 +78,7 @@ class SharedLooksTest {
         assertEquals("", ask(ONE, "wear nonsense"));
         assertEquals("", ask(ONE, "seen x"));
         assertEquals("", ask(ONE, "dance now"));
-        assertEquals(Optional.empty(), this.looks.answer(ONE, "wear", this.now));
+        assertEquals(Optional.empty(), this.looks.answer(ONE, SESSION, "wear", this.now));
     }
 
     @Test
@@ -85,11 +86,11 @@ class SharedLooksTest {
         SkinImage night = image(1);
         ask(ONE, "put " + night.packed());
         wear(ONE, night);
-        assertEquals("wait", this.looks.answer(ONE, "wear usual", this.now + 10).orElseThrow());
-        assertEquals("ok", this.looks.answer(ONE, "wear usual", this.now - 5_000_000).orElseThrow(),
+        assertEquals("wait", this.looks.answer(ONE, SESSION, "wear usual", this.now + 10).orElseThrow());
+        assertEquals("ok", this.looks.answer(ONE, SESSION, "wear usual", this.now - 5_000_000).orElseThrow(),
                 "a clock set back holds nobody");
-        assertEquals("ok", this.looks.answer(TWO, "put " + night.packed(), this.now).orElseThrow());
-        assertEquals("wait", this.looks.answer(TWO, "put " + night.packed(), this.now + 10).orElseThrow());
+        assertEquals("ok", this.looks.answer(TWO, SESSION, "put " + night.packed(), this.now).orElseThrow());
+        assertEquals("wait", this.looks.answer(TWO, SESSION, "put " + night.packed(), this.now + 10).orElseThrow());
     }
 
     @Test
@@ -110,9 +111,51 @@ class SharedLooksTest {
         SkinImage night = image(1);
         ask(ONE, "put " + night.packed());
         wear(ONE, night);
-        this.looks.keepOnly(id -> id.equals(TWO));
-        assertEquals("1", ask(TWO, "seen 0"));
+        this.looks.keepOnly(id -> id.equals(TWO) ? SESSION : null, this.now);
+        assertEquals("2 " + ONE + "=usual", ask(TWO, "seen 1"));
         assertEquals("-", ask(TWO, "image " + night.name()));
-        assertTrue(wear(ONE, night).equals("send"));
+        assertEquals("send", wear(ONE, night));
+
+        this.looks.keepOnly(id -> SESSION, this.now + SharedLooks.REMEMBERED * 2);
+        assertEquals("2", ask(TWO, "seen 1"), "and not talked of for ever");
+    }
+
+    @Test
+    void whoComesBackAtOnceIsDrawnAsUsual() {
+        SkinImage night = image(1);
+        ask(ONE, "put " + night.packed());
+        wear(ONE, night);
+        assertEquals("1 " + ONE + "=c" + night.name(), ask(TWO, "seen 0"));
+        // Gone and back between two questions: nobody saw them missing.
+        this.looks.keepOnly(id -> id.equals(ONE) ? "another connection" : SESSION, this.now);
+        assertEquals("2 " + ONE + "=usual", ask(TWO, "seen 1"));
+        ask(ONE, "put " + night.packed());
+        wear(ONE, night);
+        assertEquals("3 " + ONE + "=c" + night.name(), ask(TWO, "seen 2"));
+        assertTrue(ask(TWO, "seen 0").endsWith("=c" + night.name()), "the last word is the look they have");
+    }
+
+    @Test
+    void aCrowdTakesSeveralAnswersAndNobodyIsMissed() {
+        SkinImage night = image(1);
+        int crowd = 700;
+        for (int player = 1; player <= crowd; player++) {
+            UUID id = new UUID(9, player);
+            ask(id, "put " + night.packed());
+            wear(id, night);
+        }
+        java.util.Set<String> told = new java.util.HashSet<>();
+        String since = "0";
+        int answers = 0;
+        while (!since.equals(String.valueOf(crowd))) {
+            String answer = ask(TWO, "seen " + since);
+            assertTrue(answer.length() < 32_767, "what the game can write");
+            String[] words = answer.split(" ");
+            told.addAll(java.util.Arrays.asList(words).subList(1, words.length));
+            since = words[0];
+            assertTrue(++answers < 10, "it goes on");
+        }
+        assertEquals(crowd, told.size());
+        assertEquals(3, answers);
     }
 }
