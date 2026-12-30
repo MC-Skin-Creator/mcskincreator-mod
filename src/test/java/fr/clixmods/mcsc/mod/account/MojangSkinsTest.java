@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -104,5 +105,23 @@ class MojangSkinsTest {
         assertEquals(SkinUploadException.Reason.REFUSED,
                 new SkinUploadException(500, null).reason());
         assertTrue(new SkinUploadException(500, null).retryAfter().isEmpty());
+    }
+
+    @Test
+    void theAnswerNamesTheSkinNowWorn() {
+        String profile = "{\"id\":\"1\",\"name\":\"Someone\",\"skins\":["
+                + "{\"id\":\"a\",\"state\":\"INACTIVE\",\"url\":\"http://textures.minecraft.net/texture/0ld\"},"
+                + "{\"id\":\"b\",\"state\":\"ACTIVE\",\"url\":\"http://textures.minecraft.net/texture/ab12\","
+                + "\"variant\":\"SLIM\"}],\"capes\":[]}";
+
+        assertEquals(Optional.of("ab12"), MojangSkins.wornTexture(profile));
+    }
+
+    @Test
+    void anAnswerItCannotReadIsNotAFailure() {
+        for (String answer : new String[] {"", "{}", "[]", "nonsense", "{\"skins\":[]}", "{\"skins\":[{}]}",
+                "{\"skins\":[1]}", "{\"skins\":[{\"state\":\"ACTIVE\",\"url\":\"http://example.com/texture/ab12\"}]}"}) {
+            assertEquals(Optional.empty(), MojangSkins.wornTexture(answer), answer);
+        }
     }
 }

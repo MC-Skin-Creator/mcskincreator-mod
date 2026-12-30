@@ -114,7 +114,13 @@ public final class AccountSkin {
             // the request and is held nowhere in between.
             String accessToken = GameSession.accessToken(client);
             MojangSkins.upload(accessToken, next.png(), MojangSkins.variant(next.slim()))
-                    .whenComplete((nothing, failure) -> finished(client, next, failure));
+                    .whenComplete((texture, failure) -> {
+                        finished(client, next, failure);
+                        if (failure == null) {
+                            ServerNotice.accepted(client, texture.orElse(null),
+                                    next.slim() ? SkinModel.SLIM : SkinModel.WIDE);
+                        }
+                    });
         } catch (RuntimeException cause) {
             finished(client, next, cause);
         }

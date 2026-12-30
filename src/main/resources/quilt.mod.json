@@ -24,6 +24,7 @@
     },
     ${intermediate_mappings}
     "entrypoints": {
+      "main": "fr.clixmods.mcsc.mod.MCSkinCreator",
       "client": "fr.clixmods.mcsc.mod.MCSkinCreatorClient"
     },
     "depends": [
@@ -42,7 +43,7 @@
     ]
   },
   "minecraft": {
-    "environment": "client"
+    "environment": "*"
   },
   "mixin": [
     "mcskincreator.mixins.json",

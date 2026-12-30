@@ -35,9 +35,10 @@ import com.mojang.blaze3d.platform.NativeImage;
  * stands. It cannot drift: the only thing that replaces it is another upload, which
  * replaces the account skin in the same breath.
  *
- * <p>Other players are a different question, and not one a client-side mod can answer:
- * their clients read the profile from the server. They see the change when the profile
- * CDN hands it out, which is what the interface warns about before the upload.
+ * <p>Other players are a different question, and not one this class can answer: their
+ * clients read the profile from the server. A server that has the mod shows them the
+ * change at once, see {@code server/SkinRefresh}; on any other they see it when the player
+ * joins again, which is what the interface says before the upload.
  */
 public final class AppliedSkin {
     /** One texture for the session: applying again replaces its pixels in place. */

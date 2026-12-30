@@ -30,11 +30,11 @@ on your account in one click.
 - **Save a picture of your skin.** Export the skin file, an avatar in one of sixteen styles, a
   large render of the character, a GIF of them turning or a sheet of its frames.
 - **Wear it for real.** Apply the skin to your Minecraft account, classic or slim arms.
-  You see it on your own character right away, no restart. Other players see it a little
-  later, once Minecraft's servers catch up.
+  You see it on your own character right away, no restart. Other players see it when you
+  next join, or right away if [the server has the mod too](#on-a-server-optional).
 
-It is available in English, French and Spanish, and it only runs on your own game:
-nothing to install on a server, nothing changed for other players.
+It is available in English, French and Spanish. It runs on your own game: nothing has to be
+installed on a server.
 
 ## Your Minecraft session
 
@@ -141,6 +141,28 @@ jars end in `-forge.jar`.
 
 Drop the jar matching your Minecraft version and your loader into `.minecraft/mods/`. You know it is
 loaded when the title screen shows the **Skin Creator** panel against its right edge.
+
+### On a server (optional)
+
+A Minecraft server only learns a player's skin when they join. Put the mod on the server as
+well, and a player who applies a skin is seen with it by everyone within seconds, without
+reconnecting.
+
+1. Take the jar for the server's Minecraft version and loader: it is the same one players use.
+2. Drop it into the server's `mods/` folder. On Fabric, the server needs the Fabric API too.
+3. Restart the server. There is nothing to configure.
+
+- **Nobody has to have it.** Players without the mod can join a server that has it, and they see
+  the new skins as well. Players with the mod can join any server.
+- A player who changed skin some other way, on the website for instance, can type
+  `/mcskincreator refresh`.
+- The server must be able to reach `sessionserver.mojang.com`, as it does to let players in.
+- **Offline mode**: nothing happens, since the server does not know the players' accounts.
+  Behind Velocity or BungeeCord, install it on the servers behind the proxy, with player
+  information forwarding on.
+- **Paper, Spigot and Bukkit do not load mods**, so this does not work there.
+
+What the server does with it is in [`SECURITY.md`](SECURITY.md#what-the-mod-does-on-a-server).
 
 Jars come from the [releases](https://github.com/MC-Skin-Creator/mcskincreator-mod/releases)
 page, one per Minecraft version. **Releases** (`v0.2.0`) are the ones to use.

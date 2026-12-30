@@ -64,7 +64,7 @@ public final class Platform {
      */
     public static Optional<Path> unregisteredResources() {
         //? if quilt {
-        /*return QuiltLoader.getModContainer(MCSkinCreatorClient.MOD_ID).map(container -> container.rootPath());
+        /*return QuiltLoader.getModContainer(MCSkinCreator.MOD_ID).map(container -> container.rootPath());
         *///?} else {
         return Optional.empty();
         //?}
@@ -74,13 +74,13 @@ public final class Platform {
     public static String modVersion() {
         //? if fabric {
         return FabricLoader.getInstance()
-                .getModContainer(MCSkinCreatorClient.MOD_ID)
+                .getModContainer(MCSkinCreator.MOD_ID)
                 .map(container -> container.getMetadata().getVersion().getFriendlyString())
                 .orElse("unknown");
         //?} elif quilt {
         /*// Quilt throws rather than answer outside a running game - in the tests.
         try {
-            return QuiltLoader.getModContainer(MCSkinCreatorClient.MOD_ID)
+            return QuiltLoader.getModContainer(MCSkinCreator.MOD_ID)
                     .map(container -> container.metadata().version().raw())
                     .orElse("unknown");
         } catch (RuntimeException notLoaded) {
@@ -92,7 +92,7 @@ public final class Platform {
         if (mods == null) {
             return "unknown";
         }
-        return mods.getModContainerById(MCSkinCreatorClient.MOD_ID)
+        return mods.getModContainerById(MCSkinCreator.MOD_ID)
                 .map(container -> container.getModInfo().getVersion().toString())
                 .orElse("unknown");
         *///?} else {
@@ -101,7 +101,7 @@ public final class Platform {
         // answering null, and every later call fails to load the class: both are
         // LinkageErrors, and neither can happen once the game has loaded the mod.
         try {
-            return ModList.getModContainerById(MCSkinCreatorClient.MOD_ID)
+            return ModList.getModContainerById(MCSkinCreator.MOD_ID)
                     .map(container -> container.getModInfo().getVersion().toString())
                     .orElse("unknown");
         } catch (LinkageError notLoaded) {
