@@ -24,7 +24,8 @@
 - Ajout d'un menu *Taille* dans la barre du haut, pour agrandir ou réduire l'éditeur sans toucher à la Taille de l'interface du jeu. *Auto* suit votre fenêtre.
 - Ajout de l'affichage immédiat de votre nouveau skin chez les autres joueurs, sans vous reconnecter, sur un serveur qui a aussi le mod. C'est facultatif : les joueurs sans le mod peuvent toujours rejoindre ce serveur, et ils voient aussi les nouveaux skins.
 - Ajout de la commande `/mcskincreator refresh` sur un tel serveur, pour quand vous changez de skin ailleurs.
-- Ajout des *Skins automatiques* dans *Mes skins* : votre skin change tout seul la nuit, en armure, quand vous êtes blessé ou affamé, quand il pleut, sous l'eau, en feu, dans le Nether ou dans l'End. Vous seul voyez ces changements : les autres joueurs voient toujours le skin de votre compte Minecraft.
+- Ajout des *Skins automatiques* dans *Mes skins* : votre skin change tout seul la nuit, en armure, quand vous êtes blessé ou affamé, quand il pleut, sous l'eau, en feu, dans le Nether ou dans l'End. Vous seul voyez ces changements, sauf si vous choisissez de les montrer.
+- Ajout de *Les montrer aux autres joueurs* dans les *Skins automatiques* : ils voient votre skin changer sur les serveurs qui ont MC Skin Creator et l'autorisent. Votre compte Minecraft porte d'abord chaque skin pendant une minute environ, une seule fois, puis le vôtre est remis. (Pas sur les serveurs Paper.)
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.

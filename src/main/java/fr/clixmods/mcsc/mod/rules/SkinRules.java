@@ -40,6 +40,8 @@ public final class SkinRules {
     private final Path file;
     private List<SkinRule> rules = List.of();
     private boolean enabled = true;
+    /** Whether the player asked for the others to see them too. */
+    private boolean shown;
     private int revision;
 
     private SkinRules(Path file) {
@@ -66,6 +68,15 @@ public final class SkinRules {
 
     public boolean enabled() {
         return this.enabled;
+    }
+
+    public boolean shown() {
+        return this.shown;
+    }
+
+    public void setShown(boolean shown) {
+        this.shown = shown;
+        changed();
     }
 
     /** The rules that count: none while the switch is off. */
@@ -135,6 +146,8 @@ public final class SkinRules {
                     .getAsJsonObject();
             JsonElement on = json.get("enabled");
             this.enabled = on == null || on.getAsBoolean();
+            JsonElement shown = json.get("shown");
+            this.shown = shown != null && shown.getAsBoolean();
             List<SkinRule> kept = new ArrayList<>();
             for (JsonElement element : json.getAsJsonArray("rules")) {
                 SkinRule rule = rule(element.getAsJsonObject());
@@ -191,6 +204,7 @@ public final class SkinRules {
         JsonObject json = new JsonObject();
         json.addProperty("v", VERSION);
         json.addProperty("enabled", this.enabled);
+        json.addProperty("shown", this.shown);
         JsonArray list = new JsonArray();
         this.rules.forEach(rule -> list.add(json(rule)));
         json.add("rules", list);

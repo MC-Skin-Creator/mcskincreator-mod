@@ -65,6 +65,19 @@ public final class WornSkin {
                 });
     }
 
+    /** The whole public profile, with its signature, as Mojang answers it. */
+    static CompletableFuture<String> signedProfile(UUID profileId) {
+        String path = PROFILE + profileId.toString().replace("-", "") + "?unsigned=false";
+        return client().sendAsync(get(path), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+                .thenApply(response -> {
+                    if (response.statusCode() != 200) {
+                        throw new CompletionException(new IllegalStateException(
+                                "the session server answered HTTP " + response.statusCode()));
+                    }
+                    return response.body();
+                });
+    }
+
     /** The skin's pixels, as the texture server keeps them. */
     public static CompletableFuture<byte[]> download(String address) {
         return client().sendAsync(get(address), HttpResponse.BodyHandlers.ofByteArray())

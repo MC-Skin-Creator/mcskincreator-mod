@@ -95,7 +95,7 @@ that holds is worn (`rules/`, issue #122). It is a third override in `skin/Appli
 between the two above: the editor's preview covers it, and it covers an applied skin, which
 is the usual one it comes back to.
 
-- **On this client only**, and the window says so over the list.
+- **On this client, unless the player asks for more**, see "The others see it follow the game".
 - **Nothing is made while playing.** Each skin is composed off the client thread and
   uploaded when the rules or the skin change; a change is another texture's name.
 - **Two guards against flicker**: a threshold holds one heart or one drumstick longer than it
@@ -157,6 +157,39 @@ which Mojang does not know: the request ends there. Behind Velocity or BungeeCor
 offline mode too, but is forwarded the real UUID (version 4) and works. A proxy also hands every
 server behind it the profile of the first login, so the client says it again on each server it
 is passed to; one that already shows the skin does nothing.
+
+### The others see it follow the game
+
+A rule changes the skin many times in an evening, and Mojang takes one upload a minute at best.
+So nothing is sent to Mojang while playing.
+
+**A signed property is kept, and handed to the server at each change.** It carries a date and
+nobody reads it: neither the client nor the server, in the nine authlib builds of the supported
+versions (4.0.43 to 13.0.85, the only field of the payload the session service reads is
+`textures`). What is checked is Mojang's signature and the texture's address by the clients, and
+the signature and the account by the server.
+
+**Getting them signed changes the account.** Mojang signs what an account wears, so each skin is
+worn for a moment, once, and the player's own is put back. That is why it is asked for in a
+window of its own, why the original is on disk before the first upload, and why an account with
+a default skin is refused: there is no picture to put back.
+
+**The property goes in several commands.** It is about 1200 characters, and a command holds 256
+up to 1.20.4. The parts are spaced by 25 ticks, since the game counts 20 for a command and
+disconnects at 200. They are sent once per connection, ahead of time; a change is one command.
+
+**The server decides.** `keep` and `wear` are not in its commands when `server.json` refuses,
+and the client then sends nothing. A skin that shows low health is an advantage given away or a
+bluff, and that is for the server to allow.
+
+**Not on Paper.** Its API has `setPlayerProfile` and nothing under it, which respawns the player
+on their own screen: the world reloads and whatever is open closes. Once, after applying a skin,
+that is bearable. At each fall in health, in the middle of a fight or with the inventory open, it
+is not. The plugin does not list `wear`, so the client keeps the change to itself there.
+
+**What it does not do.** The cape in a kept property is the one worn the day it was signed. And
+the others see the character leave and come back within a tick at each change, as with any skin
+change; hence at most one every five seconds.
 
 The project's `SkinModel` goes up with the sheet as Mojang's `classic` or `slim`, so the arms
 are the width the skin was drawn for. The upload needs a PNG, and the composer answers

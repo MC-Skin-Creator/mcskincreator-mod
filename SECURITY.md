@@ -8,9 +8,10 @@ that is a bug to report.
 
 ## What the mod reads
 
-The session's **access token**, and nothing else of the session. It is read when you
-press **Apply** in the export window, and at no other moment: not at startup, not on
-a timer, not in the background.
+The session's **access token**, and nothing else of the session. It is read when a skin is
+sent to your account, which starts from a button and from nothing else: **Apply** in the
+export window, or **Prepare and show them** for the automatic skins, see below. Never at
+startup.
 
 - [`GameSession`](src/main/java/fr/clixmods/mcsc/mod/account/GameSession.java) is the
   only code that reads it. It is package-private, so nothing outside
@@ -30,8 +31,15 @@ https://api.minecraftservices.com/minecraft/profile/skins
 That is the call the official launcher makes to change a skin. It is a single constant,
 [`MojangSkins.ENDPOINT`](src/main/java/fr/clixmods/mcsc/mod/account/MojangSkins.java),
 and `Authorization` is set in one place in the whole code base, the request built in
-that same file. Uploading happens once per press of the button, and the button locks
-between two uploads.
+that same file. **Apply** sends one skin, a minute at least after the one before.
+
+**Showing your automatic skins to the other players is the one press that sends several.**
+Mojang signs only what an account wears, so
+[`SkinPreparation`](src/main/java/fr/clixmods/mcsc/mod/account/SkinPreparation.java) puts each
+skin on your account once, a minute apart, reads its signed public profile, then puts your own
+skin back. The window says so before it starts, and it can be stopped. Your own skin is written
+to `config/mcskincreator/skin-to-put-back.json` before anything is sent, so a game that stops
+halfway offers to put it back the next time the editor opens.
 
 ## What the mod never does with it
 
@@ -71,6 +79,15 @@ after Mojang has accepted a skin, and only to a server that lists that command.
   own, and only to the one their account wears.
 - **It cannot be flooded.** [`LookupPlan`](src/main/java/fr/clixmods/mcsc/mod/server/LookupPlan.java)
   allows one look every 5 seconds and 60 an hour for a player, whatever they send.
+- **It can also show skins that follow the game**, when the player asked for it. The client then
+  sends the property Mojang signed, in several `/mcskincreator keep` commands, and one short
+  `/mcskincreator wear` at each change
+  ([`ShownToOthers`](src/main/java/fr/clixmods/mcsc/mod/account/ShownToOthers.java)). It is the
+  text of a public profile. The server checks it with the same `SignedSkin`, so a player can only
+  wear what their own account has worn, and
+  [`WearPlan`](src/main/java/fr/clixmods/mcsc/mod/server/WearPlan.java) allows one change every
+  5 seconds and 240 an hour. A server refuses it all with `"automaticSkins": false` in
+  `config/mcskincreator/server.json`.
 - The server's only address is `https://sessionserver.mojang.com/session/minecraft/profile/`,
   through the game's own library, with the player's public UUID. It stores nothing.
 

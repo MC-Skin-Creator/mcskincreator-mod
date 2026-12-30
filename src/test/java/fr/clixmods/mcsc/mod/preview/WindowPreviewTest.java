@@ -245,7 +245,7 @@ class WindowPreviewTest {
     }
 
     private static ModalWindow automaticWindow(SkinRules rules) {
-        return new AutomaticSkinsWindow(rules, WindowPreviewTest::library, new SkinThumbnails(),
+        return new AutomaticSkinsWindow(rules, null, WindowPreviewTest::library, new SkinThumbnails(),
                 () -> rules.rules().isEmpty() ? null : rules.rules().get(1), id -> false, true,
                 new AutomaticSkinsWindow.Actions(() -> { }, rule -> { }, rule -> { }, () -> { }), skin -> { }, null);
     }

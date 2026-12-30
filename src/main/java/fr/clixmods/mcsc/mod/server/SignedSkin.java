@@ -32,7 +32,7 @@ import fr.clixmods.mcsc.mod.skin.SkinModel;
  * @param model   the arms it is worn with
  * @param cape    the cape's texture, or null without one
  */
-record SignedSkin(UUID owner, String texture, SkinModel model, String cape) {
+public record SignedSkin(UUID owner, String texture, SkinModel model, String cape) {
     /** Whether Mojang signed a property. */
     @FunctionalInterface
     interface Signature {
@@ -68,7 +68,7 @@ record SignedSkin(UUID owner, String texture, SkinModel model, String cape) {
     }
 
     /** What {@code value} says, believed or not, or null when it cannot be read. */
-    static SignedSkin read(String value) {
+    public static SignedSkin read(String value) {
         try {
             String json = new String(Base64.getDecoder().decode(value), StandardCharsets.UTF_8);
             JsonObject payload = JsonParser.parseString(json).getAsJsonObject();
@@ -84,7 +84,7 @@ record SignedSkin(UUID owner, String texture, SkinModel model, String cape) {
     }
 
     /** Whether this is the skin a client said it had just applied. */
-    boolean answers(SkinRequest wanted) {
+    public boolean answers(SkinRequest wanted) {
         return wanted.texture().equals(this.texture) && wanted.model() == this.model;
     }
 

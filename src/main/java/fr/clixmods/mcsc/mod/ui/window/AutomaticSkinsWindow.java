@@ -33,7 +33,7 @@ import net.minecraft.network.chat.Component;
  * The player's rules: which skin is worn when, from the first asked to the last.
  *
  * <p>What nobody would guess is written over the list rather than left to a tooltip: the
- * change is seen by the player alone. Pointing at a rule shows its skin on the figure, see
+ * change is seen by the player alone, unless they asked for more, see {@link Others}. Pointing at a rule shows its skin on the figure, see
  * {@link SideWindow}, and <em>Try</em> wears it in the world for a moment without waiting
  * for the night to fall.
  */
@@ -42,7 +42,23 @@ public class AutomaticSkinsWindow extends SideWindow<SavedSkin> {
     public record Actions(Runnable add, Consumer<SkinRule> edit, Consumer<SkinRule> tryOn, Runnable changed) {
     }
 
+    /** The part about the other players, or null where no skin can be signed for them. */
+    public interface Others {
+        boolean shown();
+
+        void show(boolean shown);
+
+        /** How far their skins are, or null when there is nothing to say. */
+        Component status();
+
+        /** What the button does about it, or null for no button. */
+        Component action();
+
+        void act();
+    }
+
     private final SkinRules rules;
+    private final Others others;
     private final Supplier<SkinsWindow.Library> library;
     private final SkinThumbnails thumbnails;
     private final Supplier<SkinRule> worn;
@@ -55,11 +71,12 @@ public class AutomaticSkinsWindow extends SideWindow<SavedSkin> {
      * @param failed  whether a skin, by its identifier, could not be made
      * @param inWorld whether there is a character to try a rule on
      */
-    public AutomaticSkinsWindow(SkinRules rules, Supplier<SkinsWindow.Library> library, SkinThumbnails thumbnails,
+    public AutomaticSkinsWindow(SkinRules rules, Others others, Supplier<SkinsWindow.Library> library, SkinThumbnails thumbnails,
                                 Supplier<SkinRule> worn, Predicate<String> failed, boolean inWorld,
                                 Actions actions, Consumer<SavedSkin> onPoint, ModalWindow returnsTo) {
         super("window.mcskincreator.automatic", returnsTo, onPoint);
         this.rules = rules;
+        this.others = others;
         this.library = library;
         this.thumbnails = thumbnails;
         this.worn = worn;
@@ -77,7 +94,7 @@ public class AutomaticSkinsWindow extends SideWindow<SavedSkin> {
 
     @Override
     protected int bandHeight(Canvas canvas, int width) {
-        return Metrics.CHECKBOX + Metrics.PAD;
+        return (Metrics.CHECKBOX + Metrics.PAD) * (this.others == null ? 1 : 2);
     }
 
     @Override
@@ -89,17 +106,33 @@ public class AutomaticSkinsWindow extends SideWindow<SavedSkin> {
                 }).fit(canvas);
         enabled.setBounds(left, top, Math.min(width, enabled.width()), Metrics.CHECKBOX);
         addChild(enabled);
+        if (this.others != null) {
+            Checkbox shown = new Checkbox(Component.translatable("automatic.mcskincreator.shown"),
+                    this.others::shown, this.others::show).fit(canvas);
+            shown.setBounds(left, top + Metrics.CHECKBOX + Metrics.PAD, Math.min(width, shown.width()),
+                    Metrics.CHECKBOX);
+            addChild(shown);
+        }
     }
 
     // ------------------------------------------------------------------ the list
 
-    private static final List<String> INTRODUCTION = List.of(
-            "automatic.mcskincreator.who", "automatic.mcskincreator.order");
+    /** Who sees the change, how far that is, and how the list is read. */
+    private List<Component> introduction() {
+        List<Component> lines = new ArrayList<>();
+        boolean shown = this.others != null && this.others.shown();
+        lines.add(Component.translatable(shown ? "automatic.mcskincreator.who_others" : "automatic.mcskincreator.who"));
+        if (shown && this.others.status() != null) {
+            lines.add(this.others.status());
+        }
+        lines.add(Component.translatable("automatic.mcskincreator.order"));
+        return lines;
+    }
 
-    private static int introductionHeight(Canvas canvas, int width) {
+    private int introductionHeight(Canvas canvas, int width) {
         int height = 0;
-        for (String key : INTRODUCTION) {
-            height += Prose.wrap(canvas, Component.translatable(key), width).size() * (canvas.lineHeight() + 1)
+        for (Component text : introduction()) {
+            height += Prose.wrap(canvas, text, width).size() * (canvas.lineHeight() + 1)
                     + Metrics.PAD;
         }
         return height;
@@ -170,14 +203,14 @@ public class AutomaticSkinsWindow extends SideWindow<SavedSkin> {
     protected void drawBody(Paint paint, int left, int top, int width) {
         Canvas canvas = paint.canvas();
         int cursorY = top;
-        int ink = Palette.INK;
-        for (String key : INTRODUCTION) {
-            for (String line : Prose.wrap(canvas, Component.translatable(key), width)) {
+        List<Component> introduction = introduction();
+        for (Component text : introduction) {
+            int ink = text == introduction.get(introduction.size() - 1) ? Palette.INK_MUTED : Palette.INK;
+            for (String line : Prose.wrap(canvas, text, width)) {
                 canvas.text(Component.literal(line), left, cursorY, ink);
                 cursorY += canvas.lineHeight() + 1;
             }
             cursorY += Metrics.PAD;
-            ink = Palette.INK_MUTED;
         }
         if (this.rules.rules().isEmpty()) {
             canvas.textWrapped(Component.translatable("automatic.mcskincreator.empty"), left, cursorY, width,
@@ -187,8 +220,13 @@ public class AutomaticSkinsWindow extends SideWindow<SavedSkin> {
 
     @Override
     protected List<PixelButton> footer(Canvas canvas, Runnable close) {
-        return List.of(new PixelButton(Component.translatable("automatic.mcskincreator.add"),
+        List<PixelButton> buttons = new ArrayList<>();
+        if (this.others != null && this.others.shown() && this.others.action() != null) {
+            buttons.add(new PixelButton(this.others.action(), PixelButton.Style.NORMAL, this.others::act));
+        }
+        buttons.add(new PixelButton(Component.translatable("automatic.mcskincreator.add"),
                 PixelButton.Style.PRIMARY, this.actions.add()));
+        return buttons;
     }
 
     /** One rule: its skin, when it is worn, and its buttons under them. */

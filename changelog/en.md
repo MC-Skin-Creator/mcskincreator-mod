@@ -24,7 +24,8 @@
 - Added a *Size* menu to the top bar, to make the editor bigger or smaller without touching the game's GUI Scale. *Auto* follows your window.
 - Added showing your new skin to the other players right away, without reconnecting, on a server that has the mod too. It is optional: players without the mod can still join that server, and they see the new skins as well.
 - Added the `/mcskincreator refresh` command on such a server, for when you change your skin somewhere else.
-- Added *Automatic skins* in *My skins*: your skin changes by itself at night, in armour, when you are hurt or hungry, when it rains, under water, on fire, in the Nether or in the End. Only you see the changes: the other players keep seeing the skin of your Minecraft account.
+- Added *Automatic skins* in *My skins*: your skin changes by itself at night, in armour, when you are hurt or hungry, when it rains, under water, on fire, in the Nether or in the End. Only you see the changes, unless you choose to show them.
+- Added *Show them to the other players* in *Automatic skins*: they see your skin change on the servers that have MC Skin Creator and allow it. Your Minecraft account wears each skin for about a minute first, once, then your own is put back. (Not on Paper servers.)
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

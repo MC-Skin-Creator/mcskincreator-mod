@@ -484,6 +484,11 @@ way in is private on at least one target — `SkinManager#registerTextures` is
 package-private on 1.21.11 and private on 26.2, `PlayerInfo#skinLookup` is private on
 both, all checked with `javap`.
 
+Showing the automatic skins to the others goes through `account/SkinPreparation` (has Mojang
+sign each skin once), `account/ShownToOthers` (tells the server) and `server/AutomaticSkins`.
+`server/SkinRequest`, `SignedSkin` and `LookupPlan` are compiled into the Paper plugin too:
+they name no class the plugin does not have.
+
 The same class calls `rules/RuleWardrobe` at the end of the player's own `tick`, which has
 the same signature on every target: that is what makes the automatic skins follow the game
 without a tick event, which Quilt does not have.

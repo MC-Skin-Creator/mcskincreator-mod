@@ -150,12 +150,15 @@ reconnecting.
 
 1. Take the jar for the server's Minecraft version and loader: it is the same one players use.
 2. Drop it into the server's `mods/` folder. On Fabric, the server needs the Fabric API too.
-3. Restart the server. There is nothing to configure.
+3. Restart the server.
 
 - **Nobody has to have it.** Players without the mod can join a server that has it, and they see
   the new skins as well. Players with the mod can join any server.
 - A player who changed skin some other way, on the website for instance, can type
   `/mcskincreator refresh`.
+- **Automatic skins**: players who chose to are seen with a skin that follows the game, at night or
+  when their health is low for instance. To refuse it, set `"automaticSkins"` to `false` in
+  `config/mcskincreator/server.json` and restart.
 - The server must be able to reach `sessionserver.mojang.com`, as it does to let players in.
 - **Offline mode**: nothing happens, since the server does not know the players' accounts.
   Behind Velocity or BungeeCord, install it on the servers behind the proxy, with player
