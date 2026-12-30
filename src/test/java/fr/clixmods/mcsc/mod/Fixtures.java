@@ -71,7 +71,14 @@ public final class Fixtures {
 
     /** The same ready-made stack, filed under {@code style}. */
     public static CatalogModel styled(CatalogModel model, SkinStyle style) {
-        return new CatalogModel(model.id(), model.name(), model.kind(), model.slim(), model.pieces(), style);
+        return new CatalogModel(model.id(), model.name(), model.kind(), model.slim(), model.pieces(), style,
+                model.credit());
+    }
+
+    /** The same ready-made stack, cut out of the work {@code credit} names. */
+    public static CatalogModel credited(CatalogModel model, String credit) {
+        return new CatalogModel(model.id(), model.name(), model.kind(), model.slim(), model.pieces(), model.style(),
+                credit);
     }
 
     private static CatalogCategory category(String id, String region, boolean single, String... itemIds) {

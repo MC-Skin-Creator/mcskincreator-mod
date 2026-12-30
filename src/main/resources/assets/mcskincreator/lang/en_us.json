@@ -233,6 +233,8 @@
   "skins.mcskincreator.in_progress.tooltip": "The skin being edited. It follows every change and is always here.",
   "project.mcskincreator.untitled": "New project",
   "project.mcskincreator.random": "Random skin",
+  "toast.mcskincreator.random_preparing": "Getting the random skins ready…",
+  "toast.mcskincreator.random_failed": "The random skin could not be drawn",
   "toast.mcskincreator.model_recognised": "Your skin is the model %s: it is open for editing.",
   "toast.mcskincreator.not_a_model": "Your skin is not one of the catalogue's models. To edit it, import it with your player name.",
   "window.mcskincreator.skin_changed": "Your skin has changed",

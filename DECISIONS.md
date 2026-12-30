@@ -536,8 +536,8 @@ The routes outside it are left alone even where they would be convenient — the
 editor's autosave, the PNG import, the share image, the random draws, and the
 `POST /credits` that would group the works of a whole stack in one call. The mod
 groups them itself, out of the catalogue it already holds, rather than lean on a
-route that may move. It draws its random skins the same way: `project/RandomSkin` is the
-plan of the site's `RandomProjectService`, copied, so a change there is made here by hand.
+route that may move. It draws its random skins itself too, through the same library as the
+site (section 9).
 
 **The project document is the site's, to the letter.** It is one shape everywhere:
 written to the local library, and drawn as a standing figure
@@ -588,6 +588,13 @@ The thumbnails went the same way: the 16x32 front view and the crops the library
 frames with are the library's calls, not a second copy of them. What is left of
 `FrontSprite` is the conversion between an atlas's bytes and the ARGB a texture is
 uploaded from.
+
+**The random draw is there too** (`fr.clixmods.mcsc.engine.random`, since 0.2.0). The mod
+had copied the site's plan by hand, and the day the site's got better the copy did not.
+`skin/RandomSkin` hands the library the catalogue's models and outfits and the pixels of
+their elements, and turns what it draws into layers; no taste lives here. It judges by the
+pixels, so the first press fetches the atlas of every category they use, as the models
+window does, and measures them off the client thread.
 
 Colours are the part not done here: the catalogue the mod reads carries no colour
 keys, so a layer holds only its hue, saturation and brightness. Recolouring an

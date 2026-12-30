@@ -6,7 +6,7 @@
 - Ajout des quatre styles du site au-dessus de la bibliothèque et dans *Modèles* : *Classique*, *Bare Bones*, *Dégradé* et *Dégradé +*. Les éléments, les tenues, les modèles et la recherche suivent celui que vous choisissez.
 - Ajout de l'import d'un skin depuis un fichier PNG : déposez-le sur la fenêtre du jeu quand l'éditeur est ouvert, ou mettez-le dans le dossier d'import. Il s'ouvre comme un nouveau skin dans *Mes skins*, ou se pose en calque par-dessus le skin en cours.
 - Les skins importés peuvent faire 64 sur 64, l'ancien format 64 sur 32, ou être une version agrandie de l'un des deux. L'éditeur devine si les bras sont classiques ou fins, et vous pouvez le changer.
-- Ajout d'un bouton *Aléatoire* au-dessus des calques, qui habille un personnage au hasard dans le style choisi. Le skin que vous modifiiez reste dans *Mes skins*, et un skin aléatoire auquel vous ne touchez pas est remplacé par le suivant.
+- Ajout d'un bouton *Aléatoire* au-dessus des calques, qui compose un personnage dans le style choisi, en croisant les visages, les coiffures et les vêtements des modèles et en accordant leurs couleurs. Le skin que vous modifiiez reste dans *Mes skins*, et un skin aléatoire auquel vous ne touchez pas est remplacé par le suivant.
 - Ajout de *Enregistrer un avatar* : une photo de profil carrée de votre skin, en seize styles, à plat ou en 3D, sur un fond transparent, uni ou dégradé. Deux d'entre eux peuvent s'enregistrer en GIF animé.
 - Ajout de *Enregistrer un rendu* : le personnage entier dans un PNG allant jusqu'à 1536 par 2048 pixels, dans la pose et sous l'angle de votre choix.
 - Ajout de *Enregistrer un GIF tournant* : votre personnage qui tourne sur lui-même, en boucle.

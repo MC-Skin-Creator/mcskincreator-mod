@@ -163,13 +163,20 @@ public final class Composite {
         if (colors.isEmpty()) {
             return buffer;
         }
-        List<ColorKey> keys = new ArrayList<>(item.colors().size());
-        item.colors().forEach((key, rgb) -> keys.add(new ColorKey(key, Rgb.format(rgb))));
         Map<String, String> wanted = new LinkedHashMap<>();
         colors.forEach((key, rgb) -> wanted.put(key, Rgb.format(rgb)));
-        Preset element = new Preset(categoryId, item.id(), keys, item.hasSlim(),
+        return ENGINE.applyColors(preset(categoryId, item), buffer, wanted, slim);
+    }
+
+    /**
+     * An element as the library knows one: its colour keys in the catalogue's order,
+     * which is what its zone maps count in.
+     */
+    static Preset preset(String categoryId, CatalogItem item) {
+        List<ColorKey> keys = new ArrayList<>(item.colors().size());
+        item.colors().forEach((key, rgb) -> keys.add(new ColorKey(key, Rgb.format(rgb))));
+        return new Preset(categoryId, item.id(), keys, item.hasSlim(),
                 item.colorMap(), item.slimColorMap());
-        return ENGINE.applyColors(element, buffer, wanted, slim);
     }
 
     /**

@@ -29,9 +29,11 @@ import java.util.Map;
  *               them in, which is the order they compose in
  * @param style  how it is drawn, which decides the tab it shows under. Its pieces name
  *               elements of that style themselves, so nothing else has to follow it
+ * @param credit the key of the work it was cut out of, in the catalogue's own table, or
+ *               empty when it names none
  */
 public record CatalogModel(String id, CatalogText name, Kind kind, boolean slim, List<Piece> pieces,
-                           SkinStyle style) {
+                           SkinStyle style, String credit) {
 
     public CatalogModel {
         pieces = List.copyOf(pieces);
@@ -39,7 +41,7 @@ public record CatalogModel(String id, CatalogText name, Kind kind, boolean slim,
 
     /** A ready-made stack of the classic style. */
     public CatalogModel(String id, CatalogText name, Kind kind, boolean slim, List<Piece> pieces) {
-        this(id, name, kind, slim, pieces, SkinStyle.CLASSIC);
+        this(id, name, kind, slim, pieces, SkinStyle.CLASSIC, "");
     }
 
     /** Which of the two the entry is, and so what choosing it does to the stack. */

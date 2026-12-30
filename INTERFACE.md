@@ -569,11 +569,14 @@ their profile gives, and their name is the entry's and the layer's. Either way i
 same four settings as any other.
 
 **Random** sits in the header of the layers, as on the site: it draws a stack. The draw
-is local (`project/RandomSkin`), in the style the library shows, and it opens a new entry
-too. Pressing it again replaces a draw nobody has touched, so looking for a good one
-leaves one entry and not twenty; undo goes back through those draws. Editing, renaming,
-exporting or applying a draw, or closing the editor on it, keeps it: the next one opens its
-own entry. The button is absent until the catalogue has something to draw from.
+is made here (`skin/RandomSkin`, over `mcsc-engine`), in the style the library shows,
+and it opens a new entry too. The first one waits for the pixels of the models and the
+outfits, and says so when they are not here yet; the next ones are immediate. One that
+lands during a press or a stroke waits for its end, and one that cannot be made says so.
+Pressing it again replaces a draw nobody has touched, so looking for a good one leaves
+one entry and not twenty; undo goes back through those draws. Editing, renaming,
+exporting or applying a draw, or closing the editor on it, keeps it: the next one opens
+its own entry. The button is absent until the catalogue has something to draw from.
 
 **A `.json` project takes the same two ways in** (`skin/ProjectFile`), and asks nothing: it
 opens straight away as a new entry of **My skins**, under the file's name. It is the site's

@@ -46,7 +46,6 @@ import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.Layer;
 import fr.clixmods.mcsc.mod.project.PaintLayer;
-import fr.clixmods.mcsc.mod.project.RandomSkin;
 import fr.clixmods.mcsc.mod.project.SavedSkin;
 import fr.clixmods.mcsc.mod.project.SkinLibrary;
 import fr.clixmods.mcsc.mod.project.SkinProject;
@@ -69,6 +68,7 @@ import fr.clixmods.mcsc.mod.skin.ReadyMadeSkins;
 import fr.clixmods.mcsc.mod.skin.PreviewSkin;
 import fr.clixmods.mcsc.mod.skin.ProjectFile;
 import fr.clixmods.mcsc.mod.skin.ProjectJson;
+import fr.clixmods.mcsc.mod.skin.RandomSkin;
 import fr.clixmods.mcsc.mod.skin.SkinPixels;
 import fr.clixmods.mcsc.mod.skin.SkinThumbnails;
 import fr.clixmods.mcsc.mod.style.Tiles;
@@ -190,6 +190,8 @@ public class SkinCreatorScreen extends Screen {
     /** One sheet of thumbnails per category, as its atlas arrives. */
     private final Map<String, CategorySprites> sprites = new HashMap<>();
     private final Set<String> requestedAtlases = new HashSet<>();
+    /** Those of them that did not come, which only a button pressed asks for again. */
+    private final Set<String> failedAtlases = new HashSet<>();
     /** The pictures of the drawing layers, which no atlas carries. */
     private final PaintSprites paintSprites = new PaintSprites();
     /** The same for the skin pointed at in a window, whose arms may be the other width. */
@@ -303,6 +305,11 @@ public class SkinCreatorScreen extends Screen {
 
     /** The skin asked for before the saved ones were read, opened once they are; or null. */
     private Runnable awaitedSkin;
+    /** What random skins are drawn from, once one was asked for; or null. */
+    private RandomSkin randomSkin;
+    /** Whether a random skin was asked for and waits on {@link #randomSkin}. */
+    private boolean randomAwaited;
+    private boolean randomMeasuring;
     /** The random skin last drawn, while the next draw may take its place; or null. */
     private SavedSkin lastDraw;
     /** The file being imported, and the folder it may come from. */
@@ -774,6 +781,15 @@ public class SkinCreatorScreen extends Screen {
             refreshOutfitSprites();
         }
 
+        if (this.randomAwaited && !this.randomMeasuring) {
+            if (this.randomSkin == null) {
+                measureForRandom();
+            } else if (this.pressed == null && !this.painting.stroke().active()) {
+                // Not under a press or a stroke, whose layer the draw would take away.
+                drawRandom();
+            }
+        }
+
         long now = System.currentTimeMillis();
         if (this.window instanceof ImportWindow) {
             this.importer.tick(now);
@@ -995,6 +1011,10 @@ public class SkinCreatorScreen extends Screen {
                                 notFound(failure)
                                         ? "library.mcskincreator.thumbnails_stale"
                                         : "library.mcskincreator.thumbnails_failed"));
+                        this.failedAtlases.add(category.id());
+                        if (this.randomAwaited && RandomSkin.categories(catalog).contains(category.id())) {
+                            randomFailed();
+                        }
                         return;
                     }
                     this.toasts.succeeded("atlas:" + category.id());
@@ -1403,19 +1423,28 @@ public class SkinCreatorScreen extends Screen {
      * starter model does. Drawing again replaces a draw nobody has done anything with,
      * so looking for a good one leaves a single entry behind; an undo brings the
      * previous draw back.
+     *
+     * <p>The first one waits for the pixels of every model and outfit, see
+     * {@link #awaitRandom}; the next ones are immediate.
      */
     private void drawRandom() {
         if (this.skins == SkinsWindow.Library.LOADING) {
             loadSkins();
         }
+        if (this.randomSkin == null) {
+            awaitRandom();
+            return;
+        }
+        this.randomAwaited = false;
         if (this.skins.loading()) {
             // The names already taken are not known yet: loadSkins draws it.
             this.awaitedSkin = this::drawRandom;
             return;
         }
         String language = this.minecraft.options.languageCode;
-        List<ElementLayer> drawn = RandomSkin.draw(catalog.in(style), language, new Random());
+        List<ElementLayer> drawn = this.randomSkin.draw(style, language, new Random());
         if (drawn.isEmpty()) {
+            randomFailed();
             return;
         }
         if (this.current == null) {
@@ -1435,6 +1464,63 @@ public class SkinCreatorScreen extends Screen {
         }
         this.lastDraw = inProgress();
         relayout();
+    }
+
+    /**
+     * Asks for the pixels a random skin is drawn from: every category the models and the
+     * outfits are made of, as the models window does. Pressing the button again while they
+     * are on their way changes nothing.
+     */
+    private void awaitRandom() {
+        if (this.randomAwaited) {
+            return;
+        }
+        this.randomAwaited = true;
+        this.requestedAtlases.removeAll(this.failedAtlases);
+        this.failedAtlases.clear();
+        Set<String> needed = RandomSkin.categories(catalog);
+        for (String id : needed) {
+            catalog.category(id).filter(category -> this.requestedAtlases.add(category.id()))
+                    .ifPresent(this::requestAtlas);
+        }
+        if (!this.sprites.keySet().containsAll(needed)) {
+            this.toasts.ok(Component.translatable("toast.mcskincreator.random_preparing"));
+        }
+    }
+
+    /**
+     * Measures the models and the outfits once their pixels are all here, on another
+     * thread. Looked at on every tick while a random skin is awaited, as an atlas lands
+     * whenever it likes; the skin is drawn by the tick after.
+     */
+    private void measureForRandom() {
+        if (!this.sprites.keySet().containsAll(RandomSkin.categories(catalog))) {
+            return;
+        }
+        this.randomMeasuring = true;
+        Catalog measured = catalog;
+        // Copied, as for the ready-made pictures: the map is this screen's to change.
+        Map<String, CategorySprites> atlases = Map.copyOf(this.sprites);
+        CompletableFuture.supplyAsync(() -> new RandomSkin(measured,
+                        (categoryId, atlasIndex) -> buffer(atlases.get(categoryId), atlasIndex)))
+                .whenComplete((ready, failure) -> Minecraft.getInstance().execute(() -> {
+                    this.randomMeasuring = false;
+                    if (this.closed) {
+                        return;
+                    }
+                    if (failure != null) {
+                        MCSkinCreatorClient.LOGGER.warn("Measuring the models and outfits failed", failure);
+                        randomFailed();
+                        return;
+                    }
+                    this.randomSkin = ready;
+                }));
+    }
+
+    /** Says that no random skin is coming, so that the button can be pressed again. */
+    private void randomFailed() {
+        this.randomAwaited = false;
+        this.toasts.error(Component.translatable("toast.mcskincreator.random_failed"));
     }
 
     /** The project in progress with the stack as it is now, written down or not. */
