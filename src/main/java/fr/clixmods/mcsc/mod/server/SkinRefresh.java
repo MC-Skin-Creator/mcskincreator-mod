@@ -20,6 +20,7 @@ import com.mojang.brigadier.CommandDispatcher;
 //? if <26.4 {
 import com.mojang.brigadier.arguments.StringArgumentType;
 //?}
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -68,14 +69,16 @@ public final class SkinRefresh {
 
     /** Adds the command, for every player: each can only refresh their own skin. */
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal(SkinRequest.COMMAND)
+        LiteralArgumentBuilder<CommandSourceStack> command = Commands.literal(SkinRequest.COMMAND)
                 .then(Commands.literal(SkinRequest.REFRESH)
                         // Typed by hand, after changing skin on a website for instance.
                         .executes(context -> ask(context.getSource().getPlayerOrException(), null))
                         // Sent by the mod.
                         .then(word("texture")
                                 .then(word("model")
-                                        .executes(SkinRefresh::askFor)))));
+                                        .executes(SkinRefresh::askFor))));
+        LookExchange.addTo(command);
+        dispatcher.register(command);
     }
 
     /** One word. 26.4 takes the game's own arguments alone, and a server given another does not start. */

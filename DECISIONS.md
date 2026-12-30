@@ -88,6 +88,24 @@ sometimes suggested — does not work and is worth writing down so it is not tri
 the profile it would be rebuilt from still carries the old texture property, so the
 game would resolve the old skin a second time.
 
+### A skin that follows the game
+
+The player ties saved skins to conditions - low health, night, armour - and the first rule
+that holds is worn (`rules/`, issue #122). It is a third override in `skin/AppliedSkin`,
+between the two above: the editor's preview covers it, and it covers an applied skin, which
+is the usual one it comes back to.
+
+- **On this client, unless the player asks for more**, see "The others see it follow the game".
+- **Nothing is made while playing.** Each skin is composed off the client thread and
+  uploaded when the rules or the skin change; a change is another texture's name.
+- **Two guards against flicker**: a threshold holds one heart or one drumstick longer than it
+  takes to start, and any change has to last a second. Joining a world waits for nothing.
+- **Armour is the armour bar**, the number the player reads, so an elytra is not armour.
+  Equipment is told by the name of the item, which has not moved since 1.20.
+- **Where time stands still it is neither day nor night**: in the Nether and the End, those
+  two rules leave their turn. Night runs from 13000 to 23000 whatever the weather.
+- **No biome.** It would be a list of sixty names to choose from, and servers add their own.
+
 **Other players are the server's to tell.** Their clients read the profile from the server; a
 client-side mod cannot make them refresh. On a server that has the mod, they are shown the new
 skin at once, see below. Everywhere else they see it when the player reconnects, and the
@@ -139,6 +157,37 @@ which Mojang does not know: the request ends there. Behind Velocity or BungeeCor
 offline mode too, but is forwarded the real UUID (version 4) and works. A proxy also hands every
 server behind it the profile of the first login, so the client says it again on each server it
 is passed to; one that already shows the skin does nothing.
+
+### The others see it follow the game
+
+A rule changes the skin many times in an evening, and Mojang takes one upload a minute at best.
+So the server carries the pixels itself, from one player with the mod to the others with the mod.
+Mojang is not asked anything, and the account is not touched.
+
+**Rather than properties signed ahead of time.** A signed property has no expiry that anything
+checks, so each skin could be signed once and handed to the server at each change, and players
+without the mod would see it too. But Mojang signs only what an account wears: every skin would
+have to be put on the account for a minute, then the player's own put back. It was built and
+seen working against a stand-in for Mojang, and set aside for that. It remains the way to reach
+players without the mod.
+
+**The messages are completions of a command.** The game asks the server how a command could go on
+and gets a list back: a question and an answer, 32500 characters each way, the same packets from
+1.20 to 26.4, on every loader and through a proxy. Commands alone would not do: one holds 256
+characters up to 1.20.4, and the server has no way to answer. Packets of the mod's own were ruled
+out above, for `refresh`.
+
+**The client asks, the server never pushes.** Once a second, "what changed since number N". That
+one question serves a change, a player who has just joined and one who comes back into sight, with
+no tracking of who sees whom. An image goes up once and down once to each player; after that a
+change is its SHA-256.
+
+**The pixels, not a PNG.** 64 by 64 by 4 bytes, compressed. What arrives inflates to exactly that
+or is refused, and no image decoder runs on what a stranger sent. The body is made solid on
+arrival, as the game does with the skins it downloads, so a skin cannot make a player invisible.
+
+**Three switches.** The player's to show theirs (off), the player's to see the others' (on), the
+server's to carry them (on). Nobody moderates these images, which is why the last two exist.
 
 The project's `SkinModel` goes up with the sheet as Mojang's `classic` or `slim`, so the arms
 are the width the skin was drawn for. The upload needs a PNG, and the composer answers

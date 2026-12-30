@@ -46,7 +46,8 @@ class ProfilesTest {
      */
     @ParameterizedTest
     @ValueSource(strings = {"MCSkinCreator", "server/SkinRequest", "server/SignedSkin", "server/LookupPlan",
-            "server/Profiles", "server/SkinChange", "server/SkinRefresh", "skin/SkinModel", "mixin/ChunkMapAccessor",
+            "server/Profiles", "server/SkinChange", "server/SkinRefresh", "server/LookExchange", "server/SharedLooks",
+            "server/SkinImage", "server/WornLook", "server/ServerSettings", "Platform", "skin/SkinModel", "mixin/ChunkMapAccessor",
             "mixin/PlayerAccessor", "mixin/TrackedEntityAccessor", "mixin/CommandsMixin"})
     void whatAServerLoadsNamesNothingOfTheClient(String name) throws IOException {
         try (InputStream file = ProfilesTest.class.getResourceAsStream("/fr/clixmods/mcsc/mod/" + name + ".class")) {

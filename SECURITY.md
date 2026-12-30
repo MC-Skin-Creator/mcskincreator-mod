@@ -71,6 +71,19 @@ after Mojang has accepted a skin, and only to a server that lists that command.
   own, and only to the one their account wears.
 - **It cannot be flooded.** [`LookupPlan`](src/main/java/fr/clixmods/mcsc/mod/server/LookupPlan.java)
   allows one look every 5 seconds and 60 an hour for a player, whatever they send.
+- **It can also carry the skins that follow the game**, for the players who chose to show them. The
+  pixels then go to the server and from there to the players who have the mod, and nowhere else:
+  not to Mojang, not to the MC Skin Creator site. Nothing of the session goes with them.
+  - A player speaks for themselves alone, and
+    [`SkinImage`](src/main/java/fr/clixmods/mcsc/mod/server/SkinImage.java) takes 64 by 64 pixels
+    and nothing else: not a picture file, so there is no decoder to attack, and never more memory
+    than one skin. The client checks what it receives the same way.
+  - [`SharedLooks`](src/main/java/fr/clixmods/mcsc/mod/server/SharedLooks.java) bounds it: 16 images
+    kept for a player, one change a second, four images a second each way. All of it goes when the
+    player leaves, and nothing is written to disk.
+  - **Nobody checks what these skins show**, Mojang included. A player stops seeing them by
+    unticking *See the other players' automatic skins*. A server stops carrying them with
+    `"automaticSkins": false` in `config/mcskincreator/server.json`.
 - The server's only address is `https://sessionserver.mojang.com/session/minecraft/profile/`,
   through the game's own library, with the player's public UUID. It stores nothing.
 

@@ -34,6 +34,8 @@ public record SkinRequest(String texture, SkinModel model) {
     /** The command, and the word after it. */
     public static final String COMMAND = "mcskincreator";
     public static final String REFRESH = "refresh";
+    /** The word of the skins that follow the game, see {@code LookExchange}. */
+    public static final String LOOK = "look";
 
     /** SHA-256 in hexadecimal, which Mojang writes without its leading zeros. */
     private static final Pattern TEXTURE = Pattern.compile("[0-9a-f]{1,64}");
