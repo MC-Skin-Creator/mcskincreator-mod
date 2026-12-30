@@ -28,13 +28,14 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import org.junit.jupiter.api.Test;
 
+import fr.clixmods.mcsc.mod.paint.RecentColors;
 import fr.clixmods.mcsc.mod.scene.BackdropSettings;
 import fr.clixmods.mcsc.mod.scene.SceneBackdrop;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import fr.clixmods.mcsc.mod.ui.EditorScale;
 import fr.clixmods.mcsc.mod.ui.widget.ColorSwatch;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
-import fr.clixmods.mcsc.mod.ui.window.BackdropColorWindow;
+import fr.clixmods.mcsc.mod.ui.window.ColorWindow;
 import net.minecraft.network.chat.Component;
 
 /** Choosing the backdrop from the scene's bar, and what the choice does to the bar. */
@@ -131,7 +132,7 @@ class SceneBackdropChoiceTest {
                     "png", OUTPUT.resolve("meadow-" + window[0] + "x" + window[1] + ".png").toFile());
         }
         ImageIO.write(over(SceneBackdrop.PANEL)
-                        .withWindow(new BackdropColorWindow(BackdropSettings.unsaved()))
+                        .withWindow(ColorWindow.ofBackdrop(BackdropSettings.unsaved(), new RecentColors(null)))
                         .render(960, 540, 2), "png", OUTPUT.resolve("color-window.png").toFile());
     }
 }

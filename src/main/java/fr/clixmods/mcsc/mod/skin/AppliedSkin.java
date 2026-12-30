@@ -13,6 +13,8 @@ import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
+import fr.clixmods.mcsc.mod.rules.RuleWardrobe;
+
 /**
  * The skin this client wears for the player who just applied one, until the game is
  * next started.
@@ -160,6 +162,11 @@ public final class AppliedSkin {
         UUID editor = previewId;
         if (editor != null && editor.equals(id) && PREVIEW.isUploaded()) {
             return new SkinLook(PREVIEW.id(), null, previewModel);
+        }
+        // Over the applied skin, which is the usual one: a rule only holds for a while.
+        SkinLook automatic = RuleWardrobe.worn(id);
+        if (automatic != null) {
+            return automatic;
         }
         UUID wearer = profileId;
         if (wearer == null || !wearer.equals(id) || !TEXTURE.isUploaded()) {

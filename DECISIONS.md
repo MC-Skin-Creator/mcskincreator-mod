@@ -88,6 +88,24 @@ sometimes suggested — does not work and is worth writing down so it is not tri
 the profile it would be rebuilt from still carries the old texture property, so the
 game would resolve the old skin a second time.
 
+### A skin that follows the game
+
+The player ties saved skins to conditions - low health, night, armour - and the first rule
+that holds is worn (`rules/`, issue #122). It is a third override in `skin/AppliedSkin`,
+between the two above: the editor's preview covers it, and it covers an applied skin, which
+is the usual one it comes back to.
+
+- **On this client only**, and the window says so over the list.
+- **Nothing is made while playing.** Each skin is composed off the client thread and
+  uploaded when the rules or the skin change; a change is another texture's name.
+- **Two guards against flicker**: a threshold holds one heart or one drumstick longer than it
+  takes to start, and any change has to last a second. Joining a world waits for nothing.
+- **Armour is the armour bar**, the number the player reads, so an elytra is not armour.
+  Equipment is told by the name of the item, which has not moved since 1.20.
+- **Where time stands still it is neither day nor night**: in the Nether and the End, those
+  two rules leave their turn. Night runs from 13000 to 23000 whatever the weather.
+- **No biome.** It would be a list of sixty names to choose from, and servers add their own.
+
 **Other players are the server's to tell.** Their clients read the profile from the server; a
 client-side mod cannot make them refresh. On a server that has the mod, they are shown the new
 skin at once, see below. Everywhere else they see it when the player reconnects, and the

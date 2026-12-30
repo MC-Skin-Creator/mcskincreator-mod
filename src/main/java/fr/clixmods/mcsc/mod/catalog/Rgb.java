@@ -17,9 +17,8 @@ import java.util.OptionalInt;
  * else under a layer's {@code colors} — a name, a short {@code #rgb}, an alpha — so
  * this reads exactly that and writes exactly that.
  *
- * <p>The HSL conversion is what the colour window's three sliders move through. It
- * works in whole degrees and whole percentages because that is what a slider holds,
- * and the round trip lands within one step of the colour it started from.
+ * <p>Choosing one by eye goes through hue, saturation and brightness, which is how the
+ * square and the strip of the colour window are laid out: see {@link PickedColor}.
  */
 public final class Rgb {
     private Rgb() {
@@ -55,58 +54,40 @@ public final class Rgb {
         return 0xFF000000 | (rgb & 0xFFFFFF);
     }
 
-    /** @return hue in degrees 0..359, saturation and lightness in percent 0..100 */
-    public static int[] toHsl(int rgb) {
+    /** @return hue in degrees below 360, saturation and brightness between 0 and 1 */
+    public static double[] toHsv(int rgb) {
         double red = ((rgb >> 16) & 0xFF) / 255.0;
         double green = ((rgb >> 8) & 0xFF) / 255.0;
         double blue = (rgb & 0xFF) / 255.0;
         double max = Math.max(red, Math.max(green, blue));
-        double min = Math.min(red, Math.min(green, blue));
-        double lightness = (max + min) / 2;
-        double delta = max - min;
+        double delta = max - Math.min(red, Math.min(green, blue));
 
         double hue = 0;
-        double saturation = 0;
         if (delta > 0) {
-            saturation = delta / (1 - Math.abs(2 * lightness - 1));
             if (max == red) {
-                hue = 60 * (((green - blue) / delta) % 6);
+                hue = 60 * ((green - blue) / delta);
             } else if (max == green) {
                 hue = 60 * ((blue - red) / delta + 2);
             } else {
                 hue = 60 * ((red - green) / delta + 4);
             }
         }
-        int wholeHue = (int) Math.round(hue < 0 ? hue + 360 : hue) % 360;
-        return new int[] {wholeHue, (int) Math.round(saturation * 100), (int) Math.round(lightness * 100)};
+        return new double[] {hue < 0 ? hue + 360 : hue, max == 0 ? 0 : delta / max, max};
     }
 
-    /** The inverse of {@link #toHsl}, clamping whatever it is handed. */
-    public static int fromHsl(int hue, int saturation, int lightness) {
-        double h = ((hue % 360) + 360) % 360;
-        double s = Math.max(0, Math.min(100, saturation)) / 100.0;
-        double l = Math.max(0, Math.min(100, lightness)) / 100.0;
+    /** The inverse of {@link #toHsv}, clamping whatever it is handed. */
+    public static int fromHsv(double hue, double saturation, double brightness) {
+        double s = Math.max(0, Math.min(1, saturation));
+        double v = Math.max(0, Math.min(1, brightness));
+        return channel(v * (1 - s * away(hue, 0))) << 16
+                | channel(v * (1 - s * away(hue, 120))) << 8
+                | channel(v * (1 - s * away(hue, 240)));
+    }
 
-        double chroma = (1 - Math.abs(2 * l - 1)) * s;
-        double x = chroma * (1 - Math.abs((h / 60) % 2 - 1));
-        double m = l - chroma / 2;
-        double red;
-        double green;
-        double blue;
-        if (h < 60) {
-            red = chroma; green = x; blue = 0;
-        } else if (h < 120) {
-            red = x; green = chroma; blue = 0;
-        } else if (h < 180) {
-            red = 0; green = chroma; blue = x;
-        } else if (h < 240) {
-            red = 0; green = x; blue = chroma;
-        } else if (h < 300) {
-            red = x; green = 0; blue = chroma;
-        } else {
-            red = chroma; green = 0; blue = x;
-        }
-        return channel(red + m) << 16 | channel(green + m) << 8 | channel(blue + m);
+    /** How far a hue is from a primary: 0 up to 60 degrees off, 1 from 120. */
+    private static double away(double hue, double primary) {
+        double apart = Math.abs(((hue - primary) % 360 + 540) % 360 - 180);
+        return Math.max(0, Math.min(1, apart / 60 - 1));
     }
 
     private static int channel(double value) {

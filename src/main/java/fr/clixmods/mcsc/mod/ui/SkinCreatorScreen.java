@@ -54,6 +54,7 @@ import fr.clixmods.mcsc.mod.remote.ApiException;
 import fr.clixmods.mcsc.mod.remote.ItemCredit;
 import fr.clixmods.mcsc.mod.remote.McscApi;
 import fr.clixmods.mcsc.mod.remote.SearchResults;
+import fr.clixmods.mcsc.mod.rules.RuleWardrobe;
 import fr.clixmods.mcsc.mod.scene.BackdropSettings;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
 import fr.clixmods.mcsc.mod.scene.ScenePose;
@@ -81,7 +82,6 @@ import fr.clixmods.mcsc.mod.ui.panel.TopBar;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 import fr.clixmods.mcsc.mod.ui.window.AboutWindow;
-import fr.clixmods.mcsc.mod.ui.window.BackdropColorWindow;
 import fr.clixmods.mcsc.mod.ui.window.CardWindow;
 import fr.clixmods.mcsc.mod.ui.window.ColorWindow;
 import fr.clixmods.mcsc.mod.ui.window.ConfirmWindow;
@@ -228,6 +228,7 @@ public class SkinCreatorScreen extends Screen {
     /** Where the four zones go. The screen owns what is in them, not where they are. */
     private EditorChrome chrome;
     private PictureExports pictures;
+    private AutomaticSkins automatic;
     /** The scale this screen draws at, which is its own rather than the player's. */
     private final EditorScale scale = new EditorScale();
 
@@ -374,7 +375,7 @@ public class SkinCreatorScreen extends Screen {
             this.scene = new ScenePanel(new TextureEditor(this.preview, this.painting), new PlayerFigure(this.preview),
                     new GameCamera(Minecraft.getInstance()),
                     new GameLandscape(), backdropSettings,
-                    () -> open(new BackdropColorWindow(backdropSettings)),
+                    () -> open(ColorWindow.ofBackdrop(backdropSettings, this.painting.recent())),
                     this::relayout, () -> this.hoveredLabel);
             this.importer = new SkinImporter(this.minecraft, this::relayout, this::openProject);
             this.layers = new LayersPanel(this.project, this::picture,
@@ -383,6 +384,9 @@ public class SkinCreatorScreen extends Screen {
                     this::peekLayer, this::openColor);
             this.layers.onChosen(this::layerChosen);
             this.pictures = new PictureExports(this.minecraft, pictureHost(), this.toasts);
+            this.automatic = new AutomaticSkins(this.minecraft, new AutomaticSkins.Host(this::library,
+                    this.skinThumbnails, this::pointAtSkin, () -> this.window, this::open, this::relayout,
+                    this::keepDraw));
             this.previewLayers = new LayersPanel(this.stackPreview.stack(),
                     layer -> picture(layer, this.stackPreview.stack(), this.previewPaintSprites),
                     new History(this.stackPreview.stack()), () -> { }, () -> { }, () -> { },
@@ -914,7 +918,8 @@ public class SkinCreatorScreen extends Screen {
 
             @Override
             public void chooseColor() {
-                open(ColorWindow.ofBrush(SkinCreatorScreen.this.painting.brush()));
+                open(ColorWindow.ofBrush(SkinCreatorScreen.this.painting.brush(),
+                        SkinCreatorScreen.this.painting.recent()));
             }
 
             @Override
@@ -1437,6 +1442,13 @@ public class SkinCreatorScreen extends Screen {
         relayout();
     }
 
+    /** A random skin given to a rule is the player's: the next draw no longer takes its place. */
+    private void keepDraw(String skinId) {
+        if (this.lastDraw != null && this.lastDraw.id().equals(skinId)) {
+            this.lastDraw = null;
+        }
+    }
+
     /** The project in progress with the stack as it is now, written down or not. */
     private SavedSkin inProgress() {
         return new SavedSkin(this.current.id(), this.current.name(), this.current.at(),
@@ -1920,7 +1932,7 @@ public class SkinCreatorScreen extends Screen {
         open(new SkinsWindow(this::library, this::currentId, this.skinThumbnails,
                 new SkinsWindow.Actions(this::openSavedSkin, this::openRename, this::duplicateSkin,
                         this::askDeleteSavedSkin, this::startOver, this::openImport,
-                        this::openProjectName), this::pointAtSkin));
+                        this::openProjectName, this.automatic::open), this::pointAtSkin));
         loadSkins();
     }
 
@@ -2122,7 +2134,7 @@ public class SkinCreatorScreen extends Screen {
      * is no longer in it — every change after the undo silently lost. It closes instead.
      */
     private void historyMoved() {
-        if (this.window instanceof ColorWindow) {
+        if (this.window instanceof ColorWindow color && color.ofLayer()) {
             closeWindow();
         } else {
             relayout();
@@ -2130,7 +2142,7 @@ public class SkinCreatorScreen extends Screen {
     }
 
     private void openColor(ElementLayer layer, String key) {
-        open(new ColorWindow(this.project, this.history, layer, key));
+        open(new ColorWindow(this.project, this.history, layer, key, this.painting.recent()));
     }
 
     /** Asks for a new name, then gives the library back. */
@@ -2435,10 +2447,14 @@ public class SkinCreatorScreen extends Screen {
      * its time, so other players see the new skin a minute or more after the player does.
      */
     private void openApply() {
-        open(new ConfirmWindow("window.mcskincreator.apply", List.of(
+        List<TextWindow.Line> lines = new ArrayList<>(List.of(
                 TextWindow.Line.of("apply.mcskincreator.what"),
                 TextWindow.Line.of("apply.mcskincreator.model"),
-                TextWindow.Line.warning("apply.mcskincreator.propagation")),
+                TextWindow.Line.warning("apply.mcskincreator.propagation")));
+        if (RuleWardrobe.wornRule() != null) {
+            lines.add(TextWindow.Line.of("apply.mcskincreator.automatic"));
+        }
+        open(new ConfirmWindow("window.mcskincreator.apply", lines,
                 () -> Component.translatable("apply.mcskincreator.confirm"),
                 () -> true, this::applyToAccount, null));
     }
@@ -2669,6 +2685,7 @@ public class SkinCreatorScreen extends Screen {
         this.chrome.draw(paint, delta);
 
         if (this.window != null) {
+            canvas.startAbove();
             this.window.draw(paint, this.width, this.height);
         }
 
@@ -2676,6 +2693,7 @@ public class SkinCreatorScreen extends Screen {
         // keeps an open menu from being painted over by the strip it belongs to.
         for (Element element : targets) {
             if (element.overlayActive()) {
+                canvas.startAbove();
                 element.drawOverlay(paint.unblocked());
             }
         }
@@ -3172,6 +3190,8 @@ public class SkinCreatorScreen extends Screen {
             this.scene.release();
         }
         AppliedSkin.stopPreviewing();
+        // A skin worn by a rule may have been edited here.
+        RuleWardrobe.refresh();
         this.preview.close();
         this.modelSheet.close();
         this.outfitSheet.close();

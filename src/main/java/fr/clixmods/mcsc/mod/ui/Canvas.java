@@ -49,6 +49,12 @@ public interface Canvas {
     /** Fills a rectangle. Alpha is honoured, which is what draws the window backdrop. */
     void fill(int x, int y, int width, int height, int argb);
 
+    /**
+     * A rectangle going from one colour at the top to another at the bottom. For choosing a
+     * colour from, and for nothing of the interface's own: its materials are flat.
+     */
+    void gradient(int x, int y, int width, int height, int top, int bottom);
+
     /** Text with the game's own one pixel shadow — not a copy of the site's two. */
     void text(Component text, int x, int y, int argb);
 
@@ -204,8 +210,10 @@ public interface Canvas {
      *
      * <p>From 1.21.6 the game compares each thing drawn with every one before it, to know
      * what it lies over, and one part made of hundreds of small rectangles slows down all
-     * that is drawn after it. Called around such a part, this spares the rest. Nothing looks
-     * any different.
+     * that is drawn after it. Called around such a part, this spares the rest.
+     *
+     * <p>Before 1.21.6 a text with a shadow is drawn a little nearer than everything else,
+     * and shows through what is later laid over it. Called before that, this keeps it under.
      */
     default void startAbove() {
     }

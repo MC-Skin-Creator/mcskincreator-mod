@@ -67,13 +67,15 @@ Every one of those values is a custom property in the site's own stylesheet, tra
 into [`Palette`](src/main/java/fr/clixmods/mcsc/mod/style/Palette.java) and derived from
 nothing. Nothing else in the source tree names a colour.
 
-The one fill that is not the interface's is a layer's colour swatch
-(`widget/ColorSwatch`), and it names no colour either: it shows the skin's, read from
-the layer, inside an ordinary slot.
+The one fill that is not the interface's is a colour of the skin's: a layer's swatch
+(`widget/ColorSwatch`), and the square and the strip one is chosen from
+(`widget/ColorField`, `widget/HueStrip`). They name no colour either, and stand inside an
+ordinary slot.
 
 ### Drawing rules
 
-- Nothing is rounded, nothing is a gradient, nothing animates.
+- Nothing is rounded, nothing is a gradient, nothing animates. `Canvas.gradient` is there
+  for the square a colour is chosen from, which shows shades and is not a material.
 - One pure black outline, 2 px, on every framed element.
 - The bevel is drawn **inside** that outline, over 2 px, never on the border.
 - Pressing inverts the bevel and drops the content one pixel. That is the whole of the
@@ -253,6 +255,21 @@ column is a **rail** (`widget/PanelRail`) with the panel's name written down it 
 quarter turn, which keeps every glyph on the pixel grid — and the whole strip unfolds
 the panel. `build/ui-preview/960x540-folded.png` shows it.
 
+### Choosing a colour
+
+`window/ColorWindow` chooses every colour of the editor - a layer's, the brush's, the flat
+backdrop's - on a square of every shade of one hue over a strip of every hue, as the site's
+does. The windows that save a picture hold the same two controls for their backdrop.
+
+- It stands beside the scene (`window/SideWindow`): the colour is applied as the marker
+  moves, and it is on the figure that one sees whether it is the right one.
+- The marker's place is kept, not read back from the colour (`catalog/PickedColor`): a grey
+  has no hue, and a marker that followed the colour alone would lose it on every edge.
+- The colours used lately are under it, the brush's and the elements' together, so that a
+  hat can take the colour of a shirt.
+
+`build/ui-preview/windows/color-960x540.png` and its neighbours show it.
+
 ### The windows that stand beside the scene
 
 **Models** and **My skins** list whole skins, and pointing at one shows it on the figure, as
@@ -269,6 +286,10 @@ portrait and a saved skin has a name, a date and buttons.
   half, or the bottom one in portrait. 427 by 240, which is what the game's default window
   gives, is such a size, so look at the two windows there too:
   `build/ui-preview/windows/skins-427x240.png`.
+
+**Automatic skins** and the window that sets one of its rules stand there too, and open from
+**My skins**. Who sees the change is written over the list, not in a tooltip. *Try* closes the
+editor and wears the skin for ten seconds: the character is in the world, behind it.
 
 **What is pointed at never enters the project.** `skin/StackPreview` stacks it in a project of
 its own, once a tick at most and once per skin, out of the pixels already here. Neither the

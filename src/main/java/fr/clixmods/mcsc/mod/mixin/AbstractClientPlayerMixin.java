@@ -7,10 +7,12 @@
  */
 package fr.clixmods.mcsc.mod.mixin;
 
+import fr.clixmods.mcsc.mod.rules.RuleWardrobe;
 import fr.clixmods.mcsc.mod.skin.AppliedSkin;
 import fr.clixmods.mcsc.mod.skin.GameSkins;
 import fr.clixmods.mcsc.mod.skin.SkinLook;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 //? if >=1.21.9 {
 import net.minecraft.world.entity.player.PlayerSkin;
 //?} elif >=1.20.2 {
@@ -21,10 +23,12 @@ import net.minecraft.world.entity.player.PlayerSkin;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Lets {@link AppliedSkin} answer for the player who has just applied a skin.
+ * Lets {@link AppliedSkin} answer for the player who has just applied a skin, or whose skin
+ * follows the game.
  *
  * <p>The only mixin in the mod, and it is here because the game offers no other way in.
  * A running client draws a player from the profile it was handed when it joined, and
@@ -77,4 +81,15 @@ public abstract class AbstractClientPlayerMixin {
         }
     }
     *///?}
+
+    /**
+     * Lets the player's rules follow the game, see {@link RuleWardrobe}. Here rather than in
+     * a loader's tick event because Quilt has none, and this class is already applied.
+     */
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void mcskincreator$followTheRules(CallbackInfo info) {
+        if ((Object) this instanceof LocalPlayer player) {
+            RuleWardrobe.tick(player);
+        }
+    }
 }

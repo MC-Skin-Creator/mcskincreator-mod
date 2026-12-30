@@ -77,6 +77,8 @@ src/main/java/fr/clixmods/mcsc/mod/
 ├── project/                   what is being edited: the layer stack (catalogue elements and drawing
 │                               layers that carry their own pixels), its history, and the
 │                               project in progress that outlives the editor
+├── rules/                     the automatic skins: the player's rules, which one holds, and the
+│                               skins they wear, composed ahead of time
 ├── scene/                     how the character is looked at: the camera, the backdrop and
 │                               the file that remembers it,
 │                               the animations in the game's own terms, the render state
@@ -481,6 +483,10 @@ so the player wears the skin they just applied without restarting the game. Ever
 way in is private on at least one target — `SkinManager#registerTextures` is
 package-private on 1.21.11 and private on 26.2, `PlayerInfo#skinLookup` is private on
 both, all checked with `javap`.
+
+The same class calls `rules/RuleWardrobe` at the end of the player's own `tick`, which has
+the same signature on every target: that is what makes the automatic skins follow the game
+without a tick event, which Quilt does not have.
 
 **`mixin/AvatarRendererMixin`** takes the return of
 `AvatarRenderer#extractRenderState` and poses the local player for the editor's in-game

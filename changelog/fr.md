@@ -20,9 +20,11 @@
 - Ajout de l'ouverture d'un projet `.json` enregistré ici ou sur le site, en le déposant sur la fenêtre du jeu ou depuis le dossier d'import. Il devient un nouveau skin dans *Mes skins*, et vous êtes prévenu si un de ses éléments n'est plus dans la bibliothèque.
 - Ajout du dessin sur la texture du skin : crayon, gomme, pot de peinture, pipette, lignes, rectangles et outil d'ombrage, avec plusieurs tailles de pinceau, un miroir gauche/droite et vos dernières couleurs. Choisissez l'affichage *Texture* ou *Les deux*, et zoomez avec la molette.
 - Ajout de la peinture directement sur le personnage en 3D, dans l'affichage *Les deux*. *Externe seul* et *Interne seul* limitent le pinceau aux vêtements ou à la peau dessous.
+- Ajout d'un sélecteur de couleur pour les éléments, le pinceau et le *Fond* : un carré pour choisir la nuance à l'œil, une barre pour changer de teinte, et vos dernières couleurs. Il s'ouvre à côté du personnage : vous voyez la couleur changer sur votre skin pendant que vous la choisissez.
 - Ajout d'un menu *Taille* dans la barre du haut, pour agrandir ou réduire l'éditeur sans toucher à la Taille de l'interface du jeu. *Auto* suit votre fenêtre.
 - Ajout de l'affichage immédiat de votre nouveau skin chez les autres joueurs, sans vous reconnecter, sur un serveur qui a aussi le mod. C'est facultatif : les joueurs sans le mod peuvent toujours rejoindre ce serveur, et ils voient aussi les nouveaux skins.
 - Ajout de la commande `/mcskincreator refresh` sur un tel serveur, pour quand vous changez de skin ailleurs.
+- Ajout des *Skins automatiques* dans *Mes skins* : votre skin change tout seul la nuit, en armure, quand vous êtes blessé ou affamé, quand il pleut, sous l'eau, en feu, dans le Nether ou dans l'End. Vous seul voyez ces changements : les autres joueurs voient toujours le skin de votre compte Minecraft.
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.
@@ -49,6 +51,7 @@
 - Correction des peaux qui cachaient les vêtements quand vous les survoliez dans la bibliothèque.
 - Correction des commandes qui se chevauchaient ou disparaissaient autour de l'aperçu dans les petites fenêtres.
 - Correction de la Taille de l'interface qui revenait à la mauvaise valeur après un redimensionnement de la fenêtre avec l'éditeur ouvert.
+- Correction des textes de l'éditeur qui se voyaient à travers ses fenêtres, comme *Fond* par-dessus *Enregistrer un avatar*. (Minecraft 1.21.5 et moins.)
 
 ## 0.6.0 — 2026-12-26
 
