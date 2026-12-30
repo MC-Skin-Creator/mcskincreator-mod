@@ -79,12 +79,15 @@ src/main/java/fr/clixmods/mcsc/mod/
 │                               pointer, and the game camera the two world views borrow
 ├── account/                   the Mojang upload, and the only code that holds the session token;
 │                               also reads, without it, which skin the account wears
+├── joining/                   the skin chosen per server: the choices, a saved skin composed with
+│                               the editor closed, and putting it on the account before joining
 ├── player/                    finding a skin from a player's name, a UUID or an image's address:
 │                               public requests to Mojang, never the session's token
-├── mixin/                     the six mixins: the skin worn before Mojang propagates it,
+├── mixin/                     the seven mixins: the skin worn before Mojang propagates it,
 │                               the character posed in the world for the in-game view,
 │                               the arms of the two poses the game does not have,
 │                               the HUD left undrawn while a world view is open,
+│                               a connection held back while the server's skin is sent,
 │                               and, on Quilt alone, the screen event and the mod's own
 │                               resources, which the other loaders provide
 ├── style/                     the design system: palette, metrics, the four materials, the grain
@@ -102,6 +105,8 @@ src/main/java/fr/clixmods/mcsc/mod/
     ├── Figure.java, PlayerFigure.java   the player in the scene, and the game's way of drawing one
     ├── MenuButtons.java, SkinPanel.java, MenuFigure.java   the entry on the vanilla menus,
     │                           and its figure that watches the pointer
+    ├── ServerSkinButton.java, JoinGate.java, JoiningScreen.java   the skin per server: its
+    │                           button on the list of servers, and the wait before joining
     ├── widget/                button, tile, list line, field, slider, checkbox, dropdown, layer row
     ├── panel/                 top bar, library, scene, texture editor, layers
     └── window/                the modal base and the windows built on it
@@ -332,6 +337,8 @@ and `}` are load-bearing: breaking them silently changes what a target compiles.
 |---|---|---|---|
 | Open a screen | `Minecraft#setScreen` | `setScreenAndShow` | `ScreenCompat` |
 | Screen widget list | `Screens#getButtons` | `Screens#getWidgets` (Fabric screen API v5) | `ScreenCompat` |
+| Screen on display | `Minecraft#screen` | `Gui#screen()` | `ScreenCompat` |
+| Notifications | `Minecraft#getToastManager` (`getToasts` before 1.21.2) | `Gui#toastManager` | `ScreenCompat` |
 | Screen draw hook | `render(GuiGraphics, …)` | `extractRenderState(GuiGraphicsExtractor, …)` | `SkinCreatorScreen` |
 | Drawing object | `GuiGraphics` | `GuiGraphicsExtractor` | `Canvas` |
 | Draw a string | `drawString` / `drawCenteredString` | `text` / `centeredText` | `Canvas` |
@@ -456,8 +463,8 @@ the entity route".
 
 ## Mixins
 
-There are **six**, and the bar for a seventh is the same one all six cleared: there
-is no public way in, and the alternative is worse. Four apply on every loader; the
+There are **seven**, and the bar for an eighth is the same one all seven cleared: there
+is no public way in, and the alternative is worse. Five apply on every loader; the
 other two, `ScreenMixin` and `ResourceManagerMixin`, on Quilt alone. Everything else the mod does, it does
 through public API. Before 1.21.2 the in-game view's posing takes two classes instead
 of `AvatarRendererMixin` and `HumanoidModelMixin`, and from 1.21.2 to 1.21.5 an accessor joins it — see below —
@@ -517,7 +524,7 @@ the player's (it is F1); the drawing is skipped for the frames `scene/HiddenHud`
 about. `GameCamera` still uses the flag for a world backdrop, where losing the hand is
 the point.
 
-This is the one mixin that carries a Stonecutter directive, because the HUD is drawn
+This mixin carries a Stonecutter directive because the HUD is drawn
 under different names on the two targets — `Gui#render` against
 `Gui#extractRenderState`. The class is the same on both, which is what keeps it one
 mixin: 1.21.x and 26.1 cancel the call outright — on 26.1 it is renamed
@@ -525,6 +532,13 @@ mixin: 1.21.x and 26.1 cancel the call outright — on 26.1 it is renamed
 else — and 26.2 onward forces to false the first of the two
 booleans, the one that gates the HUD. Not the second: that gates the screen, so
 cancelling there would take the editor with it.
+
+**`mixin/ConnectScreenMixin`** holds `ConnectScreen.startConnecting` back while the skin the
+player chose for that server is put on their account, see `DECISIONS.md`, section 12. No
+loader has an event before a connection, and that static method is the only door all the ways
+in share: the server list, a direct connection, a quick play launch and a transfer. It cancels
+the call only when there is something to send, and `ui/JoinGate` makes it again with the same
+arguments. `TransferState` joined those arguments in 1.20.5, its one versioned line.
 
 **The skin mixin covers what is drawn from a player entity, and only that.** On 1.20.1
 it takes `getSkinTextureLocation` and `getModelName`, the two methods a player answered

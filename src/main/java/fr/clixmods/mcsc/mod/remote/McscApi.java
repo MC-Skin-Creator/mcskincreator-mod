@@ -172,6 +172,21 @@ public final class McscApi implements AutoCloseable {
         });
     }
 
+    /**
+     * The catalogue as it was last read, without asking whether it is still the current one;
+     * the server's when nothing is kept.
+     *
+     * <p>For what has to be ready in a moment and works from the atlases kept with it. The
+     * editor asks {@link #catalog()}.
+     */
+    public CompletableFuture<Catalog> keptCatalog() {
+        if (this.cache == null) {
+            return catalog();
+        }
+        return CompletableFuture.supplyAsync(this::cachedCatalog)
+                .thenCompose(kept -> kept.map(CompletableFuture::completedFuture).orElseGet(this::catalog));
+    }
+
     private Optional<Catalog> cachedCatalog() {
         Optional<String> body = this.cache.catalog();
         if (body.isEmpty()) {

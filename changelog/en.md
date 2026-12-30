@@ -22,6 +22,7 @@
 - Added painting straight on the character in 3D, in the *Both* view. *Outer only* and *Inner only* keep the brush to the clothes or to the skin under them.
 - Added a colour picker for the colours of the elements, the brush and the *Backdrop*: a square to pick a shade by eye, a bar to change the hue, and the colours you used lately. It opens beside the character, so you see the colour change on your skin as you choose it.
 - Added a *Size* menu to the top bar, to make the editor bigger or smaller without touching the game's GUI Scale. *Auto* follows your window.
+- Added *Skin per server* to the multiplayer screen: choose one of your saved skins for a server, or for all the others, and your Minecraft account wears it just before you join. It stays on your account until another skin is sent, and if it cannot be sent you join with your current one and are told why.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

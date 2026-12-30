@@ -130,8 +130,12 @@ final class SkinPanel {
 
     private static Button openButton(Minecraft client, Screen screen, int x, int y, int width,
                                      boolean iconOnly) {
-        Component label = Component.translatable("menu.mcskincreator.open");
-        Button.OnPress open = ignored -> ScreenCompat.setScreen(client, new SkinCreatorScreen(screen));
+        return iconButton(Component.translatable("menu.mcskincreator.open"),
+                ignored -> ScreenCompat.setScreen(client, new SkinCreatorScreen(screen)), x, y, width, iconOnly);
+    }
+
+    /** A vanilla button that carries the mark, beside its label or in the place of it. */
+    static Button iconButton(Component label, Button.OnPress open, int x, int y, int width, boolean iconOnly) {
         //? if >=1.20.2 {
         Button button = SpriteIconButton
                 .builder(label, open, iconOnly)

@@ -8,9 +8,11 @@ that is a bug to report.
 
 ## What the mod reads
 
-The session's **access token**, and nothing else of the session. It is read when you
-press **Apply** in the export window, and at no other moment: not at startup, not on
-a timer, not in the background.
+The session's **access token**, and nothing else of the session. It is read at two
+moments, and both are your choice: when you press **Apply** in the export window, and when
+you join a server **you chose a skin for** in *Skin per server*, if your account is not
+wearing that skin already. With no skin chosen, joining a server reads nothing and sends
+nothing. It is not read at startup, nor on a timer.
 
 - [`GameSession`](src/main/java/fr/clixmods/mcsc/mod/account/GameSession.java) is the
   only code that reads it. It is package-private, so nothing outside
@@ -30,8 +32,8 @@ https://api.minecraftservices.com/minecraft/profile/skins
 That is the call the official launcher makes to change a skin. It is a single constant,
 [`MojangSkins.ENDPOINT`](src/main/java/fr/clixmods/mcsc/mod/account/MojangSkins.java),
 and `Authorization` is set in one place in the whole code base, the request built in
-that same file. Uploading happens once per press of the button, and the button locks
-between two uploads.
+that same file. Uploading happens once per press of the button, or once on joining a server
+you chose a skin for, and never faster than the wait kept between two uploads.
 
 ## What the mod never does with it
 
@@ -60,7 +62,7 @@ You can check the first ones yourself: search the repository for `getAccessToken
 | Address | What for | Carries |
 |---|---|---|
 | `https://mcskincreator.app/api/v1` | the catalogue, the atlases, search, credits, and the front-view picture of a skin | the skin project, to be drawn (the server keeps nothing). No identifier, **no token.** |
-| `https://api.minecraftservices.com/minecraft/profile/skins` | applying a skin to your account | the session token and the PNG, **only when you press Apply** |
+| `https://api.minecraftservices.com/minecraft/profile/skins` | applying a skin to your account | the session token and the PNG, **only when you press Apply, or join a server you chose a skin for** |
 | `https://sessionserver.mojang.com/session/minecraft/profile/` and `textures.minecraft.net` | reading the skin an account is wearing, yours or a player's you look up | the account's public UUID, nothing of the session |
 | `https://api.mojang.com/users/profiles/minecraft/` | finding the UUID of a player you look up | the name you typed, nothing of the session |
 | an image's address you type in the import window | reading a skin from it | nothing. **Only when you press Find**, over https, and never to an address of your own machine or network, a redirect included |
@@ -75,6 +77,7 @@ the mod sets it. The token goes to the Mojang endpoint above whatever that addre
 |---|---|---|
 | `mcskincreator/skins/` | the game's `config/` folder | your saved skins, one file each, and the picture drawn for the list. They are stored here and nowhere else. |
 | `mcskincreator-project.json` | the game's `config/` folder | the skin you are editing, so it survives a restart |
+| `mcskincreator/server-skins.json` | the game's `config/` folder | the servers you chose a skin for: their address, their name in your list, and which saved skin |
 | exported PNGs | the game's `mcskincreator/` folder | the skins you chose to export |
 
 Nothing else is written. In particular there is nothing that resembles a credential

@@ -18,7 +18,7 @@ import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 
-import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogModel;
@@ -26,6 +26,7 @@ import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.export.FigurePose;
 import fr.clixmods.mcsc.mod.export.SkinSheet;
+import fr.clixmods.mcsc.mod.joining.ServerSkins;
 import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.project.SavedSkin;
 import fr.clixmods.mcsc.mod.project.SkinProject;
@@ -41,6 +42,7 @@ import fr.clixmods.mcsc.mod.ui.window.ImportWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModalWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModelsWindow;
 import fr.clixmods.mcsc.mod.ui.window.NameWindow;
+import fr.clixmods.mcsc.mod.ui.window.ServerSkinWindow;
 import fr.clixmods.mcsc.mod.ui.window.SkinsWindow;
 import fr.clixmods.mcsc.mod.ui.window.TextWindow;
 import fr.clixmods.mcsc.mod.ui.window.TurntableWindow;
@@ -77,6 +79,11 @@ class WindowPreviewTest {
         write("about", new AboutWindow("0.3.0", "clixmods", uri -> { }), -1, -1);
         write("models", modelsWindow(), -1, -1);
         write("skins", skinsWindow(), -1, -1);
+        write("server-skin", serverSkinWindow(true, "skin1", null, 0), -1, -1);
+        write("server-skin-none", serverSkinWindow(true, null, null, 0), -1, -1);
+        write("server-skin-falls-back", serverSkinWindow(true, null, "skin2", 1), -1, -1);
+        write("server-skin-elsewhere", serverSkinWindow(true, null, "skin2", 2), -1, -1);
+        write("server-skin-no-session", serverSkinWindow(false, "skin1", null, 0), -1, -1);
         write("import", importWindow(new ImportWindow.State(List.of(), false, null, null)), -1, -1);
         write("import-files", importWindow(new ImportWindow.State(
                 List.of(Path.of("bucheron.json"), Path.of("chevalier.png"), Path.of("mon-vieux-skin-de-2011.png")), false,
@@ -112,10 +119,14 @@ class WindowPreviewTest {
         }
         pointed.select(null);
         for (int[] size : new int[][] {{960, 540}, {854, 480}, {640, 360}, {427, 240}, {320, 240}, {360, 640}}) {
-            for (String name : List.of("models", "skins")) {
+            for (String name : List.of("models", "skins", "server-skin")) {
                 EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog())
                         .withLayers(5).showing(pointed).pointingAt(60, size[1] * 3 / 4)
-                        .withWindow(name.equals("models") ? modelsWindow() : skinsWindow());
+                        .withWindow(switch (name) {
+                            case "models" -> modelsWindow();
+                            case "skins" -> skinsWindow();
+                            default -> serverSkinWindow(true, "skin1", null, 0);
+                        });
                 ImageIO.write(preview.render(size[0], size[1], 2), "png",
                         OUTPUT.resolve(name + "-" + size[0] + "x" + size[1] + ".png").toFile());
             }
@@ -211,14 +222,32 @@ class WindowPreviewTest {
                 () -> SkinStyle.CLASSIC, style -> { }, null);
     }
 
-    private static ModalWindow skinsWindow() {
+    /** @param opened which entry of the menu it stands on: two servers, then all the others */
+    private static ModalWindow serverSkinWindow(boolean signedIn, String chosen, String elsewhere, int opened)
+            throws IOException {
+        List<ServerSkinWindow.Server> servers = List.of(
+                new ServerSkinWindow.Server("play.example.net", "Survie entre amis"),
+                new ServerSkinWindow.Server("mini.example.net", "Mini-jeux"), ServerSkinWindow.Server.ELSEWHERE);
+        ServerSkins choices = ServerSkins.at(Files.createTempDirectory("mcsc").resolve("server-skins.json"));
+        choices.choose("play.example.net", "Survie entre amis", chosen);
+        choices.chooseElsewhere(elsewhere);
+        return new ServerSkinWindow(() -> new SkinsWindow.Library(savedSkins(), false, Component.empty()), choices,
+                servers.subList(0, 2), servers.get(opened), new SkinThumbnails(), signedIn, () -> { }, skin -> { });
+    }
+
+    private static List<SavedSkin> savedSkins() {
         List<SavedSkin> skins = new ArrayList<>();
         String[] names = {"Mon skin du dimanche", "Chevalier", "Test couleurs", "Hiver"};
         long now = 1_790_000_000_000L;
         for (int index = 0; index < names.length; index++) {
             skins.add(new SavedSkin("skin" + index, names[index], now - index * 86_400_000L,
-                    new JsonObject()));
+                    JsonParser.parseString("{\"layers\":[{}]}").getAsJsonObject()));
         }
+        return skins;
+    }
+
+    private static ModalWindow skinsWindow() {
+        List<SavedSkin> skins = savedSkins();
         // The first entry is the project in progress, so the preview shows both kinds of row.
         return new SkinsWindow(() -> new SkinsWindow.Library(skins, false, Component.empty()),
                 () -> "skin0", new SkinThumbnails(), new SkinsWindow.Actions(

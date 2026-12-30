@@ -22,6 +22,7 @@
 - Ajout de la peinture directement sur le personnage en 3D, dans l'affichage *Les deux*. *Externe seul* et *Interne seul* limitent le pinceau aux vêtements ou à la peau dessous.
 - Ajout d'un sélecteur de couleur pour les éléments, le pinceau et le *Fond* : un carré pour choisir la nuance à l'œil, une barre pour changer de teinte, et vos dernières couleurs. Il s'ouvre à côté du personnage : vous voyez la couleur changer sur votre skin pendant que vous la choisissez.
 - Ajout d'un menu *Taille* dans la barre du haut, pour agrandir ou réduire l'éditeur sans toucher à la Taille de l'interface du jeu. *Auto* suit votre fenêtre.
+- Ajout de *Skin par serveur* sur l'écran multijoueur : choisissez un de vos skins enregistrés pour un serveur, ou pour tous les autres, et votre compte Minecraft le porte juste avant la connexion. Il reste sur votre compte jusqu'à l'envoi d'un autre skin, et s'il ne peut pas être envoyé, vous arrivez avec votre skin actuel et le jeu vous dit pourquoi.
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.

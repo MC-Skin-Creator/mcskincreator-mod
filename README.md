@@ -32,6 +32,9 @@ on your account in one click.
 - **Wear it for real.** Apply the skin to your Minecraft account, classic or slim arms.
   You see it on your own character right away, no restart. Other players see it a little
   later, once Minecraft's servers catch up.
+- **Wear a different skin on each server.** Pick one for a server from the multiplayer
+  screen, and it goes to your account just before you join. It stays there until another one
+  is sent.
 
 It is available in English, French and Spanish, and it only runs on your own game:
 nothing to install on a server, nothing changed for other players.
@@ -40,10 +43,11 @@ nothing to install on a server, nothing changed for other players.
 
 Applying a skin is the one thing that needs your session token, so here is where it goes:
 
-- it is read when you press **Apply** and sent to exactly one address, Mojang's own skin
-  endpoint (`api.minecraftservices.com`), the call the official launcher makes;
+- it is read when you press **Apply**, or join a server you chose a skin for, and sent to
+  exactly one address, Mojang's own skin endpoint (`api.minecraftservices.com`), the call the
+  official launcher makes;
 - it is never sent to the MC Skin Creator back-end, never logged and never written to disk;
-- the mod never uploads on its own, on a timer or in a batch.
+- the mod never uploads anything you did not choose, nor on a timer or in a batch.
 
 The code that touches it is two short files,
 [`GameSession`](src/main/java/fr/clixmods/mcsc/mod/account/GameSession.java) and

@@ -31,6 +31,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.Platform;
 import fr.clixmods.mcsc.mod.account.AccountSkin;
+import fr.clixmods.mcsc.mod.account.WornLocally;
 import fr.clixmods.mcsc.mod.account.WornSkin;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
@@ -40,6 +41,7 @@ import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.CatalogWork;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
+import fr.clixmods.mcsc.mod.joining.ServerSkins;
 import fr.clixmods.mcsc.mod.paint.RecentColors;
 import fr.clixmods.mcsc.mod.project.CurrentProject;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
@@ -89,6 +91,7 @@ import fr.clixmods.mcsc.mod.ui.window.ImportWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModalWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModelsWindow;
 import fr.clixmods.mcsc.mod.ui.window.NameWindow;
+import fr.clixmods.mcsc.mod.ui.window.ServerSkinWindow;
 import fr.clixmods.mcsc.mod.ui.window.SideWindow;
 import fr.clixmods.mcsc.mod.ui.window.SkinsWindow;
 import fr.clixmods.mcsc.mod.ui.window.TextWindow;
@@ -265,6 +268,8 @@ public class SkinCreatorScreen extends Screen {
     private final TypingSession typing = new TypingSession(ScreenCompat.textInput(this));
 
     private ModalWindow window;
+    /** The window this screen was opened for, which it closes with; null for the editor itself. */
+    private ServerSkinWindow serverWindow;
     private Element focused;
     private Element pressed;
 
@@ -345,6 +350,21 @@ public class SkinCreatorScreen extends Screen {
         this.history.onMoved(this::historyMoved);
     }
 
+    /**
+     * The editor opened on the skins chosen per server, from the game's list of them.
+     *
+     * @param servers the servers of that list
+     * @param picked  the one selected there, or null for none
+     */
+    static SkinCreatorScreen onServers(Screen parent, List<ServerSkinWindow.Server> servers,
+                                       ServerSkinWindow.Server picked) {
+        SkinCreatorScreen screen = new SkinCreatorScreen(parent);
+        screen.serverWindow = new ServerSkinWindow(screen::library, ServerSkins.get(), servers, picked,
+                screen.skinThumbnails, AccountSkin.available(Minecraft.getInstance()), screen::relayout,
+                screen::pointAtSkin);
+        return screen;
+    }
+
     @Override
     protected void init() {
         // Before anything is measured: taking the scale changes what a pixel is, and
@@ -390,6 +410,10 @@ public class SkinCreatorScreen extends Screen {
                     PanelWidths.in(Platform.configDir()), this::relayout);
         }
         relayout();
+        if (this.serverWindow != null && this.window == null) {
+            open(this.serverWindow);
+            loadSkins();
+        }
 
         // init() runs again on every resize, so the catalogue is handed over once:
         // handing it over again would put the player back on the first region.
@@ -960,6 +984,10 @@ public class SkinCreatorScreen extends Screen {
                     catalog = loaded;
                     this.library.setCatalog(loaded);
                     beginSession();
+                    if (this.window == this.serverWindow && this.serverWindow != null) {
+                        // Its list was read before there was a catalogue to ask pixels of.
+                        requestSkinAtlases(this.skins.skins());
+                    }
                 }));
     }
 
@@ -1262,6 +1290,11 @@ public class SkinCreatorScreen extends Screen {
 
     private void closeWindow() {
         ModalWindow previous = this.window;
+        if (previous != null && previous == this.serverWindow) {
+            // It is all the player came for: back to the list of servers.
+            onClose();
+            return;
+        }
         open(previous == null ? null : previous.returnsTo());
     }
 
@@ -1829,7 +1862,8 @@ public class SkinCreatorScreen extends Screen {
                 ? new TextWindow.Line(Component.translatable("skin_changed.mcskincreator.model",
                         name(matched.name())), false)
                 : TextWindow.Line.of("skin_changed.mcskincreator.fresh"));
-        return new TextWindow("window.mcskincreator.skin_changed", lines, null);
+        // Over the skins per server when that is what the player opened, and back to it after.
+        return new TextWindow("window.mcskincreator.skin_changed", lines, this.serverWindow);
     }
 
     /** The name a project gets before anyone gives it one. */
@@ -1958,9 +1992,15 @@ public class SkinCreatorScreen extends Screen {
                     }
                     this.skins = new SkinsWindow.Library(loaded, false, Component.empty());
                     loaded.forEach(this::requestSkinThumbnail);
-                    if (this.window instanceof SkinsWindow) {
+                    if (this.window instanceof SkinsWindow || this.window instanceof ServerSkinWindow) {
                         requestSkinAtlases(loaded);
                     }
+                    Set<String> known = loaded.stream().map(SavedSkin::id)
+                            .collect(Collectors.toCollection(HashSet::new));
+                    if (this.current != null) {
+                        known.add(this.current.id());
+                    }
+                    ServerSkins.get().keepOnly(known);
                     if (this.current != null && !this.project.isEmpty()
                             && loaded.stream().noneMatch(skin -> skin.id().equals(this.current.id()))) {
                         // Only in the config file so far: it goes into the library now.
@@ -2112,6 +2152,7 @@ public class SkinCreatorScreen extends Screen {
             }
             this.toasts.succeeded("skins");
             this.skinThumbnails.forget(skin.id());
+            ServerSkins.get().forget(skin.id());
             loadSkins();
         }));
     }
@@ -2467,41 +2508,12 @@ public class SkinCreatorScreen extends Screen {
             this.toasts.error(Component.translatable("toast.mcskincreator.apply_failed"));
             return;
         }
-        wearLocally(sheet, model);
+        WornLocally.wear(this.minecraft, sheet, model);
         this.toasts.ok(Component.translatable("toast.mcskincreator.applied"));
         this.lastDraw = null;
         // The project is what was applied: it is written down now rather than after
         // the debounce, so the library shows it as it went up.
         persistNow();
-    }
-
-    /**
-     * Wears the applied skin, so the player sees it now rather than once Mojang has
-     * handed it out.
-     *
-     * <p>A failure here costs the immediacy and nothing else: the account still gets the
-     * skin, and the game will draw it on its own when it next starts.
-     */
-    private void wearLocally(byte[] sheet, SkinModel model) {
-        User user = Minecraft.getInstance().getUser();
-        if (user == null) {
-            return;
-        }
-        try {
-            AppliedSkin.wear(user.getProfileId(), sheet, model);
-        } catch (IOException | RuntimeException cause) {
-            MCSkinCreatorClient.LOGGER.warn("Wearing the applied skin locally failed", cause);
-        }
-        // The account now wears what the mod sent, so the next opening must not take
-        // it for a change made somewhere else.
-        try {
-            byte[] pixels = SkinPixels.rgba(sheet);
-            if (pixels != null) {
-                CurrentProject.markApplied(SkinPixels.fingerprint(pixels));
-            }
-        } catch (IOException | RuntimeException cause) {
-            MCSkinCreatorClient.LOGGER.warn("Reading back the applied skin failed", cause);
-        }
     }
 
     private void openExportFolder() {

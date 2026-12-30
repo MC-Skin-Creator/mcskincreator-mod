@@ -43,8 +43,9 @@ a reader of this repository can check rather than take on trust:
 - **Never in a log.** `SkinUploadException` carries a status code and a `Retry-After`,
   and deliberately nothing of the request. A failure ends up in crash reports, and a
   crash report is the likeliest way a token escapes a mod that meant well.
-- **Never on its own.** One press, one upload. The mod has no timer, no batch and no
-  retry, and `UploadCooldown` locks the button between two uploads — with Mojang's own
+- **Never without a choice.** One press, one upload; or a server joined, when the player
+  chose a skin for it and the account is not already wearing that skin (section 12).
+  `UploadCooldown` locks the button between two uploads — with Mojang's own
   `Retry-After` honoured when it sends one.
 
 The cooldown's floor after a success is the mod's own number, not a published limit:
@@ -675,3 +676,41 @@ What follows from it:
   Minecraft client has no reason to wake; it is what the tests read them with.
 
 The site's landscape backdrops are left out: they are pictures, and the jar carries none.
+
+## 12. A skin per server is the account's skin, changed just before joining
+
+A player can choose one of their saved skins for a server. There is only one skin a server
+without the mod can show, the account's, and it reads it as the player logs in. So the mod
+puts the chosen skin on the account **before** the connection, and connects once Mojang has
+accepted it. Everyone sees it and nothing is installed anywhere else.
+
+**One hook.** `ConnectScreen.startConnecting` is where the server list, a direct connection,
+a quick play launch and a transfer (1.20.5 onwards) all end up, read in the bytecode on every
+target. `mixin/ConnectScreenMixin` holds that call and `ui/JoinGate` makes it again with the
+same arguments. Realms do not go through it, and nothing is done for them.
+
+**No choice, no upload.** A server without a skin of its own keeps the account as it is, which
+means with the last skin sent, even for another server. Putting "the usual skin" back
+by itself would be an upload nobody asked for, and the mod cannot know which skin that is.
+A player who wants it says so: *All other servers* is an entry of the same menu, empty until
+they choose. The window says all of this under the menu, for the choice as it stands.
+
+**A transfer is not a new visit.** A network moving a player between its servers only brings
+out a skin chosen for that very address, never the one of *All other servers*.
+
+**The skin never costs the connection.** `joining/Dressing` has ten seconds for everything:
+reading the skin, composing it, asking what the account wears, sending. Past that, or on any
+failure, the player joins with the skin they have and a notification says why. *Join with my
+current skin* ends the wait, *Cancel* does not join. A skin that had not left by then never
+does; one already on its way cannot be called back. A cooldown that outlasts the wait
+refuses at once instead of holding the player: changing server twice within a minute
+therefore keeps the first skin, and says so.
+
+**Nothing is sent twice.** The skin the account wears is read from Mojang's public profile,
+without the token, and compared by pixels and by arms. That profile goes on showing the old
+skin for a while after a change, so for five minutes what this session sent is believed
+instead.
+
+**What no test here proves** is how soon Mojang hands the new skin to a server that asks. The
+game asks nothing more after the login, so a server answered with the old skin shows the old
+skin until the player joins again.

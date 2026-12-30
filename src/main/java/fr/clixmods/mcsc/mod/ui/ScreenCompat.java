@@ -16,7 +16,9 @@ import net.fabricmc.fabric.api.client.screen.v1.Screens;
 //?}
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.toasts.SystemToast;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 //? if >=1.21.9 {
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.input.InputQuirks;
@@ -48,6 +50,38 @@ public final class ScreenCompat {
         *///?} else {
         client.setScreen(screen);
         //?}
+    }
+
+    /** The screen on display, which moved from the client to its {@code Gui} in 26.2. */
+    static Screen current(Minecraft client) {
+        //? if >=26.2 {
+        /*return client.gui.screen();
+        *///?} else {
+        return client.screen;
+        //?}
+    }
+
+    //? if >=1.20.3 {
+    /** Twice the usual time, as the game gives its own warning about a server. */
+    private static final SystemToast.SystemToastId NOTICE = new SystemToast.SystemToastId(10_000L);
+    //?}
+
+    /**
+     * A notification in the game's own corner, which stays through a change of screen. Its
+     * kinds became objects a mod can make in 1.20.3, and the list that shows it was renamed
+     * in 1.21.2 and moved in 26.2, where every one of them wraps its message.
+     */
+    static void notify(Minecraft client, Component title, Component message) {
+        //? if >=26.2 {
+        /*client.gui.toastManager().addToast(new SystemToast(NOTICE, title, message));
+        *///?} elif >=1.21.2 {
+        client.getToastManager().addToast(SystemToast.multiline(client, NOTICE, title, message));
+        //?} elif >=1.20.3 {
+        /*client.getToasts().addToast(SystemToast.multiline(client, NOTICE, title, message));
+        *///?} else {
+        /*client.getToasts().addToast(SystemToast.multiline(client,
+                SystemToast.SystemToastIds.UNSECURE_SERVER_WARNING, title, message));
+        *///?}
     }
 
     //? if fabric {
