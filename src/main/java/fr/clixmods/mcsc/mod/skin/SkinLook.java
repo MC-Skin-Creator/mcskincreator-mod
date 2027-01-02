@@ -7,6 +7,9 @@
  */
 package fr.clixmods.mcsc.mod.skin;
 
+import java.util.List;
+
+import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -23,5 +26,15 @@ import net.minecraft.resources.Identifier;
  * @param texture the skin sheet, as a texture the game has registered
  * @param cape    the cape, or {@code null} for none
  */
-public record SkinLook(Identifier texture, Identifier cape, SkinModel model) {
+public record SkinLook(Identifier texture, Identifier cape, SkinModel model,
+                       List<WornAccessory> accessories) {
+    /** A skin and nothing on top of it, which is all the game knows of. */
+    public SkinLook(Identifier texture, Identifier cape, SkinModel model) {
+        this(texture, cape, model, List.of());
+    }
+
+    /** The same skin under these 3D accessories. */
+    public SkinLook wearing(List<WornAccessory> accessories) {
+        return new SkinLook(this.texture, this.cape, this.model, accessories);
+    }
 }

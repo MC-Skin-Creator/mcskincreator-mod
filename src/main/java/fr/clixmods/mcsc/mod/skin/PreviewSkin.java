@@ -8,8 +8,10 @@
 package fr.clixmods.mcsc.mod.skin;
 
 import java.io.IOException;
+import java.util.List;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -23,6 +25,7 @@ public final class PreviewSkin implements AutoCloseable {
     private final ManagedTexture texture = new ManagedTexture("preview");
 
     private SkinModel model = SkinModel.WIDE;
+    private List<WornAccessory> accessories = List.of();
 
     /** Which of the two player models the preview is drawn on. */
     public SkinModel model() {
@@ -31,6 +34,11 @@ public final class PreviewSkin implements AutoCloseable {
 
     public void model(SkinModel model) {
         this.model = model;
+    }
+
+    /** What the figure wears on top of its skin. */
+    public void accessories(List<WornAccessory> accessories) {
+        this.accessories = accessories;
     }
 
     public boolean isSlim() {
@@ -119,7 +127,7 @@ public final class PreviewSkin implements AutoCloseable {
      */
     public SkinLook look() {
         Identifier body = this.texture.isUploaded() ? this.texture.id() : GameSkins.defaultTexture();
-        return new SkinLook(body, null, this.model);
+        return new SkinLook(body, null, this.model, this.accessories);
     }
 
     @Override

@@ -339,6 +339,11 @@ test measuring which arm ends up inside the skull. Here walking is a walk speed 
 crouching is a boolean, and the game animates it: `scene/ScenePose` sets fields the
 player model already reads.
 
+**The 3D hat sits under the player model, not in the stack.** It is no layer: nothing can go
+over or under it, and it is not in the file a skin is exported to. So it is one dropdown in
+the fixed part of the layers panel, with a swatch per colour on the same line, and its
+tooltip says who can see it.
+
 **The wave and the T-pose are the two the game does not have.** Its item poses were looked
 at first: throwing a trident lifts an arm but cannot wave it, and nothing spreads both. So
 those two are arm angles, the site's own, in `scene/ArmBend`, put on the model once the

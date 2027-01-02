@@ -30,6 +30,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.Platform;
+import fr.clixmods.mcsc.mod.accessory.PlayerAccessories;
 import fr.clixmods.mcsc.mod.account.AccountSkin;
 import fr.clixmods.mcsc.mod.account.WornSkin;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
@@ -381,6 +382,8 @@ public class SkinCreatorScreen extends Screen {
                     this::drawRandom, () -> RandomSkin.available(catalog), this::openImport,
                     this::peekLayer, this::openColor);
             this.layers.onChosen(this::layerChosen);
+            this.layers.onHatColor(key ->
+                    open(ColorWindow.ofHat(this.project, this.history, key, this.painting.recent())));
             this.pictures = new PictureExports(this.minecraft, pictureHost(), this.toasts);
             this.previewLayers = new LayersPanel(this.stackPreview.stack(),
                     layer -> picture(layer, this.stackPreview.stack(), this.previewPaintSprites),
@@ -707,6 +710,7 @@ public class SkinCreatorScreen extends Screen {
         this.chrome.showStack(new GameCanvas(null, this.font), showing ? this.previewLayers : null);
         this.hoveredLabel = this.stackPreview.title();
         this.preview.model(showing ? this.stackPreview.stack().model() : this.project.model());
+        this.preview.accessories((showing ? this.stackPreview.stack() : this.project).accessories());
         if (showing) {
             show(this.stackPreview.sheet());
         } else if (this.composed == null) {
@@ -807,6 +811,7 @@ public class SkinCreatorScreen extends Screen {
         this.shownRevision = this.project.revision();
         this.composedAtlases = this.atlasRevision;
         this.preview.model(this.project.model());
+        this.preview.accessories(this.project.accessories());
         this.paintSprites.retain(drawings(this.project));
         // What was laid over the old stack no longer fits the new one.
         this.hovered = null;
@@ -832,12 +837,15 @@ public class SkinCreatorScreen extends Screen {
                 && this.minecraft != null && this.minecraft.player != null;
         if (!wanted) {
             AppliedSkin.stopPreviewing();
+            PlayerAccessories.stopPreviewing();
             this.previewWorn = null;
             return;
         }
         if (this.previewWorn == worn) {
             return;
         }
+        PlayerAccessories.preview(this.minecraft.player.getUUID(),
+                (previewing ? this.stackPreview.stack() : this.project).accessories());
         try {
             AppliedSkin.preview(this.minecraft.player.getUUID(), worn,
                     previewing ? this.stackPreview.stack().model() : this.project.model());
@@ -2487,6 +2495,7 @@ public class SkinCreatorScreen extends Screen {
         if (user == null) {
             return;
         }
+        PlayerAccessories.wear(user.getProfileId(), this.project.accessories());
         try {
             AppliedSkin.wear(user.getProfileId(), sheet, model);
         } catch (IOException | RuntimeException cause) {
@@ -3174,6 +3183,7 @@ public class SkinCreatorScreen extends Screen {
             this.scene.release();
         }
         AppliedSkin.stopPreviewing();
+        PlayerAccessories.stopPreviewing();
         this.preview.close();
         this.modelSheet.close();
         this.outfitSheet.close();
