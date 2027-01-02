@@ -49,6 +49,12 @@ public interface Canvas {
     /** Fills a rectangle. Alpha is honoured, which is what draws the window backdrop. */
     void fill(int x, int y, int width, int height, int argb);
 
+    /**
+     * A rectangle going from one colour at the top to another at the bottom. For choosing a
+     * colour from, and for nothing of the interface's own: its materials are flat.
+     */
+    void gradient(int x, int y, int width, int height, int top, int bottom);
+
     /** Text with the game's own one pixel shadow — not a copy of the site's two. */
     void text(Component text, int x, int y, int argb);
 
@@ -56,29 +62,16 @@ public interface Canvas {
     void textFlat(Component text, int x, int y, int argb);
 
     /**
-     * A panel title: capitals, letter-spaced.
+     * The small text, and everything needed to lay it out.
      *
-     * <p>The game's font has no tracking, so the string is drawn a character at a time
-     * with a pixel of air between them. It is the one place in the interface that does
-     * this, and it is what makes a title read as a title without needing a second font
-     * size the game does not have.
-     */
-    /**
-     * Half-size text, and everything needed to lay it out.
+     * <p>It is the game's own font drawn at fewer screen pixels, a whole number of them
+     * at every GUI scale, and never so few that it stops being readable: see
+     * {@link fr.clixmods.mcsc.mod.style.SmallText}. At a scale of two it is no smaller
+     * than the rest, so a layout measures it and never assumes.
      *
-     * <p>The game's font is a bitmap eight pixels tall and cannot be redrawn smaller —
-     * but it can be <em>scaled</em>, and at a half it lands on exactly one screen pixel
-     * per font pixel whenever the GUI scale is even, which is the scale this editor
-     * takes for itself. So it is not a blurred small font, it is the same font at the
-     * sharpest size a screen can show it.
-     *
-     * <p>This is what the site's proportions actually need. Its interface is an 11 px
-     * font in about 1900 px; ours is 8 px in 960, which is half again as large relative
-     * to everything around it — and that, not the padding, is why a layer row read as
-     * three times the size of the site's. The full size stays for what is meant to be
-     * read across the room: titles, buttons, an element's name. The half size is for
-     * what is read when you are already looking at it: a subtitle, a count, a hint, a
-     * value beside its slider.
+     * <p>The full size is for what is read across the room: titles, buttons. The small
+     * one is for what is read when you are already looking at it: the name on a tile, a
+     * subtitle, a setting beside its value.
      */
     int smallLineHeight();
 
@@ -89,13 +82,31 @@ public interface Canvas {
     /** As much of the string as fits in {@code room}, at the small size. */
     String trimToSmallWidth(String text, int room);
 
-    /** Half-size text, flat: a shadow under four pixels of letter is mud, not depth. */
+    /** Small text, flat: at the size it is drawn a shadow is mud, not depth. */
     void textSmall(Component text, int x, int y, int argb);
 
+    /**
+     * A panel title: capitals, letter-spaced.
+     *
+     * <p>The game's font has no tracking, so the string is drawn a character at a time
+     * with a pixel of air between them. It is the one place in the interface that does
+     * this, and it is what makes a title read as a title without needing a second font
+     * size the game does not have.
+     */
     void textTracked(String text, int x, int y, int argb, int tracking);
 
     /** Width {@link #textTracked} will take. */
     int trackedWidth(String text, int tracking);
+
+    /**
+     * The same letter-spaced title, turned a quarter clockwise so it reads downwards:
+     * the name a folded panel carries down its column.
+     *
+     * <p>{@code x} and {@code y} are the top-left corner of the strip it takes, which
+     * is {@link #lineHeight()} wide and {@link #trackedWidth} tall. A quarter turn
+     * keeps every glyph on the pixel grid, so the letters are as sharp as upright ones.
+     */
+    void textTrackedDown(String text, int x, int y, int argb, int tracking);
 
     void textCentered(Component text, int centerX, int y, int argb);
 
@@ -193,6 +204,19 @@ public interface Canvas {
     void pushScissor(int x, int y, int width, int height);
 
     void popScissor();
+
+    /**
+     * Starts afresh above everything drawn so far.
+     *
+     * <p>From 1.21.6 the game compares each thing drawn with every one before it, to know
+     * what it lies over, and one part made of hundreds of small rectangles slows down all
+     * that is drawn after it. Called around such a part, this spares the rest.
+     *
+     * <p>Before 1.21.6 a text with a shadow is drawn a little nearer than everything else,
+     * and shows through what is later laid over it. Called before that, this keeps it under.
+     */
+    default void startAbove() {
+    }
 
     /** Queues a tooltip for this frame; the game draws it above everything else. */
     void tooltip(List<Component> lines, int mouseX, int mouseY);

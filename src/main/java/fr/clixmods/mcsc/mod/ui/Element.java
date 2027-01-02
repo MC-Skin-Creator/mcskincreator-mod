@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
  *
  * <p>The mod draws its own widgets rather than dressing up the vanilla ones: the
  * site's look is a material and a bevel, not a skin over a button, and half of these
- * controls — a category tab, an element thumbnail, a layer row — have no vanilla
+ * controls — a line of the category list, an element thumbnail, a layer row — have no vanilla
  * equivalent to dress. What the game keeps is the mechanics it is right about: font
  * size, GUI scale, and a focus ring that a keyboard can walk.
  *
@@ -200,6 +200,10 @@ public abstract class Element {
     /** Whether a click at this point belongs to the overlay rather than the screen. */
     public boolean overlayContains(double mouseX, double mouseY) {
         return false;
+    }
+
+    /** The wheel, while the overlay is open: it belongs to that and to nothing under it. */
+    public void overlayScroll(double amount) {
     }
 
     /** Closes the overlay. Escape closes this and nothing else — not the window. */

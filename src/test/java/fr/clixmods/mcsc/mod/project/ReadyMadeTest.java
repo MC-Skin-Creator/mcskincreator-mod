@@ -12,6 +12,7 @@ import static fr.clixmods.mcsc.mod.Fixtures.category;
 import static fr.clixmods.mcsc.mod.Fixtures.readyMade;
 import static fr.clixmods.mcsc.mod.Fixtures.single;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -41,7 +42,7 @@ class ReadyMadeTest {
     private List<String> stack() {
         List<String> ids = new ArrayList<>();
         for (Layer layer : this.project.layers()) {
-            ids.add(layer.itemId());
+            ids.add(((ElementLayer) layer).itemId());
         }
         return ids;
     }
@@ -77,6 +78,14 @@ class ReadyMadeTest {
 
             assertEquals(List.of("pale", "shirt", "short", "boots"), stack());
         }
+
+        @Test
+        void keeps_that_order_when_its_skin_is_not_listed_first() {
+            apply(readyMade("dressed", CatalogModel.Kind.MODEL, false,
+                    "hair/short", "skin/pale", "top/shirt"));
+
+            assertEquals(List.of("pale", "short", "shirt"), stack());
+        }
     }
 
     @Nested
@@ -88,6 +97,32 @@ class ReadyMadeTest {
 
             assertEquals(2, stacked);
             assertEquals(List.of("pale", "long", "coat", "boots"), stack());
+        }
+
+        @Test
+        void slips_in_above_the_selected_layer_in_its_own_order() {
+            apply(readyMade("start", CatalogModel.Kind.MODEL, false, "skin/pale", "hair/long"));
+            project.select(project.layers().get(0));
+
+            apply(readyMade("clothes", CatalogModel.Kind.OUTFIT, false, "top/coat", "shoe/boots"));
+
+            assertEquals(List.of("pale", "coat", "boots", "long"), stack());
+            assertEquals("boots", ((ElementLayer) project.selected()).itemId());
+        }
+
+        @Test
+        void is_taken_back_off_by_one_undo() {
+            apply(readyMade("start", CatalogModel.Kind.MODEL, false, "skin/pale", "hair/long"));
+            project.select(project.layers().get(0));
+            History history = new History(project);
+
+            history.record();
+            apply(readyMade("clothes", CatalogModel.Kind.OUTFIT, false, "top/coat", "shoe/boots"));
+            history.undo();
+
+            assertEquals(List.of("pale", "long"), stack());
+            assertEquals("pale", ((ElementLayer) project.selected()).itemId());
+            assertFalse(history.canUndo());
         }
 
         @Test
@@ -105,10 +140,11 @@ class ReadyMadeTest {
         @Test
         void is_skipped_rather_than_costing_the_whole_model() {
             int stacked = apply(readyMade("stale", CatalogModel.Kind.MODEL, false,
-                    "skin/pale", "hair/gone", "gone/whatever", "top/coat"));
+                    "skin/pale", "hair/gone", "gone/whatever", "top/coat", "shoe/gone"));
 
             assertEquals(2, stacked);
             assertEquals(List.of("pale", "coat"), stack());
+            assertEquals("coat", ((ElementLayer) project.selected()).itemId());
         }
 
         @Test

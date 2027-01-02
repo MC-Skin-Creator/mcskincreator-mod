@@ -7,6 +7,7 @@
  */
 package fr.clixmods.mcsc.mod.ui;
 
+import fr.clixmods.mcsc.mod.scene.FigureAim;
 import fr.clixmods.mcsc.mod.scene.PosedPlayer;
 import fr.clixmods.mcsc.mod.scene.SceneShot;
 import fr.clixmods.mcsc.mod.skin.PreviewSkin;
@@ -67,5 +68,15 @@ public final class PlayerFigure implements Figure {
         PosedPlayer.draw(canvas, this.preview.look(), shot.pose(), shot.playing(),
                 shot.seconds(), shot.eye(), this.x, this.y, this.width, this.height,
                 this.stageX, this.stageY, this.stageWidth, this.stageHeight);
+    }
+
+    @Override
+    public int[] aim(SceneShot shot, double x, double y, FigureAim.Seen seen) {
+        if (shot.drawnByTheGame()) {
+            return null;
+        }
+        return PosedPlayer.aim(this.preview.look(), shot.pose(), shot.playing(),
+                shot.seconds(), shot.eye(), this.x, this.y, this.width, this.height,
+                this.stageX, this.stageY, this.stageWidth, this.stageHeight, x, y, seen);
     }
 }

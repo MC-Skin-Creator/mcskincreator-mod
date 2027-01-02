@@ -112,4 +112,37 @@ class SavedSkinTest {
     void aDrawnIdentifierIsAFileName() {
         assertTrue(SavedSkin.newId().matches("[A-Za-z0-9_-]{1,64}"));
     }
+
+    @Test
+    void anEntryIsFiledOnceUnderItsLastName() {
+        SavedSkin first = new SavedSkin("a1", "New project", 1, new JsonObject());
+        SavedSkin other = new SavedSkin("b2", "Knight", 1, new JsonObject());
+        SavedSkin renamed = new SavedSkin("a1", "Lumberjack", 2, new JsonObject());
+        assertEquals(List.of(other, renamed), renamed.filedIn(List.of(first, other)));
+        assertEquals(List.of(other, first), first.filedIn(List.of(other)));
+    }
+
+    @Test
+    void aFreeNameIsKeptAsItIs() {
+        assertEquals("Lumberjack", SavedSkin.uniqueName("Lumberjack", List.of("Knight")));
+    }
+
+    @Test
+    void aTakenNameGetsTheFirstFreeNumber() {
+        assertEquals("Lumberjack (2)", SavedSkin.uniqueName("Lumberjack", List.of("Lumberjack")));
+        assertEquals("Lumberjack (3)", SavedSkin.uniqueName("Lumberjack",
+                List.of("Lumberjack", "Lumberjack (2)", "Lumberjack (4)")));
+    }
+
+    /** What lets a random draw be replaced by the next one: only while it is as it was drawn. */
+    @Test
+    void anEntryIsTheSameUntilItIsRenamedOrEdited() {
+        JsonObject stack = JsonParser.parseString("{\"v\":1,\"layers\":[]}").getAsJsonObject();
+        JsonObject edited = JsonParser.parseString("{\"v\":1,\"slim\":true,\"layers\":[]}").getAsJsonObject();
+        SavedSkin drawn = new SavedSkin("a1", "Random skin", 1, stack);
+        assertTrue(drawn.sameSkin(new SavedSkin("a1", "Random skin", 9, stack.deepCopy())));
+        assertFalse(drawn.sameSkin(new SavedSkin("b2", "Random skin", 1, stack)));
+        assertFalse(drawn.sameSkin(new SavedSkin("a1", "Wizard", 1, stack)));
+        assertFalse(drawn.sameSkin(new SavedSkin("a1", "Random skin", 1, edited)));
+    }
 }

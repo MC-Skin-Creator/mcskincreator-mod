@@ -19,17 +19,16 @@ package fr.clixmods.mcsc.mod.style;
  *
  * <p><strong>A column is the exception, and it is not converted that way.</strong> A
  * spacing is a length and scales with the font; a column is a share of the screen and
- * scales with the screen. {@link #share(int)} is that second conversion, and mixing
- * the two up is what walled this editor in: {@code ui(300)} gave the library 218 px of
- * the 960 it has, where the site gives it 300 of about 1900.
+ * scales with the screen. {@link #libraryWidth} and {@link #layersWidth} are that second
+ * kind: they are asked for with the width of the screen in hand, and kept between a
+ * floor that still holds their contents and a ceiling past which they only waste it.
  *
  * <p>One thing is deliberately <em>not</em> converted: a whole multiple stays whole —
  * a thumbnail is drawn at x1 or x2, never at x1.4.
  *
- * <p>These numbers assume the room {@link fr.clixmods.mcsc.mod.ui.EditorScale} gets
- * them: 960 by 540, which is a 1080p window at the scale that screen takes for itself.
- * At the scale most people play at the same window is 480 by 270, and no amount of
- * tightening fits three columns and a model into that.
+ * <p>These numbers hold from 640 by 360, a 720p window at the scale
+ * {@link fr.clixmods.mcsc.mod.ui.EditorScale} takes for it, up to whatever the player
+ * picks. Below that the columns fold into drawers.
  */
 public final class Metrics {
     private Metrics() {
@@ -57,8 +56,8 @@ public final class Metrics {
      *
      * <p>The frame is a length like any other, so it converts like one. The site sets
      * it in a layout whose font is 11; at {@code 8/11} that is one and a half, and a
-     * frame is either a pixel or two, never one and a half. One — and at the even GUI
-     * scales this editor takes, one interface pixel is two on the screen, which is the
+     * frame is either a pixel or two, never one and a half. One — and at the GUI scales
+     * this editor takes, one interface pixel is at least two on the screen, which is the
      * thickness the site's frame has there too.
      */
     public static final int OUTLINE = 1;
@@ -108,8 +107,11 @@ public final class Metrics {
     public static final int LAYER_TOGGLE = ui(26);
     /** {@code input[type=range]::-webkit-slider-thumb { width: 10px }}. */
     public static final int SLIDER_HANDLE = ui(10);
-    /** {@code ::-webkit-slider-runnable-track { height: 14px }}. */
-    public static final int SLIDER_RAIL = ui(14);
+    /**
+     * A slider: one bar that carries its own name and value, the way the game's do. Tall
+     * enough for a line of the font inside its frame, and for a hand to land on.
+     */
+    public static final int SLIDER_BAR = ui(21);
     /** {@code .layer .ops button { width: 26px }} and the window's close cross. */
     public static final int CROSS = ui(22);
     /** A scroll rail, narrow enough to be a gutter rather than a column. */
@@ -120,11 +122,11 @@ public final class Metrics {
     /** {@code select { padding-right: 22px }} — the room a dropdown keeps for its caret. */
     public static final int CARET_ROOM = ui(22);
 
-    // The thumbnail grid comes first because the library column is measured from
-    // it: three tiles is the floor a column may not go under.
-    /** {@code .cat-body { grid-template-columns: repeat(3, …); gap: 5px; padding: 7px }}. */
+    /** {@code .cat-body { gap: 5px; padding: 7px }}. */
     public static final int GRID_GAP = ui(5);
-    public static final int GRID_COLUMNS = 3;
+    /** Fewer than two tiles side by side is a list, more than six is a wall. */
+    public static final int MIN_GRID_COLUMNS = 2;
+    public static final int MAX_GRID_COLUMNS = 6;
     /**
      * {@code .thumb canvas { height: 58px }} — and it is a <em>fixed</em> height.
      *
@@ -142,33 +144,59 @@ public final class Metrics {
     /** Transparency checker squares: {@code background-size: 8px 8px}. */
     public static final int CHECKER = ui(8);
     /**
-     * The narrowest a tile may be while its label still says anything.
-     *
-     * <p>Not the site's {@code minmax(94px, 1fr)} — that is its mobile grid. Its desktop
-     * grid is {@code repeat(3, minmax(0, 1fr))}, three columns whatever the width. What
-     * this is is the floor underneath them: a tile is the thumbnail plus a name, and a
-     * name cut to four letters and an ellipsis is not a name. At this width six or seven
-     * letters survive, which with the picture above them is enough to tell two elements
-     * apart; below it the grid drops to two columns rather than print nonsense.
-     *
-     * <p>It is also what sets the library column's width, through {@code threeTiles()}:
-     * the column is measured from the tile, not the other way round.
+     * The narrowest a tile may be while its label still says anything: seven or eight
+     * letters, which with the picture above them is enough to tell two elements apart.
+     * The grid takes as many tiles of at least this width as its column holds.
      */
-    public static final int MIN_TILE_WIDTH = ui(72);
+    public static final int MIN_TILE_WIDTH = ui(80);
 
-    // Panels. The site's columns are a SHARE of its width, not a count of pixels:
-    // .workspace { grid-template-columns: 300px minmax(0,1fr) 318px } sits in a layout
-    // about 1900 px across, so they are a sixth and a sixth of it. Putting those two
-    // numbers through ui() was the mistake that made this screen feel walled in —
-    // ui() converts a length against the font, and a column is not a length, it is a
-    // fraction of the room there is. 300 of 1900 is 16 % of the screen; the 218 that
-    // came out of ui(300) is 23 % of the 960 this editor gets, and the two columns
-    // together took very nearly half of it.
-    /** {@code 300px} of about 1900, or three thumbnails, whichever is the wider. */
-    public static final int LIBRARY_WIDTH = Math.max(share(300), threeTiles());
-    /** {@code 318px} of about 1900 — wider than the library, because a layer row holds more. */
-    public static final int LAYERS_WIDTH = share(318);
+    // Panels. A column is a share of the screen, so it is worked out from the width the
+    // screen turned out to have rather than fixed once for every window. That is its
+    // original width: the player can drag it to another.
+    private static final double LIBRARY_SHARE = 0.34;
+    /** The list of categories beside two thumbnails. */
+    public static final int MIN_LIBRARY_WIDTH = 214;
+    private static final int MAX_LIBRARY_WIDTH = 420;
+    private static final double LAYERS_SHARE = 0.2;
+    /** A layer row's controls beside a name of a dozen letters. */
+    public static final int MIN_LAYERS_WIDTH = 162;
+    private static final int MAX_LAYERS_WIDTH = 230;
 
+    /** How wide the library is, on a screen this wide. */
+    public static int libraryWidth(int screenWidth) {
+        return share(screenWidth, LIBRARY_SHARE, MIN_LIBRARY_WIDTH, MAX_LIBRARY_WIDTH);
+    }
+
+    /** How wide the layers column is, on a screen this wide. */
+    public static int layersWidth(int screenWidth) {
+        return share(screenWidth, LAYERS_SHARE, MIN_LAYERS_WIDTH, MAX_LAYERS_WIDTH);
+    }
+
+    private static int share(int screenWidth, double share, int least, int most) {
+        return Math.max(least, Math.min(most, (int) Math.round(screenWidth * share)));
+    }
+
+    /** The list of categories takes this much of the library, and the grid the rest. */
+    public static final double CATEGORY_LIST_SHARE = 0.36;
+    /** Under this the library cannot hold the list beside the grid, and drops it for a menu. */
+    public static final int MIN_WIDTH_WITH_LIST = 180;
+
+    // How far a column can be dragged. The scene's own floor is MIN_SCENE_WIDTH, below.
+    /** Two thumbnails across, the categories folded into a menu: the narrowest grid there is. */
+    public static final int LIBRARY_MIN_WIDTH = MIN_GRID_COLUMNS * MIN_TILE_WIDTH
+            + (MIN_GRID_COLUMNS - 1) * GRID_GAP + PANEL_INSET * 2 + RAIL_WIDTH;
+    /** The list beside six thumbnails, past which a wider column only spreads them. */
+    public static final int LIBRARY_MAX_WIDTH = 600;
+    public static final int LAYERS_MIN_WIDTH = MIN_LAYERS_WIDTH;
+    public static final int LAYERS_MAX_WIDTH = 320;
+    /** {@code .resizer::after { width: 2px }} — the line on an edge under the pointer, a frame's width. */
+    public static final int EDGE_LINE = OUTLINE;
+    /** The handle on that edge, at rest: what says the column can be dragged at all. */
+    public static final int EDGE_HANDLE_WIDTH = PANEL_INSET + 2;
+    public static final int EDGE_HANDLE_HEIGHT = ui(33);
+    /** The same under the pointer: as wide as the strip that answers, and no wider. */
+    public static final int EDGE_HANDLE_WIDTH_HOT = PANEL_INSET * 2;
+    public static final int EDGE_HANDLE_HEIGHT_HOT = ui(55);
     /** {@code .workspace.lib-collapsed { grid-template-columns: 40px … }}. */
     public static final int COLLAPSED_WIDTH = ui(40);
     /** {@code .topbar { min-height: 46px }}. */
@@ -177,8 +205,14 @@ public final class Metrics {
     /** The scene below this width is not worth showing, so the columns become drawers. */
     public static final int MIN_SCENE_WIDTH = ui(320);
 
-    /** {@code .cat-tab { width: 38px }}, holding a 32 px icon. */
-    public static final int CATEGORY_TAB = ui(38);
+    /** A setting of the scene is not cut under this to fit two on a line. */
+    public static final int MIN_SCENE_CONTROL = ui(130);
+
+    /** A scene shorter than this has no corner to spare for the reminder of the gestures. */
+    public static final int MIN_HEIGHT_WITH_REMINDER = 160;
+
+    /** A tile is never drawn narrower than this, however little room there is. */
+    public static final int SMALLEST_TILE = ui(38);
 
     /**
      * The model is given most of the scene but not all of it: the strips and the
@@ -186,13 +220,15 @@ public final class Metrics {
      */
     public static final double SCENE_MODEL_SHARE = 0.78;
 
-    /** {@code .layer { min-height: 46px }} — name, subtitle and the controls beside them. */
-    public static final int LAYER_ROW = ui(46);
+    /** A layer row: two lines of text and their air. Every pixel here is paid once per layer. */
+    public static final int LAYER_ROW = ui(38);
     /** {@code .layer .mini-prev { width: 26px }}. */
     public static final int LAYER_PREVIEW = ui(26);
 
     /** A window is 600 site px wide at most and 88 % of the screen tall. */
     public static final int WINDOW_MAX_WIDTH = ui(600);
+    /** A window that stands beside the scene: three full-length portraits across. */
+    public static final int SIDE_WINDOW_WIDTH = ui(400);
     public static final double WINDOW_MAX_HEIGHT_RATIO = 0.88;
     /**
      * A window's margin, from its outer edge to its content. The panel inset alone put
@@ -205,6 +241,9 @@ public final class Metrics {
     public static final long TOAST_MILLIS = 2400L;
     /** Coloured band on the left flank of a notification, a warning or a chosen row. */
     public static final int BAND = ui(6);
+
+    /** The same band on a line of a list, which is half as tall as a row. */
+    public static final int LIST_BAND = ui(4);
 
     /** A label too long to fit scrolls at 45 site px per second... */
     public static final double MARQUEE_SPEED = ui(45);
@@ -219,39 +258,6 @@ public final class Metrics {
 
     /** An element name is never shown beyond 24 characters, in any language. */
     public static final int MAX_NAME_CHARS = 24;
-
-    /**
-     * The width the site lays out in, and the width this editor is laid out for.
-     *
-     * <p>960 is a 1080p window at the scale {@link fr.clixmods.mcsc.mod.ui.EditorScale}
-     * takes; 1900 is where the site's own layout stops growing. The ratio between them
-     * is what a column is converted by.
-     */
-    private static final int SITE_WIDTH = 1900;
-    private static final int DESIGN_WIDTH = 960;
-
-    /**
-     * Converts a site width to the share of this screen it was a share of over there.
-     *
-     * <p>For anything that is a column rather than a length: what matters is that a
-     * column takes the same <em>portion</em> of the screen it takes on the site, not
-     * that it holds the same number of pixels.
-     */
-    public static int share(int sitePixels) {
-        return Math.round(sitePixels * (float) DESIGN_WIDTH / SITE_WIDTH);
-    }
-
-    /**
-     * The narrowest a library column can be and still show three thumbnails.
-     *
-     * <p>The site's desktop grid is {@code repeat(3, minmax(0, 1fr))} — three columns
-     * whatever the width — so three is not negotiable, and a column narrower than this
-     * would quietly become two.
-     */
-    private static int threeTiles() {
-        return GRID_COLUMNS * MIN_TILE_WIDTH + (GRID_COLUMNS - 1) * GRID_GAP
-                + PANEL_INSET * 2 + RAIL_WIDTH;
-    }
 
     /**
      * Converts a site measurement to a game one: {@code 8/11}, rounded, never below 2.

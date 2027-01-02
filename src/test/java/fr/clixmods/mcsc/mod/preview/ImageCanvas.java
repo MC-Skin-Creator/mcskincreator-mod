@@ -16,6 +16,7 @@ import java.util.Map;
 
 import com.google.gson.JsonObject;
 
+import fr.clixmods.mcsc.mod.style.SmallText;
 import fr.clixmods.mcsc.mod.ui.Canvas;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -44,8 +45,8 @@ public final class ImageCanvas implements Canvas {
 
     /**
      * @param scale screen pixels to one interface pixel — the GUI scale that window
-     *              takes. The picture comes out at screen size, because the half-size
-     *              text only exists there.
+     *              takes. The picture comes out at screen size, because the small text
+     *              only exists there.
      */
     public ImageCanvas(int width, int height, int scale) {
         this.raster = new Raster(width, height, scale);
@@ -86,6 +87,19 @@ public final class ImageCanvas implements Canvas {
     }
 
     @Override
+    public void gradient(int x, int y, int width, int height, int top, int bottom) {
+        for (int row = 0; row < height; row++) {
+            int argb = 0;
+            for (int shift = 0; shift <= 24; shift += 8) {
+                int from = top >>> shift & 0xFF;
+                int to = bottom >>> shift & 0xFF;
+                argb |= Math.round(from + (to - from) * (row + 0.5F) / height) << shift;
+            }
+            this.raster.fill(x, y + row, width, 1, argb);
+        }
+    }
+
+    @Override
     public void text(Component text, int x, int y, int argb) {
         this.font.draw(this.raster, text.getString(), x, y, argb, true);
     }
@@ -97,22 +111,22 @@ public final class ImageCanvas implements Canvas {
 
     @Override
     public int smallLineHeight() {
-        return (lineHeight() + 1) / 2;
+        return SmallText.shrink(lineHeight(), this.raster.scale());
     }
 
     @Override
     public int smallTextWidth(Component text) {
-        return (textWidth(text) + 1) / 2;
+        return SmallText.shrink(textWidth(text), this.raster.scale());
     }
 
     @Override
     public int smallTextWidth(String text) {
-        return (textWidth(text) + 1) / 2;
+        return SmallText.shrink(textWidth(text), this.raster.scale());
     }
 
     @Override
     public String trimToSmallWidth(String text, int room) {
-        return this.font.trim(text, room * 2);
+        return this.font.trim(text, SmallText.grow(room, this.raster.scale()));
     }
 
     @Override
@@ -126,6 +140,16 @@ public final class ImageCanvas implements Canvas {
         for (int index = 0; index < text.length(); index++) {
             String glyph = text.substring(index, index + 1);
             this.font.draw(this.raster, glyph, cursor, y, argb, false);
+            cursor += this.font.width(glyph) + tracking;
+        }
+    }
+
+    @Override
+    public void textTrackedDown(String text, int x, int y, int argb, int tracking) {
+        int cursor = 0;
+        for (int index = 0; index < text.length(); index++) {
+            String glyph = text.substring(index, index + 1);
+            this.font.drawDown(this.raster, glyph, x, y + cursor, argb);
             cursor += this.font.width(glyph) + tracking;
         }
     }

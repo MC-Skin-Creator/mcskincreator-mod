@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.google.gson.JsonObject;
+
 import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
@@ -41,6 +43,8 @@ public final class SkinProject {
     private SkinModel model = SkinModel.WIDE;
     private Layer selected;
     private int revision;
+    /** What the project's document said that the mod has no use for. Never written into. */
+    private JsonObject extras = new JsonObject();
 
     /** Bottom to top. */
     public List<Layer> layers() {
@@ -60,6 +64,15 @@ public final class SkinProject {
         touch();
     }
 
+    /** The document's fields the mod does not know, kept so that they go back out with it. */
+    public JsonObject extras() {
+        return this.extras;
+    }
+
+    public void setExtras(JsonObject extras) {
+        this.extras = extras;
+    }
+
     public Layer selected() {
         return this.selected;
     }
@@ -72,35 +85,21 @@ public final class SkinProject {
         return this.layers.isEmpty();
     }
 
-    /** The regions holding something, in the order the catalogue lists them. */
-    public List<String> regionsInUse(List<String> catalogOrder) {
-        List<String> used = new ArrayList<>();
-        for (String region : catalogOrder) {
-            if (!displayOrder(region).isEmpty()) {
-                used.add(region);
-            }
-        }
-        // A region the catalogue no longer lists can still be in an open project; it
-        // is shown after the known ones rather than silently dropped from the stack.
-        for (Layer layer : this.layers) {
-            if (!used.contains(layer.region())) {
-                used.add(layer.region());
-            }
-        }
-        return used;
-    }
-
-    /** The layers of one region, topmost first — the order the panel lists them in. */
-    public List<Layer> displayOrder(String region) {
-        List<Layer> ofRegion = new ArrayList<>(this.layers.stream()
-                .filter(layer -> layer.region().equals(region))
-                .toList());
-        Collections.reverse(ofRegion);
-        return ofRegion;
+    /**
+     * The whole stack topmost first, which is the order the panel lists it in.
+     *
+     * <p>No grouping by region: the order shown is the order the sheet is composed in,
+     * so a hat listed under the hair is a hat drawn under the hair.
+     */
+    public List<Layer> displayOrder() {
+        List<Layer> shown = new ArrayList<>(this.layers);
+        Collections.reverse(shown);
+        return shown;
     }
 
     /**
-     * Stacks an element.
+     * Stacks an element just above the selected layer, or on top when none is selected,
+     * and selects it: several in a row, an outfit's pieces, stack in their own order.
      *
      * <p>A category marked single holds one layer at a time: choosing a skin replaces
      * the skin already there and stays at the bottom of the stack, rather than
@@ -108,20 +107,60 @@ public final class SkinProject {
      *
      * @return the layer that ended up in the stack, or null when it was full
      */
-    public Layer add(CatalogCategory category, CatalogItem item, String languageCode) {
-        Layer layer = new Layer(category, item, languageCode);
-        if (category.single()) {
-            this.layers.removeIf(existing -> existing.categoryId().equals(category.id()));
-            this.layers.add(0, layer);
-        } else {
-            if (this.layers.size() >= MAX_LAYERS) {
-                return null;
-            }
-            this.layers.add(layer);
+    public ElementLayer add(CatalogCategory category, CatalogItem item, String languageCode) {
+        ElementLayer layer = new ElementLayer(category, item, languageCode);
+        if (!category.single()) {
+            return addAboveSelected(layer) ? layer : null;
         }
+        this.layers.removeIf(existing -> existing instanceof ElementLayer element
+                && element.categoryId().equals(category.id()));
+        this.layers.add(0, layer);
         this.selected = layer;
         touch();
         return layer;
+    }
+
+    /**
+     * Puts a layer on top of the stack as it is, whatever its category, and selects it.
+     *
+     * @return false, changing nothing, when the stack is full
+     */
+    public boolean addOnTop(Layer layer) {
+        if (isFull()) {
+            return false;
+        }
+        this.layers.add(layer);
+        this.selected = layer;
+        touch();
+        return true;
+    }
+
+    /**
+     * Puts a layer just above the selected one, or on top when none is, and selects it.
+     *
+     * @return false, changing nothing, when the stack is full
+     */
+    public boolean addAboveSelected(Layer layer) {
+        if (isFull()) {
+            return false;
+        }
+        int below = this.layers.indexOf(this.selected);
+        this.layers.add(below < 0 ? this.layers.size() : below + 1, layer);
+        this.selected = layer;
+        touch();
+        return true;
+    }
+
+    /** Whether the stack holds as many layers as a project may. */
+    public boolean isFull() {
+        return this.layers.size() >= MAX_LAYERS;
+    }
+
+    /** Starts over from one layer and nothing else, on the player model given. */
+    public void startFrom(Layer layer, SkinModel model) {
+        clear();
+        this.model = model;
+        addOnTop(layer);
     }
 
     /**
@@ -131,8 +170,8 @@ public final class SkinProject {
      * <strong>model</strong> is a finished character: it replaces the stack and brings
      * its own player model with it, because it was drawn for one of the two and its
      * arms are that width. An <strong>outfit</strong> is clothes: it stacks on the
-     * body already there, leaving the skin, the hair and the face alone — which is why
-     * the catalogue gives no outfit a {@code single} category.
+     * body already there, above the selected layer, leaving the skin, the hair and the
+     * face alone — which is why the catalogue gives no outfit a {@code single} category.
      *
      * <p>Either way this is <em>one</em> change: the caller records a single history
      * entry around it, so a model that stacked eleven elements is taken back off by
@@ -145,8 +184,7 @@ public final class SkinProject {
      */
     public int apply(CatalogModel model, Catalog catalog, String languageCode) {
         if (model.kind() == CatalogModel.Kind.MODEL) {
-            this.layers.clear();
-            this.selected = null;
+            clear();
             this.model = model.slim() ? SkinModel.SLIM : SkinModel.WIDE;
         }
 
@@ -160,7 +198,11 @@ public final class SkinProject {
                     .filter(candidate -> candidate.id().equals(piece.itemId()))
                     .findFirst()
                     .orElse(null);
-            Layer layer = item == null ? null : add(category, item, languageCode);
+            if (item != null && model.kind() == CatalogModel.Kind.MODEL) {
+                // A model keeps its own order, even past a skin that went to the bottom.
+                this.selected = null;
+            }
+            ElementLayer layer = item == null ? null : add(category, item, languageCode);
             if (layer != null) {
                 piece.colors().forEach(layer::setColor);
                 stacked++;
@@ -168,6 +210,14 @@ public final class SkinProject {
         }
         touch();
         return stacked;
+    }
+
+    /** Replaces the whole stack, bottom first, and keeps the player model. */
+    public void replaceLayers(List<? extends Layer> stack) {
+        this.layers.clear();
+        this.layers.addAll(stack);
+        this.selected = stack.isEmpty() ? null : stack.get(stack.size() - 1);
+        touch();
     }
 
     /**
@@ -180,8 +230,7 @@ public final class SkinProject {
      * the skin category — rather than to nothing.
      */
     public void startFresh(Catalog catalog, String languageCode) {
-        this.layers.clear();
-        this.selected = null;
+        clear();
         this.model = SkinModel.WIDE;
         CatalogCategory fallback = null;
         for (CatalogCategory category : catalog.categories()) {
@@ -218,10 +267,10 @@ public final class SkinProject {
     /** Duplicates a layer straight above the one it was copied from. */
     public Layer duplicate(Layer layer) {
         int index = this.layers.indexOf(layer);
-        if (index < 0 || this.layers.size() >= MAX_LAYERS) {
+        if (index < 0 || isFull()) {
             return null;
         }
-        Layer copy = layer.copy();
+        Layer copy = layer.duplicate();
         this.layers.add(index + 1, copy);
         this.selected = copy;
         touch();
@@ -229,30 +278,28 @@ public final class SkinProject {
     }
 
     /**
-     * Swaps a layer with its neighbour inside the same region.
+     * Swaps a layer with its immediate neighbour, whatever that neighbour is.
      *
-     * <p>Regions keep their order in the stack, so a hat can never end up below a
-     * pair of trousers by dragging; {@code direction} is +1 towards the top of the
-     * sheet, which is upwards on screen.
+     * <p>The stack is free: a hat can go under the hair, a pair of trousers over a
+     * coat. A layer still carries its region, because the project written for the
+     * site does, but it orders nothing. {@code direction} is +1 towards the top of
+     * the sheet, which is upwards on screen.
      */
     public boolean move(Layer layer, int direction) {
         int index = this.layers.indexOf(layer);
-        if (index < 0) {
+        int target = index + direction;
+        if (index < 0 || target < 0 || target >= this.layers.size()) {
             return false;
         }
-        for (int probe = index + direction; probe >= 0 && probe < this.layers.size(); probe += direction) {
-            if (this.layers.get(probe).region().equals(layer.region())) {
-                Collections.swap(this.layers, index, probe);
-                touch();
-                return true;
-            }
-        }
-        return false;
+        Collections.swap(this.layers, index, target);
+        touch();
+        return true;
     }
 
     public void clear() {
         this.layers.clear();
         this.selected = null;
+        this.extras = new JsonObject();
         touch();
     }
 
@@ -280,7 +327,7 @@ public final class SkinProject {
                 selectedIndex = i;
             }
         }
-        return new Snapshot(copies, this.model, selectedIndex);
+        return new Snapshot(copies, this.model, selectedIndex, this.extras);
     }
 
     public void restore(Snapshot snapshot) {
@@ -289,6 +336,7 @@ public final class SkinProject {
             this.layers.add(layer.copy());
         }
         this.model = snapshot.model();
+        this.extras = snapshot.extras();
         this.selected = snapshot.selectedIndex() >= 0 && snapshot.selectedIndex() < this.layers.size()
                 ? this.layers.get(snapshot.selectedIndex())
                 : null;
@@ -306,6 +354,6 @@ public final class SkinProject {
     }
 
     /** An immutable copy of the whole project. */
-    public record Snapshot(List<Layer> layers, SkinModel model, int selectedIndex) {
+    public record Snapshot(List<Layer> layers, SkinModel model, int selectedIndex, JsonObject extras) {
     }
 }

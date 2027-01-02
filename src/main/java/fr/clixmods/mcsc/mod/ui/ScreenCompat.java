@@ -15,10 +15,23 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 //?}
 import net.minecraft.client.Minecraft;
+//? if >=26.1 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else {
+import net.minecraft.client.gui.GuiGraphics;
+//?}
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
+//? if >=1.21.9 {
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
+import net.minecraft.client.input.InputQuirks;
+//?} else {
+/*import org.lwjgl.glfw.GLFW;
+*///?}
 //? if >=26.3 {
 /*import com.mojang.blaze3d.Blaze3D;
+import com.mojang.blaze3d.platform.InputConstants;
 *///?} elif >=1.21.11 {
 import net.minecraft.util.Util;
 //?} else {
@@ -84,6 +97,75 @@ public final class ScreenCompat {
     }
 
     /**
+     * The game's text input, opened and closed on behalf of {@code screen}. Only from
+     * 26.3, whose SDL sends no character until it is open. Before it, GLFW always sends
+     * them and there is nothing to do.
+     */
+    static TypingSession.Input textInput(Screen screen) {
+        return new TypingSession.Input() {
+            @Override
+            public void open() {
+                //? if >=26.3 {
+                /*Minecraft.getInstance().onTextInputFocusChange(screen, true);
+                *///?}
+            }
+
+            @Override
+            public void close() {
+                //? if >=26.3 {
+                /*Minecraft.getInstance().onTextInputFocusChange(screen, false);
+                *///?}
+            }
+
+            @Override
+            public void area(int x, int y, int width, int height) {
+                // Two corners, in the pixels of the current GUI scale.
+                //? if >=26.3 {
+                /*Minecraft.getInstance().textInputManager().setTextInputArea(x, y, x + width, y + height);
+                *///?}
+            }
+        };
+    }
+
+    //? if <1.21.9 {
+    /*// Made once, kept for as long as the game runs.
+    private static long doubleArrow;
+    private static boolean doubleArrowShown;
+
+    *///?}
+    /**
+     * The horizontal double arrow in place of the system's cursor, or the cursor back.
+     *
+     * <p>From 1.21.9 the game has its own cursors: a frame asks for one, the next frame
+     * that does not gets the ordinary one, and the player's setting about them is
+     * respected. Before it there is only GLFW, which keeps the last cursor it was given, so
+     * this has to be called with false once the editor is gone.
+     *
+     * @param graphics the frame being drawn, or null outside one
+     */
+    //? if >=26.1 {
+    /*static void resizeCursor(GuiGraphicsExtractor graphics, boolean shown) {
+    *///?} else {
+    static void resizeCursor(GuiGraphics graphics, boolean shown) {
+    //?}
+        //? if >=1.21.9 {
+        if (shown && graphics != null) {
+            graphics.requestCursor(CursorTypes.RESIZE_EW);
+        }
+        //?} else {
+        /*if (shown == doubleArrowShown) {
+            return;
+        }
+        if (shown && doubleArrow == 0L) {
+            doubleArrow = GLFW.glfwCreateStandardCursor(GLFW.GLFW_HRESIZE_CURSOR);
+        }
+        doubleArrowShown = shown;
+        // No cursor at all is GLFW's way of saying the ordinary one.
+        GLFW.glfwSetCursor(Minecraft.getInstance().getWindow().getWindow(), shown ? doubleArrow : 0L);
+        *///?}
+    }
+
+    /**
      * Whether shift is held: asked of the client from 1.21.9, of {@code Screen} as a
      * static before it.
      */
@@ -95,5 +177,52 @@ public final class ScreenCompat {
         //?} else {
         /*return client != null && Screen.hasShiftDown();
         *///?}
+    }
+
+    /** Whether a key is the paste shortcut, which is on the command key on macOS. */
+    public static boolean isPaste(int key, int modifiers) {
+        //? if >=1.21.9 {
+        return key == InputConstants.KEY_V && (modifiers & InputQuirks.EDIT_SHORTCUT_KEY_MODIFIER) != 0;
+        //?} else {
+        /*// Asks the running game which modifiers are held, so there has to be one.
+        return Minecraft.getInstance() != null && Screen.isPaste(key);
+        *///?}
+    }
+
+    /** What the system's clipboard holds, as text. */
+    public static String clipboard() {
+        Minecraft client = Minecraft.getInstance();
+        return client == null ? "" : client.keyboardHandler.getClipboard();
+    }
+
+    /** Whether alt is held, asked the same way. */
+    public static boolean hasAltDown() {
+        Minecraft client = Minecraft.getInstance();
+        //? if >=1.21.9 {
+        return client != null && client.hasAltDown();
+        //?} else {
+        /*return client != null && Screen.hasAltDown();
+        *///?}
+    }
+
+    /**
+     * The character a key stands for on the player's keyboard, or 0 where the game sends
+     * the character itself: from 26.3 it sends none unless one of its own text fields has
+     * the cursor.
+     */
+    static int character(int key) {
+        //? if >=26.3 {
+        /*if (key == InputConstants.KEY_ADD) {
+            return '+';
+        }
+        if (key == InputConstants.KEY_0 || key == InputConstants.KEY_NUMPAD0) {
+            // Named by what it types without shift, which is not a digit on every keyboard.
+            return '0';
+        }
+        String name = InputConstants.Type.KEYBOARD.getOrCreate(key).getDisplayName().getString();
+        return name.codePointCount(0, name.length()) == 1 ? name.codePointAt(0) : 0;
+        *///?} else {
+        return 0;
+        //?}
     }
 }

@@ -19,13 +19,14 @@ val requiredJava: JavaVersion = when {
 
 // The mixins that pose the character for the in-world view, written into the mixin
 // config. From 1.21.2 one on the render state the renderer fills in - AvatarRenderer's
-// from 1.21.9, PlayerRenderer's before - and up to 1.21.5 an accessor for the player
-// renderers, which the editor's figure is drawn with there. Before 1.21.2 there are no
+// from 1.21.9, PlayerRenderer's before - another on the model, for the two poses whose arms
+// no render state describes, and up to 1.21.5 an accessor for the player renderers, which
+// the editor's figure is drawn with there. Before 1.21.2 there are no
 // render states, and two take their place: the renderer turns and lays the body down,
 // the model bends the limbs.
 val poseMixins: String = when {
-    sc.current.parsed >= "1.21.6" -> listOf("AvatarRendererMixin")
-    sc.current.parsed >= "1.21.2" -> listOf("AvatarRendererMixin", "EntityRenderDispatcherAccessor")
+    sc.current.parsed >= "1.21.6" -> listOf("AvatarRendererMixin", "HumanoidModelMixin")
+    sc.current.parsed >= "1.21.2" -> listOf("AvatarRendererMixin", "HumanoidModelMixin", "EntityRenderDispatcherAccessor")
     else -> listOf("PlayerRendererMixin", "PlayerModelMixin")
 }.joinToString(", ") { "\"$it\"" }
 
@@ -62,6 +63,11 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
     // Only the module the mod actually uses, to keep each target's setup quick.
     fapi("fabric-screen-api-v1")
+    // The whole Fabric API, for runClient alone: fabric.mod.json asks for the `fabric-api`
+    // mod, which players install and a single module is not, so without it the
+    // development game stops on "Mod resolution failed". Nothing compiles against it and
+    // it never reaches the jar.
+    modLocalRuntime("net.fabricmc.fabric-api:fabric-api:${sc.properties["deps.fabric_api"] as String}")
 
     // The texture engine: the site's composition, taken out of it so the mod does not
     // write a fourth port of the same calculation (js/, TypeScript, the server's Java).

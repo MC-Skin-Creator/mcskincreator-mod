@@ -49,15 +49,12 @@ public class ItemTile extends Element {
     private final Predicate<CatalogItem> used;
     private final Consumer<ItemTile> onPick;
     private final Consumer<ItemTile> onInfo;
-    private final Consumer<ItemTile> onHover;
     private final Marquee marquee = new Marquee();
-
-    private boolean wasHot;
 
     public ItemTile(CatalogCategory category, CatalogItem item, Component label,
                     Supplier<CategorySprites> sprites, Supplier<Boolean> slim,
                     Predicate<CatalogItem> used, Consumer<ItemTile> onPick,
-                    Consumer<ItemTile> onInfo, Consumer<ItemTile> onHover) {
+                    Consumer<ItemTile> onInfo) {
         this.category = category;
         this.item = item;
         this.label = label;
@@ -66,7 +63,6 @@ public class ItemTile extends Element {
         this.used = used;
         this.onPick = onPick;
         this.onInfo = onInfo;
-        this.onHover = onHover;
     }
 
     public CatalogCategory category() {
@@ -101,13 +97,6 @@ public class ItemTile extends Element {
         Canvas canvas = paint.canvas();
         boolean hot = paint.hot(this);
 
-        // Hovering shows the element on the model and leaving takes it straight back
-        // off. The edge is tracked here so the panel is told once, not every frame.
-        if (hot != this.wasHot) {
-            this.wasHot = hot;
-            this.onHover.accept(hot ? this : null);
-        }
-
         // Hovered is the slot's own colour, drawn once, underneath. It used to be a
         // second slot laid over the finished tile — which is a filled rectangle, so
         // pointing at an element hid the element and its name behind a grey box.
@@ -127,9 +116,7 @@ public class ItemTile extends Element {
         Thumbnail.draw(canvas, this.sprites.get(), this.item.atlasIndex(this.slim.get()),
                 this.category.thumbCrop(this.item), boxX, boxY, boxWidth, boxHeight);
 
-        // The label at the half size, which is what lets a name be a name. At the full
-        // size a tile this wide held five letters, and a column of "Cheve..." tells you
-        // nothing at all about which hair is which.
+        // Cut with an ellipsis at rest, and slid along in full while it is pointed at.
         int labelY = boxY + boxHeight + Metrics.THUMB_PAD;
         this.marquee.drawSmall(paint, this.label, boxX, labelY, boxWidth,
                 hot ? Palette.INK_HOVERED : Palette.INK_MUTED, hot);

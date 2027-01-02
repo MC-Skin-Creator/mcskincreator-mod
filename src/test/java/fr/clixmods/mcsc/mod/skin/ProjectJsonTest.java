@@ -9,6 +9,7 @@ package fr.clixmods.mcsc.mod.skin;
 
 import static fr.clixmods.mcsc.mod.Fixtures.catalog;
 import static fr.clixmods.mcsc.mod.Fixtures.category;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,7 +25,10 @@ import org.junit.jupiter.api.Test;
 
 import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
+import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.Layer;
+import fr.clixmods.mcsc.mod.project.LayerLabel;
+import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.project.SkinProject;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
 
@@ -41,7 +45,7 @@ class ProjectJsonTest {
     private final CatalogCategory hats = category("hats", "head", "cap", "crown", "helm");
     private final Catalog catalog = catalog(this.hats);
 
-    private Layer add(String itemId) {
+    private ElementLayer add(String itemId) {
         return this.project.add(this.hats, this.hats.items().stream()
                 .filter(item -> item.id().equals(itemId))
                 .findFirst()
@@ -166,7 +170,7 @@ class ProjectJsonTest {
 
         assertEquals(180, adjustments.get("hue").getAsInt());
         assertEquals(2.0, adjustments.get("sat").getAsDouble(), 1e-9);
-        assertEquals(0.5, adjustments.get("lum").getAsDouble(), 1e-9);
+        assertEquals(1.0, adjustments.get("lum").getAsDouble(), 1e-9);
     }
 
     @Test
@@ -226,7 +230,7 @@ class ProjectJsonTest {
         assertEquals(2, reopened.layers().size());
         Layer first = reopened.layers().get(0);
         Layer second = reopened.layers().get(1);
-        assertEquals("cap", first.itemId());
+        assertEquals("cap", ((ElementLayer) first).itemId());
         assertEquals(40, first.opacity());
         assertTrue(first.visible());
         assertFalse(second.visible());
@@ -247,8 +251,9 @@ class ProjectJsonTest {
 
         int dropped = ProjectJson.read(parse(stored), this.project, this.catalog, "en_us");
 
-        assertEquals(3, dropped, "a removed element, a removed category, and a drawing layer");
-        assertEquals(List.of("cap"), this.project.layers().stream().map(Layer::itemId).toList());
+        assertEquals(3, dropped, "a removed element, a removed category, and a drawing cut short");
+        assertEquals(List.of("cap"), this.project.layers().stream()
+                .map(layer -> ((ElementLayer) layer).itemId()).toList());
     }
 
     @Test
@@ -272,7 +277,7 @@ class ProjectJsonTest {
 
     @Test
     void aRecolouredKeyIsWrittenAsTheServerReadsIt() {
-        Layer layer = this.project.add(this.coloredHats, this.coloredHats.items().get(0), "en_us");
+        ElementLayer layer = this.project.add(this.coloredHats, this.coloredHats.items().get(0), "en_us");
         String untouched = ProjectJson.project(this.project);
         layer.setColor("main", 0xFF0000);
 
@@ -292,7 +297,7 @@ class ProjectJsonTest {
         SkinProject reopened = new SkinProject();
         ProjectJson.read(parse(written), reopened, catalog(this.coloredHats), "en_us");
 
-        assertEquals(0x123456, reopened.layers().get(0).color("main"));
+        assertEquals(0x123456, ((ElementLayer) reopened.layers().get(0)).color("main"));
     }
 
     @Test
@@ -305,7 +310,115 @@ class ProjectJsonTest {
         int dropped = ProjectJson.read(parse(stored), this.project, catalog(this.coloredHats), "en_us");
 
         assertEquals(0, dropped, "the layer itself is still there");
-        assertEquals(List.of("main"), this.project.layers().get(0).colorKeys());
-        assertEquals(0x0000FF, this.project.layers().get(0).color("main"));
+        assertEquals(List.of("main"), ((ElementLayer) this.project.layers().get(0)).colorKeys());
+        assertEquals(0x0000FF, ((ElementLayer) this.project.layers().get(0)).color("main"));
+    }
+
+    /** Every byte value, and colours under alpha 0, which a drawing keeps like any other. */
+    private static byte[] drawing() {
+        byte[] pixels = new byte[PaintLayer.BYTES];
+        for (int index = 0; index < pixels.length; index++) {
+            pixels[index] = (byte) (index * 31 + index / 256);
+        }
+        return pixels;
+    }
+
+    /** A drawing layer exactly as the site's serialize() writes it. */
+    private static JsonObject siteDrawing() {
+        JsonObject layer = parse("""
+                {"id": "L7", "kind": "paint", "cat": null, "preset": null, "name": "Skin import\u00e9",
+                 "nameKey": "layer.paint", "nameNum": 3, "dup": 2, "region": "torso", "visible": false,
+                 "opacity": 0.35, "colors": {}, "adj": {"hue": -120, "sat": 1.45, "lum": -0.07}}""");
+        layer.addProperty("paint", java.util.Base64.getEncoder().encodeToString(drawing()));
+        return layer;
+    }
+
+    private static JsonObject siteProject(JsonObject... layers) {
+        JsonObject project = parse("{\"v\": 1, \"slim\": true, \"sel\": \"L7\", \"seq\": 8}");
+        JsonArray list = new JsonArray();
+        for (JsonObject layer : layers) {
+            list.add(layer);
+        }
+        project.add("layers", list);
+        return project;
+    }
+
+    @Test
+    void aDrawingOfTheSiteIsReadWhole() {
+        int dropped = ProjectJson.read(siteProject(siteDrawing()), this.project, this.catalog, "en_us");
+
+        assertEquals(0, dropped);
+        PaintLayer layer = (PaintLayer) this.project.layers().get(0);
+        assertArrayEquals(drawing(), layer.pixels());
+        assertEquals(new LayerLabel("Skin import\u00e9", LayerLabel.DRAWING, 3, 2), layer.label());
+        assertEquals("torso", layer.region());
+        assertFalse(layer.visible());
+        assertEquals(35, layer.opacity());
+        assertEquals(-120, layer.hue());
+        assertEquals(145, layer.saturation());
+        assertEquals(-7, layer.brightness());
+    }
+
+    @Test
+    void aDrawingOfTheSiteGoesBackWithEverythingItCameWith() {
+        ProjectJson.read(siteProject(siteDrawing()), this.project, this.catalog, "en_us");
+
+        JsonObject before = siteDrawing();
+        JsonObject after = layersOf(ProjectJson.project(this.project)).get(0).getAsJsonObject();
+
+        // What it has no use for is left out: the handle of a session, and what is empty.
+        for (String field : List.of("id", "cat", "preset", "colors")) {
+            before.remove(field);
+        }
+        assertEquals(before.keySet(), after.keySet());
+        for (String field : List.of("kind", "name", "nameKey", "region", "paint")) {
+            assertEquals(before.get(field), after.get(field), field);
+        }
+        for (String field : List.of("nameNum", "dup", "opacity")) {
+            assertEquals(before.get(field).getAsDouble(), after.get(field).getAsDouble(), 0, field);
+        }
+        assertFalse(after.get("visible").getAsBoolean());
+        for (String field : List.of("hue", "sat", "lum")) {
+            assertEquals(before.getAsJsonObject("adj").get(field).getAsDouble(),
+                    after.getAsJsonObject("adj").get(field).getAsDouble(), 0, field);
+        }
+    }
+
+    @Test
+    void anUntouchedDrawingCarriesItsPixelsAndItsLabelAlone() {
+        this.project.addOnTop(new PaintLayer(new LayerLabel("Mine", "", 0, 0), "base", drawing()));
+
+        JsonObject entry = layersOf(ProjectJson.project(this.project)).get(0).getAsJsonObject();
+
+        assertEquals(java.util.Set.of("kind", "name", "region", "paint"), entry.keySet());
+    }
+
+    @Test
+    void aDrawingWhosePixelsCannotBeReadIsDropped() {
+        JsonObject missing = siteDrawing();
+        missing.remove("paint");
+        JsonObject garbled = siteDrawing();
+        garbled.addProperty("paint", "not base64!");
+        JsonObject cut = siteDrawing();
+        cut.addProperty("paint", "AAAA");
+
+        int dropped = ProjectJson.read(siteProject(missing, garbled, cut), this.project, this.catalog, "en_us");
+
+        assertEquals(3, dropped);
+        assertTrue(this.project.isEmpty());
+    }
+
+    @Test
+    void theOrderIsKeptWhateverIsUnderTheSkin() {
+        CatalogCategory skins = fr.clixmods.mcsc.mod.Fixtures.single("skin", "base", "plain");
+        this.project.addOnTop(PaintLayer.imported(drawing()));
+        this.project.addOnTop(new ElementLayer(skins, skins.items().get(0), "en_us"));
+        this.project.addOnTop(new ElementLayer(this.hats, this.hats.items().get(0), "en_us"));
+
+        SkinProject reopened = new SkinProject();
+        ProjectJson.read(parse(ProjectJson.project(this.project)), reopened, catalog(skins, this.hats), "en_us");
+
+        assertEquals(ProjectJson.project(this.project), ProjectJson.project(reopened),
+                "a skin stacked over a drawing must not sink back to the bottom");
     }
 }

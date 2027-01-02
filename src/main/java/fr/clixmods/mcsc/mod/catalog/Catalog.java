@@ -8,10 +8,12 @@
 package fr.clixmods.mcsc.mod.catalog;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * The library the server serves, reduced to what the screen browses: regions and the
@@ -35,6 +37,36 @@ public record Catalog(List<CatalogCategory> categories, Map<String, CatalogWork>
         works = Map.copyOf(works);
         models = List.copyOf(models);
         outfits = List.copyOf(outfits);
+    }
+
+    /**
+     * The styles there is something to show in, in the order their tabs take.
+     *
+     * <p>Classic alone for a catalogue that serves no other, and then there is nothing
+     * to choose between.
+     */
+    public List<SkinStyle> styles() {
+        Set<SkinStyle> found = EnumSet.of(SkinStyle.CLASSIC);
+        this.categories.forEach(category -> category.items().forEach(item -> found.add(item.style())));
+        this.models.forEach(model -> found.add(model.style()));
+        this.outfits.forEach(outfit -> found.add(outfit.style()));
+        found.remove(SkinStyle.UNKNOWN);
+        return List.copyOf(found);
+    }
+
+    /**
+     * What one style shows of the library, for a screen to browse.
+     *
+     * <p>Only for browsing. A saved skin can name an element of any style, so whatever
+     * reads a skin back, composes it or credits it goes through the whole catalogue.
+     */
+    public Catalog in(SkinStyle style) {
+        return new Catalog(
+                this.categories.stream().map(category -> category.in(style))
+                        .filter(category -> !category.items().isEmpty()).toList(),
+                this.works,
+                this.models.stream().filter(model -> model.style() == style).toList(),
+                this.outfits.stream().filter(outfit -> outfit.style() == style).toList());
     }
 
     /**
