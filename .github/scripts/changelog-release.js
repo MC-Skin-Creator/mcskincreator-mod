@@ -2,7 +2,8 @@
 /*
  * Dates the changelog for a release: the entries waiting in changelog/unreleased/, after the
  * ones still written under "Unreleased", become the section "## <version> — <date>" of
- * changelog/{en,fr,es}.md, and the entry files are deleted.
+ * changelog/<code>.md, in every language of changelog/languages.json, and the entry files are
+ * deleted.
  *
  *   node .github/scripts/changelog-release.js <version> [YYYY-MM-DD]
  *

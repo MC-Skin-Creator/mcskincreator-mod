@@ -1,6 +1,7 @@
 /*
- * The changelog as the CI scripts read it: changelog/{en,fr,es}.md, the format of the
- * `changelog` skill, which the website reads too. The one place that knows the headings.
+ * The changelog as the CI scripts read it: changelog/<code>.md for each language of
+ * changelog/languages.json, in the format of the `changelog` skill, which the website reads
+ * too (en, fr and es).
  * The entries waiting for the next release are files of their own: changelog-fragments.js.
  */
 'use strict';
@@ -9,15 +10,16 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
-const LANGS = ['en', 'fr', 'es'];
+// The languages, each with its file (changelog/<code>.md) and the words of its headings, and
+// the ones the website, the stores and Discord show.
+const LANGUAGES = JSON.parse(fs.readFileSync(path.join(ROOT, 'changelog', 'languages.json'), 'utf8'));
+const LANGS = Object.keys(LANGUAGES);
+const PUBLISHED = ['en', 'fr', 'es'];
 // In the order the files keep them.
 const KINDS = ['new', 'improved', 'fixed'];
-const HEADINGS = {
-  en: { new: 'New', improved: 'Improved', fixed: 'Fixed' },
-  fr: { new: 'Nouveautés', improved: 'Améliorations', fixed: 'Corrections' },
-  es: { new: 'Novedades', improved: 'Mejoras', fixed: 'Correcciones' }
-};
-const UNRELEASED = { en: 'Unreleased', fr: 'Prochaine version', es: 'Próxima versión' };
+const each = of => Object.fromEntries(LANGS.map(l => [l, of(LANGUAGES[l])]));
+const HEADINGS = each(l => Object.fromEntries(KINDS.map((k, i) => [k, l.kinds[i]])));
+const UNRELEASED = each(l => l.unreleased);
 
 const RELEASE = /^(\d+\.\d+\.\d+[^\s]*)\s*[—–-]\s*(\d{4}-\d{2}-\d{2})$/;
 const IMAGE = /^\s+!\[([^\]]*)\]\((images\/[a-z0-9][a-z0-9._-]*\.(?:png|webp|jpe?g|gif))\)\s*$/;
@@ -87,4 +89,4 @@ const render = (release, lang, picture = image => image) => release.sections.fil
   .map(s => '### ' + HEADINGS[lang][s.kind] + '\n' + s.items.map(i => bullet(i, i.image && picture(i.image))).join('\n'))
   .join('\n\n');
 
-module.exports = { ROOT, LANGS, KINDS, HEADINGS, UNRELEASED, IMAGE, IMAGE_BASE, parse, read, entries, bullet, render };
+module.exports = { ROOT, LANGUAGES, LANGS, PUBLISHED, KINDS, HEADINGS, UNRELEASED, IMAGE, IMAGE_BASE, parse, read, entries, bullet, render };

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Announces a released version of the mod on Discord, from the changelog
- * (changelog/{en,fr,es}.md). No dependency and no AI: the text is what the pull
+ * (changelog/en.md, fr.md and es.md). No dependency and no AI: the text is what the pull
  * requests wrote.
  *
  *   node .github/scripts/announce-discord.js --version 0.5.0   post it
@@ -20,7 +20,7 @@
  */
 'use strict';
 
-const { LANGS, HEADINGS, IMAGE_BASE, read, entries } = require('./changelog');
+const { PUBLISHED, HEADINGS, IMAGE_BASE, read, entries } = require('./changelog');
 
 const PROJECT = 'Mod';
 const SITE_URL = process.env.MCSC_SITE_URL || 'https://mcskincreator.app/changelog';
@@ -79,7 +79,7 @@ async function main(argv) {
     return 2;
   }
   let failed = 0;
-  for (const lang of LANGS) {
+  for (const lang of PUBLISHED) {
     const release = read(lang).find(r => r.version === version);
     if (!release) {
       console.log('::notice::changelog/' + lang + '.md has no section for ' + version + ': nothing to announce in ' + lang + '.');

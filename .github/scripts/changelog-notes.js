@@ -7,7 +7,9 @@
  * "unreleased" prints what the next release will hold instead, for the testers' pre-releases:
  * the entry files of changelog/unreleased/, after what is still written under "Unreleased".
  *
- *   node .github/scripts/changelog-notes.js <version>|unreleased [en|fr|es]
+ *   node .github/scripts/changelog-notes.js <version>|unreleased [language]
+ *
+ * The language is a code of changelog/languages.json (en by default).
  */
 'use strict';
 

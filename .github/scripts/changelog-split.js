@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 /*
- * Moves the entries a branch wrote into changelog/{en,fr,es}.md to files of
- * changelog/unreleased/, one each, the way entries are written now, and gives those three the
- * base's text, so that they merge into it without a conflict. For a branch started before the
+ * Moves the entries a branch wrote into changelog/<code>.md to files of
+ * changelog/unreleased/, one each, the way entries are written now, and gives those the base's
+ * text, so that they merge into it without a conflict. For a branch started before the
  * entry files. The branch does not have this script yet, so take it from develop:
  *
- *   git fetch origin && d=$(mktemp -d) && git archive origin/develop .github/scripts \
+ *   git fetch origin && d=$(mktemp -d) && git archive origin/develop .github/scripts changelog/languages.json \
  *     | tar -x -C "$d" && node "$d/.github/scripts/changelog-split.js" origin/develop
  *
  * Run it on the branch, commit, and merge the base right after. The argument is the branch the
  * pull request targets (origin/develop by default), and it matters: for a pull request on top
  * of another, the entries of the one below stay its own.
  *
- * Only what the branch added moves. An entry it reworded is reworded where the base has it, in
- * the three files or in its own, and is named; one released since is left for its author.
+ * Only what the branch added moves. A language the branch did not write (the ones added
+ * since) is left empty in the entry's file, for the check to name: translate it there. An entry
+ * it reworded is reworded where the base has it, in these files or in its own, and is named;
+ * one released since is left for its author.
  */
 'use strict';
 
@@ -30,27 +32,30 @@ function likeness(a, b) {
   return [...x].filter(w => y.has(w)).length / (Math.min(x.size, y.size) || 1);
 }
 
-/** Every entry of { en, fr, es } texts, the languages side by side: [{ version, kind, en: { text, image, alt, line, end }, fr, es }]. */
+/** Every entry of { en, fr, ... } texts, the languages side by side: [{ version, kind, en: { text, image, alt, line, end }, fr, ... }]. A language with no text has empty entries. */
 function rows(texts) {
-  const of = Object.fromEntries(LANGS.map(l => [l, parse(texts[l], l)]));
+  const here = LANGS.filter(l => texts[l]);
+  const of = Object.fromEntries(here.map(l => [l, parse(texts[l], l)]));
   const shape = l => of[l].map(r => (r.version === null ? 'Unreleased' : r.version || r.heading) + ': '
     + r.sections.map(s => s.kind + ' × ' + s.items.length).join(', '));
-  for (const lang of LANGS) {
+  for (const lang of here) {
     const [en, other] = [shape('en'), shape(lang)];
     for (let i = 0; i < Math.max(en.length, other.length); i++) {
       if (en[i] !== other[i]) {
         throw new Error('en.md has "' + (en[i] || 'nothing') + '", and ' + lang + '.md "' + (other[i] || 'nothing')
-          + '". Give the three files the same entries first.');
+          + '". Give the files the same entries first.');
       }
     }
   }
   return of.en.flatMap((r, v) => r.sections.flatMap((s, i) => s.items.map((_, j) =>
-    Object.assign({ version: r.version, kind: s.kind }, ...LANGS.map(l => ({ [l]: of[l][v].sections[i].items[j] }))))));
+    Object.assign({ version: r.version, kind: s.kind }, ...LANGS.map(l => ({ [l]: of[l] ? of[l][v].sections[i].items[j] : { text: '', image: null, alt: null } }))))));
 }
 
-const identical = (a, b) => LANGS.every(l => a[l].text === b[l].text && a[l].image === b[l].image && a[l].alt === b[l].alt);
+/** The languages two entries are both written in. */
+const shared = (a, b) => LANGS.filter(l => a[l].text && b[l].text);
+const identical = (a, b) => shared(a, b).every(l => a[l].text === b[l].text && a[l].image === b[l].image && a[l].alt === b[l].alt);
 /** The same entry, reworded or not: one language at least kept its words. */
-const same = (a, b) => LANGS.some(l => a[l].text === b[l].text);
+const same = (a, b) => shared(a, b).some(l => a[l].text === b[l].text);
 
 /** A text with other bullets in place of some: [[the bullet there, the new one]]. */
 function replace(text, bullets) {
@@ -64,10 +69,10 @@ function replace(text, bullets) {
 
 /**
  * What the branch wrote. `now`, `tip` (the base today) and each of `forks` (where the branch
- * left the base) are { en, fr, es } texts, `waiting` the base's entry files, read, and
+ * left the base) are { en, fr, ... } texts ('' for a file there is not), `waiting` the base's entry files, read, and
  * `elsewhere` the English words of entries that are not the branch's. Returns { texts: the
- * three files to write, added: the entries to file, rewritten: the base's entry files the
- * branch words otherwise, reworded: those of the three files, astray: [[before, after]] those
+ * files to write, added: the entries to file, rewritten: the base's entry files the
+ * branch words otherwise, reworded: those of these files, astray: [[before, after]] those
  * the base no longer has under Unreleased, removed }.
  */
 function split(now, forks, tip, waiting, elsewhere = []) {
@@ -96,7 +101,7 @@ function split(now, forks, tip, waiting, elsewhere = []) {
     else if (written) { swaps.push([written, b]); result.reworded.push(b); }
     else result.astray.push([a.en.text, b.en.text]);
   }
-  result.texts = Object.fromEntries(LANGS.map(l => [l, replace(tip[l], swaps.map(([there, b]) => [there[l], b[l]]))]));
+  result.texts = Object.fromEntries(LANGS.map(l => [l, replace(tip[l], swaps.filter(([, b]) => b[l].text).map(([there, b]) => [there[l], b[l]]))]));
   const taken = [...reworded.values()];
   result.removed = lost.filter(a => !taken.includes(a) && held.has(a.en.text)).map(a => a.en.text);
   return result;
@@ -119,8 +124,11 @@ if (require.main === module) {
   const root = run(process.cwd(), 'rev-parse', '--show-toplevel').trim();
   const git = (...args) => run(root, ...args);
   const file = lang => 'changelog/' + lang + '.md';
-  const at = ref => Object.fromEntries(LANGS.map(l => [l, git('show', ref + ':' + file(l))]));
-  const now = Object.fromEntries(LANGS.map(l => [l, fs.readFileSync(path.join(root, file(l)), 'utf8')]));
+  const at = ref => {
+    const there = git('ls-tree', '--name-only', ref, '--', 'changelog/').split('\n');
+    return Object.fromEntries(LANGS.map(l => [l, there.includes(file(l)) ? git('show', ref + ':' + file(l)) : '']));
+  };
+  const now = Object.fromEntries(LANGS.map(l => [l, fs.existsSync(path.join(root, file(l))) ? fs.readFileSync(path.join(root, file(l)), 'utf8') : '']));
   const commit = (...args) => { try { return git(...args).trim().split('\n'); } catch (e) { return []; } };
   const quit = message => { console.error(message); process.exit(1); };
   const forks = commit('merge-base', '--all', base, 'HEAD');
@@ -153,12 +161,16 @@ if (require.main === module) {
     fs.writeFileSync(path.join(folder, entry.file), write(entry));
     console.log(FOLDER + '/' + entry.file + ' (an entry of ' + base + ' this branch rewords: keep this one when they conflict)');
   }
-  for (const lang of LANGS) fs.writeFileSync(path.join(root, file(lang)), result.texts[lang]);
-  for (const entry of result.reworded) console.log('Reworded by this branch, left in changelog/<lang>.md: ' + entry.en.text);
+  // A language the branch does not have comes with the base.
+  for (const lang of LANGS.filter(l => now[l])) fs.writeFileSync(path.join(root, file(lang)), result.texts[lang]);
+  for (const entry of result.reworded) console.log('Reworded by this branch, left in changelog/<code>.md: ' + entry.en.text
+    + (LANGS.some(l => !entry[l].text) ? '\n  TO DO, reword it after merging the base in: ' + LANGS.filter(l => !entry[l].text).join(', ') : ''));
   for (const text of result.removed) console.log('TO DO, this branch removed an entry: remove it from ' + base + '\'s again. ' + text);
   for (const [before, after] of result.astray) {
     console.log('TO DO, this branch rewords an entry released or reworded since: write what changed as an entry of its own.'
       + '\n  there:  ' + before + '\n  branch: ' + after);
   }
+  const empty = LANGS.filter(l => [...result.added, ...result.rewritten].some(e => !e[l].text));
+  if (empty.length) console.log('TO DO, translate these files, left empty in: ' + empty.join(', '));
   console.log(result.added.length + ' entries moved.');
 }

@@ -3,14 +3,16 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { parse, entries } = require('./changelog');
+const { LANGUAGES, LANGS, HEADINGS, UNRELEASED, parse, entries } = require('./changelog');
 const { problems, touched } = require('./changelog-check');
 const { notes } = require('./changelog-notes');
 const { payload } = require('./announce-discord');
+const { execFileSync } = require('child_process');
+const path = require('path');
 
-const file = (unreleased, news, fixed, extra = '') => `# Changelog
+const file = (lang, extra = '', { new: news, fixed } = HEADINGS[lang]) => `# ${LANGUAGES[lang].title}
 
-## ${unreleased}
+## ${UNRELEASED[lang]}
 
 ### ${news}
 - **Skin library** — keep every skin you make
@@ -26,8 +28,8 @@ ${extra}
 ### ${fixed}
 - Something works again.
 `;
-const EN = file('Unreleased', 'New', 'Fixed');
-const texts = { en: EN, fr: file('Prochaine version', 'Nouveautés', 'Corrections'), es: file('Próxima versión', 'Novedades', 'Correcciones') };
+const texts = Object.fromEntries(LANGS.map(l => [l, file(l)]));
+const EN = texts.en;
 const PICTURES = ['my-skins.webp'];
 const check = change => problems({ ...texts, ...change }, PICTURES);
 
@@ -43,10 +45,30 @@ test('a file is read version by version', () => {
   assert.deepStrictEqual(released.sections.map(s => s.kind), ['new', 'fixed']);
 });
 
-test('three files that agree are in order, with or without an Unreleased section', () => {
+test('files that agree are in order, with or without an Unreleased section', () => {
   assert.deepStrictEqual(check({}), []);
-  const cut = text => text.replace(/## (Unreleased|Prochaine version|Próxima versión)[\s\S]*?(?=## 0)/, '');
-  assert.deepStrictEqual(problems({ en: cut(texts.en), fr: cut(texts.fr), es: cut(texts.es) }, []), []);
+  const cut = text => text.replace(/## \D[\s\S]*?(?=## 0)/, '');
+  assert.deepStrictEqual(problems(Object.fromEntries(LANGS.map(l => [l, cut(texts[l])])), []), []);
+});
+
+test('the website and Discord keep their three languages, in the words the website knows', () => {
+  // The website reads en, fr and es, and knows these headings alone (its engine/changelog.ts).
+  const words = l => [UNRELEASED[l], ...Object.values(HEADINGS[l])];
+  assert.deepStrictEqual([words('en'), words('fr'), words('es')], [
+    ['Unreleased', 'New', 'Improved', 'Fixed'],
+    ['Prochaine version', 'Nouveautés', 'Améliorations', 'Corrections'],
+    ['Próxima versión', 'Novedades', 'Mejoras', 'Correcciones']
+  ]);
+  const released = parse(require('fs').readFileSync(path.resolve(__dirname, '../../changelog/en.md'), 'utf8'), 'en').find(r => r.version);
+  const out = execFileSync(process.execPath, [path.join(__dirname, 'announce-discord.js'), '--version', released.version, '--dry'], { encoding: 'utf8' });
+  assert.deepStrictEqual(out.match(/^--- .* ---$/gm), ['--- en ---', '--- fr ---', '--- es ---']);
+});
+
+test('a release that a language does not have yet is named', () => {
+  const added = texts.en.replace('## Unreleased', '## 0.3.0 — 2026-10-02');
+  assert.match(check({ en: added, fr: texts.fr.replace('## Prochaine version', '## 0.3.0 — 2026-10-02') }).join('\n'),
+    /de\.md: its versions are not en\.md's, in the same order; to translate or to date: 0\.3\.0; not in en\.md: Unreleased\./);
+  assert.match(check({ de: texts.de.replace('# MC', '# Die MC') })[0], /de\.md does not start with/);
 });
 
 test('a bullet, a version or a picture missing from one language is found', () => {
@@ -68,7 +90,7 @@ test('a released version gains no entry, and nobody dates one by hand', () => {
   const none = () => false;
   assert.deepStrictEqual(touched('en', EN, EN, none), []);
   assert.deepStrictEqual(touched('en', EN, EN.replace('in the menus', 'in both menus'), none), [], 'reworded only');
-  assert.match(touched('en', EN, file('Unreleased', 'New', 'Fixed', '- Late.\n'), none)[0], /0\.2\.0: already released, it gains no entry/);
+  assert.match(touched('en', EN, file('en', '- Late.\n'), none)[0], /0\.2\.0: already released, it gains no entry/);
   const dated = EN.replace('## Unreleased', '## 0.3.0 — 2026-10-02');
   assert.match(touched('en', EN, dated, none)[0], /0\.3\.0: the release dates the section/);
   assert.deepStrictEqual(touched('en', EN, dated, v => v === '0.3.0'), [], 'main merged back into develop');

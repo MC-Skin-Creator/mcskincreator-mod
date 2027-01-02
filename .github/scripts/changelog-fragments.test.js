@@ -7,21 +7,16 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync, spawnSync } = require('child_process');
-const { LANGS, parse, entries, render } = require('./changelog');
+const { LANGUAGES, LANGS, HEADINGS, UNRELEASED, parse, entries, render } = require('./changelog');
 const { parseFile, parseFiles, write, merge, fresh } = require('./changelog-fragments');
 const { problems, waiting, written } = require('./changelog-check');
 const { dated } = require('./changelog-release');
 const { split, slug } = require('./changelog-split');
 
-const WORDS = {
-  en: { title: 'Changelog', unreleased: 'Unreleased', new: 'New', improved: 'Improved', fixed: 'Fixed' },
-  fr: { title: 'Journal', unreleased: 'Prochaine version', new: 'Nouveautés', improved: 'Améliorations', fixed: 'Corrections' },
-  es: { title: 'Registro', unreleased: 'Próxima versión', new: 'Novedades', improved: 'Mejoras', fixed: 'Correcciones' }
-};
-/** { en, fr, es } texts of a changelog: versions as [[version or null, { kind: [names] }]]. */
-const changelog = versions => Object.fromEntries(LANGS.map(l => [l, '# ' + WORDS[l].title + '\n' + versions.map(([version, kinds]) =>
-  '\n## ' + (version ? version + ' — 2026-12-01' : WORDS[l].unreleased) + '\n' + Object.entries(kinds).map(([k, names]) =>
-    '\n### ' + WORDS[l][k] + '\n' + names.map(n => '- ' + n + ' in ' + l + '.\n').join('')).join('')).join('')]));
+/** { en, fr, ... } texts of a changelog: versions as [[version or null, { kind: [names] }]]. */
+const changelog = versions => Object.fromEntries(LANGS.map(l => [l, '# ' + LANGUAGES[l].title + '\n' + versions.map(([version, kinds]) =>
+  '\n## ' + (version ? version + ' — 2026-12-01' : UNRELEASED[l]) + '\n' + Object.entries(kinds).map(([k, names]) =>
+    '\n### ' + HEADINGS[l][k] + '\n' + names.map(n => '- ' + n + ' in ' + l + '.\n').join('')).join('')).join('')]));
 const file = (kind, name) => 'kind: ' + kind + '\n' + LANGS.map(l => '\n' + l + ': ' + name + ' in ' + l + '.\n').join('');
 const PICTURE = `kind: new
 
@@ -32,7 +27,7 @@ fr: Ajout de *Mes skins*.
 ![Trois skins enregistrés](images/my-skins.webp)
 es: Añadido *Mis skins*.
   ![Tres skins guardadas](images/my-skins.webp)
-`;
+` + LANGS.filter(l => !['en', 'fr', 'es'].includes(l)).map(l => l + ': Skins.\n  ![Skins](images/my-skins.webp)\n').join('');
 const RELEASED = ['0.6.0', { new: ['Old thing'] }];
 
 // --- The entry files ---
@@ -52,12 +47,13 @@ test('what is wrong with a file is found, and named', () => {
   assert.deepStrictEqual(parseFiles({ 'x.md': good, 'README.md': 'anything' }).errors, []);
   wrong(good.replace('fixed', 'added'), /x\.md: "kind:" must be new, improved, fixed/);
   wrong(good.replace('kind: fixed', ''), /"kind:" must be/);
-  wrong(good.replace(/es: .*/, ''), /"es:" is missing/);
+  wrong(good.replace(/es: .*/, ''), /"es:" missing: every entry/);
+  wrong(good.replace(/de: .*/, '').replace(/pt_br: .*/, ''), /x\.md: "de:", "pt_br:" missing/);
   wrong(good.replace('fr: ', 'fr: - '), /"fr:" starts with "- "/);
   wrong(good.replace('en: ', 'en: **Title** — '), /"en:" has a bold title/);
   wrong(good.replace('in en.', 'in en. (#12)'), /"en:" names a pull request/);
   wrong(good + '\nen: Again.\n', /"en:" is given twice/);
-  wrong('Hello\n' + good, /"Hello" is not one of kind:, en:, fr:, es:/);
+  wrong('Hello\n' + good, /"Hello" is not one of kind:, en:, fr:, de:/);
   wrong(PICTURE.replace(/!\[Trois.*\n/, ''), /"fr:" does not have the picture of "en:"/);
   wrong(PICTURE.replace('Tres skins guardadas', ''), /"es:" images\/my-skins\.webp has no alt text/);
   wrong(PICTURE.replace('images/my-skins.webp', 'My Skins.webp'), /a picture goes on a line of its own/);
@@ -196,7 +192,26 @@ test('a translation reworded alone is not lost, nor an entry the branch removed'
   assert.deepStrictEqual(split(changelog([RELEASED]), [BASE], BASE, []).removed, ['One in en.']);
 });
 
-test('three files that do not match are for a human to pair', () => {
+test('a branch started with three languages leaves the others for the check to name', () => {
+  const old = texts => Object.fromEntries(LANGS.map(l => [l, ['en', 'fr', 'es'].includes(l) ? texts[l] : '']));
+  const now = old(changelog([[null, { new: ['Mine', 'One'] }], RELEASED]));
+  const result = split(now, [old(BASE)], BASE, []);
+  assert.deepStrictEqual([moved(result), result.texts], [['new: Mine in en.'], BASE]);
+  const content = write(result.added[0]);
+  assert.match(content, /\nfr: Mine in fr\.\n\nde:\n\nes: Mine in es\.\n/);
+  assert.deepStrictEqual(parseFiles({ 'mine.md': content }).errors,
+    ['changelog/unreleased/mine.md: ' + LANGS.filter(l => !now[l]).map(l => '"' + l + ':"').join(', ') + ' missing: every entry is written in every language of changelog/languages.json.']);
+
+  // Reworded: the other languages keep their words, for the branch to translate again.
+  const TEXT = 'Text fields accept pasted text';
+  const before = changelog([[null, { new: [TEXT] }], RELEASED]);
+  const again = split(old(changelog([[null, { new: [TEXT + ' and Ctrl A'] }], RELEASED])), [old(before)], before, []);
+  assert.match(again.texts.fr, /and Ctrl A in fr/);
+  assert.strictEqual(again.texts.de, before.de);
+  assert.strictEqual(again.reworded[0].de.text, '');
+});
+
+test('files that do not match are for a human to pair', () => {
   const now = changelog([[null, { new: ['One', 'Mine'] }], RELEASED]);
   assert.throws(() => split({ ...now, es: BASE.es }, [BASE], BASE, []), /es\.md "Unreleased: new × 1"/);
 });
@@ -227,6 +242,7 @@ test('the commands work end to end: split, merge, check, notes, testers, release
   // develop, then a branch that writes the old way, then the entry files reach develop.
   git('init', '-q', '-b', 'develop');
   fs.mkdirSync(at('changelog'));
+  fs.copyFileSync(path.resolve(__dirname, '../../changelog/languages.json'), at('changelog/languages.json'));
   save(BASE);
   commit('old');
   git('checkout', '-q', '-b', 'mine');
@@ -243,11 +259,12 @@ test('the commands work end to end: split, merge, check, notes, testers, release
   git('checkout', '-q', 'mine');
   const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'scripts-'));
   t.after(() => fs.rmSync(copy, { recursive: true, force: true }));
-  for (const f of fs.readdirSync(__dirname)) fs.copyFileSync(path.join(__dirname, f), path.join(copy, f));
+  fs.cpSync(__dirname, path.join(copy, '.github/scripts'), { recursive: true });
+  fs.cpSync(at('changelog/languages.json'), path.join(copy, 'changelog/languages.json'));
   git('merge', '-q', '--no-edit', 'develop');
   assert.match(node(script('changelog-check.js'), 'develop').out, /Unreleased: 1 entries written here/, 'the old way is refused');
   git('reset', '-q', '--hard', 'HEAD^');
-  const done = node(path.join(copy, 'changelog-split.js'), 'develop');
+  const done = node(path.join(copy, '.github/scripts/changelog-split.js'), 'develop');
   assert.match(done.out, /changelog\/unreleased\/mine-in-en\.md\n1 entries moved/);
   commit('split');
   git('merge', '-q', '--no-edit', 'develop');

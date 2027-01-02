@@ -14,8 +14,7 @@
  *   fr: Ajout de *Mes skins*, ...
  *     ![...](images/my-skins.webp)
  *
- *   es: Añadido *Mis skins*, ...
- *     ![...](images/my-skins.webp)
+ *   de: ... and so on, for each language of changelog/languages.json
  *
  * kind is new, improved or fixed. The picture is optional, the same one in every language. A
  * line that names no field carries the one above on. Entries are listed in the order of their
@@ -31,7 +30,7 @@ const { ROOT, LANGS, KINDS, IMAGE, read, entries } = require('./changelog');
 const FOLDER = 'changelog/unreleased';
 const FIELDS = ['kind', ...LANGS];
 
-/** The entry of a file: { file, kind, en: { text, image, alt }, fr, es }, and what is wrong with it. */
+/** The entry of a file: { file, kind, en: { text, image, alt }, fr, ... }, and what is wrong with it. */
 function parseFile(file, content) {
   const name = FOLDER + '/' + file + ': ';
   const fields = {}, errors = [];
@@ -39,7 +38,7 @@ function parseFile(file, content) {
   for (const raw of content.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
-    const field = /^([a-z]+):\s*(.*)$/.exec(line);
+    const field = /^([a-z_]+):\s*(.*)$/.exec(line);
     // With a space before it: IMAGE wants the line indented, which a file need not do.
     const picture = IMAGE.exec(' ' + line);
     if (field && FIELDS.includes(field[1])) {
@@ -57,10 +56,12 @@ function parseFile(file, content) {
   }
   const entry = { file, kind: fields.kind ? fields.kind.text : '' };
   if (!KINDS.includes(entry.kind)) errors.push(name + '"kind:" must be ' + KINDS.join(', ') + '.');
-  for (const lang of LANGS) {
-    const { text, image, alt } = entry[lang] = fields[lang] || { text: '', image: null, alt: null };
+  for (const lang of LANGS) entry[lang] = fields[lang] || { text: '', image: null, alt: null };
+  const missing = LANGS.filter(l => !entry[l].text);
+  if (missing.length) errors.push(name + missing.map(l => '"' + l + ':"').join(', ') + ' missing: every entry is written in every language of changelog/languages.json.');
+  for (const lang of LANGS.filter(l => !missing.includes(l))) {
+    const { text, image, alt } = entry[lang];
     const where = name + '"' + lang + ':" ';
-    if (!text) errors.push(where + 'is missing: every entry is written in ' + LANGS.join(', ') + '.');
     if (/^- /.test(text)) errors.push(where + 'starts with "- ": write the entry without it.');
     if (/^\*\*/.test(text)) errors.push(where + 'has a bold title: write one plain sentence, "Added ..." or "Fixed ...".');
     if (/\(#\d+/.test(text)) errors.push(where + 'names a pull request: leave its number out.');
@@ -104,8 +105,8 @@ function filesAt(ref, cwd = ROOT) {
     .map(f => [f.slice(FOLDER.length + 1), git('show', ref + ':' + f)]));
 }
 
-/** An entry as it is written in its file, `of` being { kind, en: { text, image, alt }, fr, es }. */
-const write = of => 'kind: ' + of.kind + '\n' + LANGS.map(lang => '\n' + lang + ': ' + of[lang].text + '\n'
+/** An entry as it is written in its file, `of` being { kind, en: { text, image, alt }, fr, ... }. A language it lacks is left empty. */
+const write = of => 'kind: ' + of.kind + '\n' + LANGS.map(lang => '\n' + (lang + ': ' + of[lang].text).trimEnd() + '\n'
   + (of[lang].image ? '  ![' + of[lang].alt + '](' + of[lang].image + ')\n' : '')).join('');
 
 /** The fragments the English Unreleased section does not already hold, word for word. */

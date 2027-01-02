@@ -1,0 +1,16 @@
+{
+  "en": { "locale": "en_us", "title": "MC Skin Creator — Mod changelog", "unreleased": "Unreleased", "kinds": ["New", "Improved", "Fixed"] },
+  "fr": { "locale": "fr_fr", "title": "MC Skin Creator — Journal des modifications du mod", "unreleased": "Prochaine version", "kinds": ["Nouveautés", "Améliorations", "Corrections"] },
+  "de": { "locale": "de_de", "title": "MC Skin Creator — Änderungsprotokoll der Mod", "unreleased": "Nächste Version", "kinds": ["Neu", "Verbessert", "Behoben"] },
+  "es": { "locale": "es_es", "title": "MC Skin Creator — Registro de cambios del mod", "unreleased": "Próxima versión", "kinds": ["Novedades", "Mejoras", "Correcciones"] },
+  "it": { "locale": "it_it", "title": "MC Skin Creator — Registro delle modifiche della mod", "unreleased": "Prossima versione", "kinds": ["Novità", "Miglioramenti", "Correzioni"] },
+  "pt_br": { "locale": "pt_br", "title": "MC Skin Creator — Registro de alterações do mod", "unreleased": "Próxima versão", "kinds": ["Novidades", "Melhorias", "Correções"] },
+  "pl": { "locale": "pl_pl", "title": "MC Skin Creator — Lista zmian moda", "unreleased": "Następna wersja", "kinds": ["Nowości", "Ulepszenia", "Poprawki"] },
+  "tr": { "locale": "tr_tr", "title": "MC Skin Creator — Mod değişiklik günlüğü", "unreleased": "Sonraki sürüm", "kinds": ["Yenilikler", "İyileştirmeler", "Düzeltmeler"] },
+  "ru": { "locale": "ru_ru", "title": "MC Skin Creator — Список изменений мода", "unreleased": "Следующая версия", "kinds": ["Новое", "Улучшено", "Исправлено"] },
+  "uk": { "locale": "uk_ua", "title": "MC Skin Creator — Список змін мода", "unreleased": "Наступна версія", "kinds": ["Нове", "Покращено", "Виправлено"] },
+  "zh_cn": { "locale": "zh_cn", "title": "MC Skin Creator — 模组更新日志", "unreleased": "下一版本", "kinds": ["新增", "改进", "修复"] },
+  "zh_tw": { "locale": "zh_tw", "title": "MC Skin Creator — 模組更新日誌", "unreleased": "下一版本", "kinds": ["新增", "改進", "修正"] },
+  "ja": { "locale": "ja_jp", "title": "MC Skin Creator — MODの更新履歴", "unreleased": "次のバージョン", "kinds": ["追加", "改善", "修正"] },
+  "ko": { "locale": "ko_kr", "title": "MC Skin Creator — 모드 변경 사항", "unreleased": "다음 버전", "kinds": ["추가", "개선", "수정"] }
+}
