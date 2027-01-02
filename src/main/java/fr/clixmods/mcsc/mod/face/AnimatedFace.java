@@ -34,7 +34,9 @@ public final class AnimatedFace {
 
     private final byte[] rest;
     private final List<Part> parts;
+    private final boolean reacts;
     private List<FaceClock.State> shown;
+    private boolean imposed;
     private byte[] sheet;
 
     /**
@@ -58,9 +60,10 @@ public final class AnimatedFace {
         }
     }
 
-    private AnimatedFace(byte[] rest, List<Part> parts) {
+    private AnimatedFace(byte[] rest, List<Part> parts, boolean reacts) {
         this.rest = rest;
         this.parts = parts;
+        this.reacts = reacts;
         rest();
     }
 
@@ -94,16 +97,21 @@ public final class AnimatedFace {
             }
             parts.add(Part.of(ready.buffer(), ready.opacity(), category, settings, kinds));
         }
-        return of(rest, parts);
+        return of(rest, parts, project.reactsToGame());
     }
 
-    private static AnimatedFace of(byte[] rest, List<Part> parts) {
-        return parts.stream().anyMatch(Part::moves) ? new AnimatedFace(rest, parts) : null;
+    private static AnimatedFace of(byte[] rest, List<Part> parts, boolean reacts) {
+        return parts.stream().anyMatch(Part::moves) ? new AnimatedFace(rest, parts, reacts) : null;
     }
 
     /** The same face for another place to show it, which moves it at its own pace. */
     public AnimatedFace copy() {
-        return new AnimatedFace(this.rest, this.parts);
+        return new AnimatedFace(this.rest, this.parts, this.reacts);
+    }
+
+    /** Whether the game may put an expression on it. */
+    public boolean reacts() {
+        return this.reacts;
     }
 
     /** The skin itself, face still. */
@@ -130,16 +138,31 @@ public final class AnimatedFace {
      * @return whether {@link #sheet()} changed, which is a few times a second and not every frame
      */
     public boolean advance(long ms) {
+        return advance(ms, null);
+    }
+
+    /**
+     * The same, unless the game calls for an expression, which then takes over from the clock.
+     *
+     * <p>It goes past the layer's settings: a fixed gaze or eyes that never blink are manners
+     * at rest, and a player asleep shuts their eyes all the same. Eyes or a mouth switched off
+     * stay out of it.
+     *
+     * @param expression null for none
+     */
+    public boolean advance(long ms, FaceClock.State expression) {
         List<FaceClock.State> states = new ArrayList<>(this.parts.size());
         for (Part part : this.parts) {
-            states.add(part.moves() ? FaceClock.at(part.anim(), ms) : FaceClock.State.REST);
+            states.add(!part.moves() ? FaceClock.State.REST
+                    : expression == null ? FaceClock.at(part.anim(), ms) : expression);
         }
-        if (states.equals(this.shown)) {
+        if (states.equals(this.shown) && this.imposed == (expression != null)) {
             return false;
         }
         this.shown = states;
+        this.imposed = expression != null;
         byte[] before = this.sheet;
-        this.sheet = draw(states);
+        this.sheet = draw(states, this.imposed);
         return !Arrays.equals(before, this.sheet);
     }
 
@@ -159,7 +182,7 @@ public final class AnimatedFace {
      * {@link #sheet} shows.
      */
     public byte[] at(FaceClock.State state) {
-        return draw(this.parts.stream().map(part -> part.moves() ? state : FaceClock.State.REST).toList());
+        return draw(this.parts.stream().map(part -> part.moves() ? state : FaceClock.State.REST).toList(), false);
     }
 
     /**
@@ -174,7 +197,8 @@ public final class AnimatedFace {
         }
     }
 
-    private byte[] draw(List<FaceClock.State> states) {
+    /** @param imposed the states are an expression, which goes past the settings of the layers */
+    private byte[] draw(List<FaceClock.State> states, boolean imposed) {
         List<Composition.ComposedLayer> stack = new ArrayList<>(this.parts.size());
         boolean moved = false;
         for (int index = 0; index < this.parts.size(); index++) {
@@ -184,10 +208,14 @@ public final class AnimatedFace {
             if (part.moves() && !state.equals(FaceClock.State.REST)) {
                 if (part.eyes() != null) {
                     rgba = FaceArtist.eyes(rgba, Composition.composite(stack), part.eyes(),
-                            part.anim().eyes().look(), part.anim().eyes().blink(), state);
+                            imposed ? Math.max(1, part.anim().eyes().look()) : part.anim().eyes().look(),
+                            imposed || part.anim().eyes().blink(), state);
                 }
                 if (part.mouth() != null) {
-                    rgba = FaceArtist.mouth(rgba, part.mouth(), state);
+                    // A mouth that cannot smile opens for joy instead.
+                    boolean gape = imposed && state.mouth() == 2 && part.mouth().smile().isEmpty();
+                    rgba = FaceArtist.mouth(rgba, part.mouth(), gape
+                            ? new FaceClock.State(state.dx(), state.dy(), state.lid(), 1) : state);
                 }
             }
             moved |= rgba != part.rgba();
@@ -228,6 +256,9 @@ public final class AnimatedFace {
             layers.add(layer);
         }
         json.add("layers", layers);
+        if (!this.reacts) {
+            json.addProperty(SkinProject.EXPRESSIONS, false);
+        }
         return json;
     }
 
@@ -250,7 +281,7 @@ public final class AnimatedFace {
                     moves ? layer.getAsJsonObject("settings") : new JsonObject(),
                     layer.has("kinds") ? decode(layer.get("kinds").getAsString(), HEAD_BYTES) : null));
         }
-        return of(rest, parts);
+        return of(rest, parts, SkinProject.reactsToGame(json));
     }
 
     private static String encode(int[] values, int length) {

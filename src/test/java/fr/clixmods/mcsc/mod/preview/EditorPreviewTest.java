@@ -24,6 +24,7 @@ import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 
+import fr.clixmods.mcsc.mod.face.FaceAnim;
 import fr.clixmods.mcsc.mod.paint.SheetView;
 import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.ui.widget.Checkbox;
@@ -246,6 +247,22 @@ class EditorPreviewTest {
         preview.render(960, 540);
         assertEquals(2, preview.elements().stream().filter(Checkbox.class::isInstance).count());
         ImageIO.write(preview.render(960, 540, 2), "png", OUTPUT.resolve("960x540-face.png").toFile());
+    }
+
+    /** Once one of the two is on, a third says whether the face reacts to the game. */
+    @Test
+    void theBoxOfTheReactingFaceRenders() throws IOException {
+        Files.createDirectories(OUTPUT);
+        EditorPreview preview = new EditorPreview()
+                .withCatalog(EditorPreview.sampleCatalog())
+                .withLayers(5);
+        PaintLayer drawn = PaintLayer.imported(new byte[PaintLayer.BYTES]);
+        drawn.setExtras(FaceAnim.with(drawn.extras(), null, FaceAnim.EYES, true));
+        preview.project().addAboveSelected(drawn);
+        preview.render(960, 540);
+        assertEquals(3, preview.elements().stream().filter(Checkbox.class::isInstance).count());
+        ImageIO.write(preview.render(960, 540, 2), "png", OUTPUT.resolve("960x540-expressions.png").toFile());
+        ImageIO.write(preview.render(640, 360, 2), "png", OUTPUT.resolve("640x360-expressions.png").toFile());
     }
 
     @Test

@@ -365,6 +365,8 @@
   "face.mcskincreator.eyes": "Animate the eyes",
   "face.mcskincreator.mouth": "Animate the mouth",
   "face.mcskincreator.tooltip": "The eyes look around and blink, the mouth moves. Only you see it, in a game with this mod: the skin sent to Minecraft stays still.",
+  "expression.mcskincreator.react": "React to the game",
+  "expression.mcskincreator.tooltip": "The face winces at a hit, sleeps in a bed, tires when you are hungry or hurt, and smiles when you jump for joy. It applies to the whole skin. Only you see it, in a game with this mod.",
   "color.mcskincreator.main": "Main",
   "color.mcskincreator.accent": "Accent",
   "color.mcskincreator.accent2": "Accent 2",

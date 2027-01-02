@@ -5,6 +5,7 @@
 ### New
 - Added 3D hats: a Santa hat, an elf hat and reindeer antlers, worn on top of the skin. Choose one and its colours above the layers; once you apply the skin you see it on yourself in game, and other players do not.
 - Added moving eyes and mouths: the eyes of your skin look around and blink, and its mouth moves, in the editor and on yourself in game. It works on its own for the *Eyes* and *Mouth* layers, and follows what you set on the website. Only you see it: the skin sent to Minecraft stays still. Untick *Animate the eyes* or *Animate the mouth* under the layer to stop it.
+- Added a face that reacts to the game: once the skin is applied, yours shuts its eyes in bed, winces when you take a hit, looks tired when you are hungry or nearly dead, panics under water and on fire, and smiles when you jump on the spot three times in a row. It uses the eyes and the mouth of your skin. Only you see it; untick *React to the game* under an *Eyes* or *Mouth* layer to stop it.
 - Added the site's four styles above the library and in *Models*: *Classic*, *Bare Bones*, *Gradient* and *Gradient +*. Items, outfits, models and the search follow the one you choose.
 - Added importing a skin from a PNG file: drop it on the game window while the editor is open, or put it in the import folder. It opens as a new skin in *My skins*, or goes on top of the current one as a layer.
 - Imported skins can be 64 by 64, the old 64 by 32 format, or an enlarged version of either. The editor works out whether the arms are classic or slim, and you can change it.
