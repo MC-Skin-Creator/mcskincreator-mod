@@ -10,7 +10,6 @@ package fr.clixmods.mcsc.mod.preview;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.List;
 
 import javax.imageio.ImageIO;
@@ -32,7 +31,7 @@ import net.minecraft.network.chat.Component;
  * was given.
  */
 class MaterialsSheetTest {
-    private static final Path OUTPUT = Paths.get("build", "ui-preview");
+    private static final Path OUTPUT = EditorPreview.output();
     private static final int SCALE = 3;
     private static final int[] HEIGHTS = {12, 14, 16, 20, 26};
     private static final int SAMPLE_WIDTH = 60;

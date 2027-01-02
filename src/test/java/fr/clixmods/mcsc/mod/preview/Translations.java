@@ -34,8 +34,7 @@ final class Translations {
     /**
      * Installs a language.
      *
-     * <p>French is not an afterthought here, it is the test: it is the longest of the
-     * three the mod ships, and a column that holds "Import a texture" does not hold
+     * <p>French is not an afterthought here, it is the test: it is longer than English, and a column that holds "Import a texture" does not hold
      * "Importer une texture". Laying the interface out against the shortest language it
      * speaks is how a label ends up cut for everybody else.
      */
@@ -46,6 +45,9 @@ final class Translations {
         installed = language;
 
         Map<String, String> strings = new HashMap<>();
+        // The jar carries the game's own strings in English alone, and the capitals of a heading
+        // go by the language the game says it is in.
+        strings.put("language.code", language);
         read("assets/minecraft/lang/" + language + ".json", strings);
         read("assets/mcskincreator/lang/" + language + ".json", strings);
 

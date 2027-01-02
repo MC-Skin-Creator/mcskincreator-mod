@@ -15,7 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -40,7 +39,7 @@ import net.minecraft.network.chat.Component;
 
 /** Choosing the backdrop from the scene's bar, and what the choice does to the bar. */
 class SceneBackdropChoiceTest {
-    private static final Path OUTPUT = Paths.get("build", "ui-preview", "backdrops");
+    private static final Path OUTPUT = EditorPreview.output("backdrops");
 
     private static EditorPreview over(SceneBackdrop backdrop) {
         BackdropSettings settings = BackdropSettings.unsaved();
