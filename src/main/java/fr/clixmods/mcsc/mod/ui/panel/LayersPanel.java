@@ -88,7 +88,9 @@ public class LayersPanel extends Panel {
     private int settingsTop;
     private Layer dragged;
     private java.util.function.Consumer<Layer> onChosen = layer -> { };
-    private java.util.function.Consumer<String> onHatColor = key -> { };
+    private java.util.function.BiConsumer<String, String> onAccessoryColor = (slot, key) -> { };
+    /** The place whose 3D accessory is being chosen. */
+    private String place = Accessories.HAT;
 
     private record PlacedRow(LayerRow row, int contentY) {
     }
@@ -117,9 +119,9 @@ public class LayersPanel extends Panel {
         this.onChosen = onChosen;
     }
 
-    /** Told of the colour key of the 3D hat whose swatch was pressed. */
-    public void onHatColor(java.util.function.Consumer<String> onHatColor) {
-        this.onHatColor = onHatColor;
+    /** Told of the slot and the colour key of the 3D accessory whose swatch was pressed. */
+    public void onAccessoryColor(java.util.function.BiConsumer<String, String> onAccessoryColor) {
+        this.onAccessoryColor = onAccessoryColor;
     }
 
     @Override
@@ -204,8 +206,7 @@ public class LayersPanel extends Panel {
         this.fixed.add(addChild(model));
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
 
-        layoutHat(left, cursorY, right);
-        cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+        cursorY += layoutAccessories(left, cursorY, right);
 
         PixelButton importing = new PixelButton(Component.translatable("gui.mcskincreator.import"),
                 PixelButton.Style.NORMAL, this.onImportRequested);
@@ -236,40 +237,68 @@ public class LayersPanel extends Panel {
     }
 
     /**
-     * The 3D hat, and a swatch for each of its colours on the same line. It is beside the
-     * player model and not in the stack: it is no layer, and nothing in the stack can go
-     * over or under it.
+     * The 3D accessories, beside the player model and not in the stack: they are no layers,
+     * and nothing in the stack can go over or under them. One line for the place, which says
+     * what is worn in each, and one for what to wear there, with a swatch per colour. Two
+     * lines whatever is worn: the stack below does not jump.
      */
-    private void layoutHat(int left, int top, int right) {
-        WornAccessory worn = this.project.hat();
+    private int layoutAccessories(int left, int top, int right) {
+        int line = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+        Dropdown<String> places = new Dropdown<>(Accessories.SLOTS, this::placeName, () -> this.place,
+                chosen -> {
+                    this.place = chosen;
+                    this.relayout.run();
+                },
+                chosen -> true);
+        places.withTooltip(Component.translatable("accessory.mcskincreator.tooltip"));
+        places.setBounds(left, top, right - left, Metrics.BUTTON_HEIGHT_COMPACT);
+        places.inScreen(this.y + this.height);
+        this.fixed.add(addChild(places));
+        layoutWorn(this.place, left, top + line, right);
+        return line * 2;
+    }
+
+    /** "Back: Cape", so that the closed menu and the open one both tell what is worn. */
+    private Component placeName(String slot) {
+        WornAccessory worn = this.project.accessory(slot);
+        return Component.translatable("accessory.mcskincreator.place",
+                Component.translatable("accessory.mcskincreator.slot." + slot),
+                ColorWindow.accessoryName(worn == null ? null : worn.id()));
+    }
+
+    private void layoutWorn(String slot, int left, int top, int right) {
+        WornAccessory worn = this.project.accessory(slot);
         List<String> keys = worn == null ? List.of()
                 : List.copyOf(Accessories.byId(worn.id()).colors().keySet());
         int step = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
 
         List<Accessories.Accessory> choices = new ArrayList<>();
         choices.add(null);
-        choices.addAll(Accessories.ALL);
-        Dropdown<Accessories.Accessory> hat = new Dropdown<>(choices,
-                choice -> ColorWindow.accessoryName(choice == null ? null : choice.id()),
-                () -> this.project.hat() == null ? null : Accessories.byId(this.project.hat().id()),
-                choice -> {
+        choices.addAll(Accessories.in(slot));
+        Dropdown<Accessories.Accessory> choice = new Dropdown<>(choices,
+                one -> ColorWindow.accessoryName(one == null ? null : one.id()),
+                () -> {
+                    WornAccessory now = this.project.accessory(slot);
+                    return now == null ? null : Accessories.byId(now.id());
+                },
+                one -> {
                     this.history.record();
-                    this.project.setHat(choice == null ? null : WornAccessory.of(choice));
+                    this.project.setAccessory(slot, one == null ? null : WornAccessory.of(one));
                     this.relayout.run();
                 },
-                choice -> true);
-        hat.withTooltip(Component.translatable("accessory.mcskincreator.tooltip"));
-        hat.setBounds(left, top, right - left - keys.size() * step, Metrics.BUTTON_HEIGHT_COMPACT);
-        hat.inScreen(this.y + this.height);
-        this.fixed.add(addChild(hat));
+                one -> true);
+        choice.withTooltip(Component.translatable("accessory.mcskincreator.tooltip"));
+        choice.setBounds(left, top, right - left - keys.size() * step, Metrics.BUTTON_HEIGHT_COMPACT);
+        choice.inScreen(this.y + this.height);
+        this.fixed.add(addChild(choice));
 
         for (int index = 0; index < keys.size(); index++) {
             String key = keys.get(index);
             ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName(key), () -> {
-                WornAccessory hatNow = this.project.hat();
-                Integer rgb = hatNow == null ? null : hatNow.colors().get(key);
+                WornAccessory now = this.project.accessory(slot);
+                Integer rgb = now == null ? null : now.colors().get(key);
                 return rgb == null ? 0 : rgb;
-            }, () -> this.onHatColor.accept(key));
+            }, () -> this.onAccessoryColor.accept(slot, key));
             swatch.setBounds(right - (keys.size() - index) * step + Metrics.SEGMENT_GAP, top,
                     Metrics.BUTTON_HEIGHT_COMPACT, Metrics.BUTTON_HEIGHT_COMPACT);
             this.fixed.add(addChild(swatch));

@@ -83,19 +83,19 @@ public final class SkinProject {
         return WornAccessory.read(this.extras);
     }
 
-    /** The hat the character can be seen wearing, or null. */
-    public WornAccessory hat() {
+    /** What the character can be seen wearing in {@code slot}, or null. */
+    public WornAccessory accessory(String slot) {
         for (WornAccessory worn : accessories()) {
-            if (worn.visible() && Accessories.HAT.equals(Accessories.byId(worn.id()).slot())) {
+            if (worn.visible() && slot.equals(Accessories.byId(worn.id()).slot())) {
                 return worn;
             }
         }
         return null;
     }
 
-    /** @param hat null takes off the one there is */
-    public void setHat(WornAccessory hat) {
-        this.extras = WornAccessory.put(this.extras, Accessories.HAT, hat);
+    /** @param worn null takes off the one there is in {@code slot} */
+    public void setAccessory(String slot, WornAccessory worn) {
+        this.extras = WornAccessory.put(this.extras, slot, worn);
         touch();
     }
 

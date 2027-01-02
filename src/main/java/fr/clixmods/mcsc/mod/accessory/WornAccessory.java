@@ -75,6 +75,16 @@ public record WornAccessory(String id, boolean visible, Map<String, Integer> col
         return worn.stream().filter(WornAccessory::visible).toList();
     }
 
+    /** Whether one of {@code worn} is seen in {@code slot}. */
+    public static boolean covers(List<WornAccessory> worn, String slot) {
+        return worn.stream().anyMatch(one -> one.visible() && Accessories.byId(one.id()).slot().equals(slot));
+    }
+
+    /** Whether one of {@code worn} is seen above the head. */
+    public static boolean crowned(List<WornAccessory> worn) {
+        return worn.stream().anyMatch(one -> one.visible() && Accessories.byId(one.id()).onHead());
+    }
+
     /**
      * A copy of {@code document} wearing {@code chosen} in {@code slot}, or nothing there
      * when it is null. What the mod does not know stays as it was written.

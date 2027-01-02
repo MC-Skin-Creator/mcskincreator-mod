@@ -7,49 +7,92 @@
  */
 package fr.clixmods.mcsc.mod.accessory;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 
 /**
  * The 3D accessories: objects worn on the character that no skin can hold.
  *
- * <p>The same list as the website's {@code engine/accessories.ts}, number for number, in
- * the site's own frame: y up, the front on +z, the origin at the neck. {@code
- * AccessoriesTest} compares the two through what the site exports, so a hat changed on one
- * side and not on the other fails there.
+ * <p>The model is the website's own: its {@code site/scripts/export-accessories.js} writes
+ * {@code mcskincreator-accessories.json} out of {@code engine/accessories.ts}, in the site's
+ * frame - y up, the front on +z, the origin at the pivot of the part it hangs from. Never
+ * edit that file by hand. {@code AccessoriesTest} holds what the mod makes of it against what
+ * the site does.
  */
 public final class Accessories {
+    private static final String FILE = "/mcskincreator-accessories.json";
+
     /** How a box is painted: the grain of its material. */
-    public enum Material { FELT, FUR, METAL, WOOD }
+    public enum Material { FELT, FUR, METAL, WOOD, CLOTH, FEATHER, MEMBRANE }
 
     /**
      * @param at      the lower corner, in the bone's frame, before inflating
      * @param inflate how far it is grown on every side, its texture staying the same
      * @param key     the colour key it follows
+     * @param front   the key its front follows: the lining of a cape
      */
-    public record Box(int[] uv, double[] at, int[] size, double inflate, String key, Material material) {
+    public record Box(int[] uv, double[] at, int[] size, double inflate, String key, String front,
+                      Material material) {
     }
 
     /**
      * @param pivot relative to the parent bone
      * @param rot   radians, applied z, then y, then x, as the game does
+     * @param sway  how it gives to the movement, or null for what is stiff
      */
-    public record Bone(double[] pivot, double[] rot, List<Box> boxes, List<Bone> children) {
+    public record Bone(double[] pivot, double[] rot, Sway sway, List<Box> boxes, List<Bone> children) {
+        /** Its own rotation and what the movement adds to it. */
+        public double[] rotation(Drive drive) {
+            if (this.sway == null) {
+                return this.rot;
+            }
+            double[] out = this.sway.give(drive);
+            for (int axis = 0; axis < 3; axis++) {
+                out[axis] += this.rot[axis];
+            }
+            return out;
+        }
     }
 
     /**
      * @param slot   only one accessory is worn per slot
+     * @param part   what it hangs from, {@link #HEAD} or the torso
+     * @param ears   how far out and up a hat sends the ears worn with it, or null
      * @param colors the colour keys and what they are worth when nothing was chosen
      */
-    public record Accessory(String id, String slot, Map<String, Integer> colors, List<Bone> bones) {
+    public record Accessory(String id, String slot, String part, double[] ears,
+                            Map<String, Integer> colors, List<Bone> bones) {
+        public boolean onHead() {
+            return HEAD.equals(this.part);
+        }
     }
 
-    /** The one slot there is so far. */
-    public static final String HAT = "hat";
+    public static final String HEAD = "head";
 
-    public static final List<Accessory> ALL = List.of(santaHat(), elfHat(), antlers());
+    public static final String HAT = "hat";
+    public static final String EARS = "ears";
+    public static final String BACK = "back";
+    public static final String TAIL = "tail";
+
+    /** The places, in the order the interface shows them. */
+    public static final List<String> SLOTS = List.of(HAT, EARS, BACK, TAIL);
+
+    public static final List<Accessory> ALL = load();
 
     private Accessories() {
     }
@@ -64,77 +107,83 @@ public final class Accessories {
         return null;
     }
 
-    /** The cone falls to the side: each section turns more than the one that carries it. */
-    private static Accessory santaHat() {
-        Bone pom = bone(0, 3.8, 0, 0, 0, -0.2,
-                List.of(box(-2, -0.3, -2, 4, 4, 4, 0, 35, "fur", Material.FUR, 0)));
-        Bone tip = bone(0.6, 2.6, 0, 0, 0, -0.75,
-                List.of(box(-1.5, 0, -1.5, 3, 4, 3, 48, 25, "main", Material.FELT, 0.1)), pom);
-        Bone middle = bone(0.6, 2.6, 0, 0, 0, -0.55,
-                List.of(box(-2.5, 0, -2.5, 5, 3, 5, 28, 25, "main", Material.FELT, 0.1)), tip);
-        Bone low = bone(0, 10.2, 0, -0.12, 0, -0.3,
-                List.of(box(-3.5, 0, -3.5, 7, 3, 7, 0, 25, "main", Material.FELT, 0.1)), middle);
-        return new Accessory("santa-hat", HAT, colors("main", 0xc4282c, "fur", 0xf2f2ee),
-                List.of(bone(0, 0, 0, 0, 0, 0, List.of(
-                        box(-5, 5, -5, 10, 3, 10, 0, 0, "fur", Material.FUR, 0),
-                        box(-4.5, 7.5, -4.5, 9, 3, 9, 0, 13, "main", Material.FELT, 0)), low)));
+    public static List<Accessory> in(String slot) {
+        return ALL.stream().filter(accessory -> accessory.slot().equals(slot)).toList();
     }
 
-    private static Accessory elfHat() {
-        Bone bell = bone(0, 2.9, 0, 0, 0, 0,
-                List.of(box(-1, 0, -1, 2, 2, 2, 0, 35, "bell", Material.METAL, 0.25)));
-        Bone tip = bone(0, 2.8, 0, -0.5, 0, 0,
-                List.of(box(-1.5, 0, -1.5, 3, 3, 3, 48, 25, "main", Material.FELT, 0)), bell);
-        Bone middle = bone(0, 2.8, 0, -0.3, 0, 0,
-                List.of(box(-2.5, 0, -2.5, 5, 3, 5, 28, 25, "main", Material.FELT, 0)), tip);
-        Bone low = bone(0, 9.7, 0, -0.14, 0, 0,
-                List.of(box(-3.5, 0, -3.5, 7, 3, 7, 0, 25, "main", Material.FELT, 0)), middle);
-        return new Accessory("elf-hat", HAT,
-                colors("main", 0x2f8a3c, "trim", 0xc4282c, "bell", 0xf0c419),
-                List.of(bone(0, 0, 0, 0, 0, 0, List.of(
-                        box(-5, 5.2, -5, 10, 2, 10, 0, 0, "trim", Material.FELT, 0),
-                        box(-4.5, 6.9, -4.5, 9, 3, 9, 0, 13, "main", Material.FELT, 0)), low)));
-    }
-
-    private static Accessory antlers() {
-        return new Accessory("reindeer-antlers", HAT,
-                colors("band", 0xc4282c, "antler", 0x8a5a34, "bell", 0xf0c419),
-                List.of(bone(0, 0, 0, 0, 0, 0, List.of(
-                        box(-4, 8, -1, 8, 1, 2, 0, 0, "band", Material.FELT, 0.02),
-                        box(-5, 3, -1, 1, 5, 2, 20, 0, "band", Material.FELT, 0),
-                        box(4, 3, -1, 1, 5, 2, 26, 0, "band", Material.FELT, 0),
-                        box(-1, 8.6, 0.2, 2, 2, 2, 32, 0, "bell", Material.METAL, 0)),
-                        antler(1), antler(-1))));
-    }
-
-    /** One side's antler: a beam leaning outward, and three tines. */
-    private static Bone antler(int side) {
-        return bone(side * 3, 8.6, 0, -0.12, 0, side * -0.42,
-                List.of(box(-0.5, 0, -0.5, 1, 6, 1, 0, 16, "antler", Material.WOOD, 0.15)),
-                bone(0, 2.2, 0, 0.95, 0, 0,
-                        List.of(box(-0.5, 0, -0.5, 1, 3, 1, 4, 16, "antler", Material.WOOD, 0))),
-                bone(0, 3.8, 0, 0, 0, side * -0.95,
-                        List.of(box(-0.5, 0, -0.5, 1, 4, 1, 8, 16, "antler", Material.WOOD, 0))),
-                bone(0, 5.6, 0, 0, 0, side * 0.75,
-                        List.of(box(-0.5, 0, -0.5, 1, 4, 1, 12, 16, "antler", Material.WOOD, 0))));
-    }
-
-    private static Bone bone(double x, double y, double z, double rx, double ry, double rz,
-                             List<Box> boxes, Bone... children) {
-        return new Bone(new double[] {x, y, z}, new double[] {rx, ry, rz}, boxes, List.of(children));
-    }
-
-    private static Box box(double x, double y, double z, int width, int height, int depth,
-                           int u, int v, String key, Material material, double inflate) {
-        return new Box(new int[] {u, v}, new double[] {x, y, z}, new int[] {width, height, depth},
-                inflate, key, material);
-    }
-
-    private static Map<String, Integer> colors(Object... pairs) {
-        Map<String, Integer> colors = new LinkedHashMap<>();
-        for (int index = 0; index < pairs.length; index += 2) {
-            colors.put((String) pairs[index], (Integer) pairs[index + 1]);
+    /** A jar without its model is a player without accessories, not a game that stops. */
+    private static List<Accessory> load() {
+        try (InputStream stream = Accessories.class.getResourceAsStream(FILE)) {
+            List<Accessory> all = new ArrayList<>();
+            for (JsonElement element : JsonParser.parseReader(
+                    new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonArray()) {
+                all.add(accessory(element.getAsJsonObject()));
+            }
+            return List.copyOf(all);
+        } catch (IOException | RuntimeException cause) {
+            MCSkinCreatorClient.LOGGER.error("Could not read the 3D accessories", cause);
+            return List.of();
         }
-        return Collections.unmodifiableMap(colors);
+    }
+
+    private static Accessory accessory(JsonObject json) {
+        Map<String, Integer> colors = new LinkedHashMap<>();
+        JsonObject table = json.getAsJsonObject("colors");
+        for (String key : table.keySet()) {
+            colors.put(key, Integer.parseInt(table.get(key).getAsString().substring(1), 16));
+        }
+        return new Accessory(json.get("id").getAsString(), json.get("slot").getAsString(),
+                json.get("part").getAsString(), numbers(json, "ears"),
+                Collections.unmodifiableMap(colors), bones(json.getAsJsonArray("bones")));
+    }
+
+    private static List<Bone> bones(JsonArray list) {
+        List<Bone> bones = new ArrayList<>();
+        if (list != null) {
+            for (JsonElement element : list) {
+                JsonObject json = element.getAsJsonObject();
+                double[] rot = numbers(json, "rot");
+                List<Box> boxes = new ArrayList<>();
+                for (JsonElement box : json.getAsJsonArray("boxes")) {
+                    boxes.add(box(box.getAsJsonObject()));
+                }
+                bones.add(new Bone(numbers(json, "pivot"), rot == null ? new double[3] : rot,
+                        json.has("sway") ? sway(json.getAsJsonObject("sway")) : null,
+                        List.copyOf(boxes), bones(json.getAsJsonArray("children"))));
+            }
+        }
+        return List.copyOf(bones);
+    }
+
+    private static Box box(JsonObject json) {
+        double[] uv = numbers(json, "uv");
+        double[] size = numbers(json, "size");
+        String key = json.get("key").getAsString();
+        return new Box(new int[] {(int) uv[0], (int) uv[1]}, numbers(json, "at"),
+                new int[] {(int) size[0], (int) size[1], (int) size[2]}, number(json, "inflate"),
+                key, json.has("front") ? json.get("front").getAsString() : key,
+                Material.valueOf(json.get("material").getAsString().toUpperCase(Locale.ROOT)));
+    }
+
+    private static Sway sway(JsonObject json) {
+        return new Sway(number(json, "lag"), numbers(json, "idle"), numbers(json, "twitch"),
+                numbers(json, "step"), numbers(json, "hop"), numbers(json, "run"), numbers(json, "rise"),
+                numbers(json, "fall"), numbers(json, "turn"), numbers(json, "whirl"), numbers(json, "flat"));
+    }
+
+    private static double number(JsonObject json, String name) {
+        return json.has(name) ? json.get(name).getAsDouble() : 0;
+    }
+
+    private static double[] numbers(JsonObject json, String name) {
+        if (!json.has(name)) {
+            return null;
+        }
+        JsonArray list = json.getAsJsonArray(name);
+        double[] out = new double[list.size()];
+        for (int index = 0; index < out.length; index++) {
+            out[index] = list.get(index).getAsDouble();
+        }
+        return out;
     }
 }

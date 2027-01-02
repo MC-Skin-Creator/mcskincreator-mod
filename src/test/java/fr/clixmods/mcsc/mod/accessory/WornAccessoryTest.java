@@ -52,7 +52,7 @@ class WornAccessoryTest {
         SkinProject project = new SkinProject();
         project.setExtras(document("[{\"id\": \"santa-hat\", \"visible\": false}]"));
         assertEquals(1, project.accessories().size());
-        assertNull(project.hat());
+        assertNull(project.accessory("hat"));
         assertTrue(WornAccessory.visible(project.accessories()).isEmpty());
     }
 
@@ -64,14 +64,14 @@ class WornAccessoryTest {
         extras.addProperty("later", 1);
         project.setExtras(extras);
 
-        project.setHat(WornAccessory.of(Accessories.byId("elf-hat")));
-        assertEquals("elf-hat", project.hat().id());
+        project.setAccessory("hat", WornAccessory.of(Accessories.byId("elf-hat")));
+        assertEquals("elf-hat", project.accessory("hat").id());
         assertEquals(2, project.extras().getAsJsonArray("accessories").size());
         assertTrue(project.extras().has("later"));
         assertTrue(extras.toString().contains("santa-hat"), "the extras handed over are never written into");
 
-        project.setHat(null);
-        assertNull(project.hat());
+        project.setAccessory("hat", null);
+        assertNull(project.accessory("hat"));
         assertEquals(1, project.extras().getAsJsonArray("accessories").size());
     }
 
@@ -79,8 +79,8 @@ class WornAccessoryTest {
     @DisplayName("the field goes with the last accessory")
     void leavesNothingBehind() {
         SkinProject project = new SkinProject();
-        project.setHat(WornAccessory.of(Accessories.byId("santa-hat")));
-        project.setHat(null);
+        project.setAccessory("hat", WornAccessory.of(Accessories.byId("santa-hat")));
+        project.setAccessory("hat", null);
         assertFalse(project.extras().has("accessories"));
     }
 
@@ -89,10 +89,25 @@ class WornAccessoryTest {
     void undo() {
         SkinProject project = new SkinProject();
         History history = new History(project);
-        project.setHat(WornAccessory.of(Accessories.byId("santa-hat")));
+        project.setAccessory("hat", WornAccessory.of(Accessories.byId("santa-hat")));
         history.record();
-        project.setHat(project.hat().withColor("main", 0x00ff00));
+        project.setAccessory("hat", project.accessory("hat").withColor("main", 0x00ff00));
         history.undo();
-        assertEquals(0xc4282c, project.hat().colors().get("main"));
+        assertEquals(0xc4282c, project.accessory("hat").colors().get("main"));
+    }
+
+    @Test
+    @DisplayName("one in each place, and changing one leaves the others")
+    void places() {
+        SkinProject project = new SkinProject();
+        for (String id : List.of("santa-hat", "cat-ears", "cape", "fox-tail")) {
+            project.setAccessory(Accessories.byId(id).slot(), WornAccessory.of(Accessories.byId(id)));
+        }
+        project.setAccessory(Accessories.BACK, WornAccessory.of(Accessories.byId("bat-wings")));
+        assertEquals(List.of("santa-hat", "cat-ears", "fox-tail", "bat-wings"),
+                project.accessories().stream().map(WornAccessory::id).toList());
+        assertTrue(WornAccessory.covers(project.accessories(), Accessories.BACK));
+        project.setAccessory(Accessories.BACK, null);
+        assertFalse(WornAccessory.covers(project.accessories(), Accessories.BACK));
     }
 }

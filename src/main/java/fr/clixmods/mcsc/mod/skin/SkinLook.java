@@ -9,6 +9,7 @@ package fr.clixmods.mcsc.mod.skin;
 
 import java.util.List;
 
+import fr.clixmods.mcsc.mod.accessory.Accessories;
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import net.minecraft.resources.Identifier;
 
@@ -33,8 +34,9 @@ public record SkinLook(Identifier texture, Identifier cape, SkinModel model,
         this(texture, cape, model, List.of());
     }
 
-    /** The same skin under these 3D accessories. */
+    /** The same skin under these 3D accessories; one on the back takes the place of the cape. */
     public SkinLook wearing(List<WornAccessory> accessories) {
-        return new SkinLook(this.texture, this.cape, this.model, accessories);
+        return new SkinLook(this.texture, WornAccessory.covers(accessories, Accessories.BACK) ? null : this.cape,
+                this.model, accessories);
     }
 }

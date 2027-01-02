@@ -8,8 +8,6 @@
 //~ figure
 package fr.clixmods.mcsc.mod.accessory;
 
-import java.util.List;
-
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -27,8 +25,8 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 *///?}
 
 /**
- * Draws the accessories on a player's head, as a layer of the game's own player renderer:
- * the head's turn, the world's light and a shader pack all reach them with nothing more to
+ * Draws the accessories on a player, as a layer of the game's own player renderer: the turn
+ * of the head and the torso, the world's light and a shader pack all reach them with nothing more to
  * do, in the world as in the editor's scene.
  */
 //? if >=1.21.2 {
@@ -49,47 +47,38 @@ public final class AccessoryLayer
     @Override
     public void submit(PoseStack stack, SubmitNodeCollector collector, int light,
                        AvatarRenderState state, float yRot, float xRot) {
-        List<WornAccessory> worn = PlayerAccessories.on(state);
-        if (worn.isEmpty()) {
+        Outfit outfit = Outfit.of(state);
+        if (outfit.worn().isEmpty()) {
             return;
         }
         int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
-        stack.pushPose();
-        getParentModel().head.translateAndRotate(stack);
-        AccessoryModels.each(worn, (part, material) ->
+        AccessoryModels.each(stack, getParentModel(), outfit, (part, material) ->
                 collector.submitModelPart(part, stack, material, light, overlay, null));
-        stack.popPose();
     }
     //?} elif >=1.21.2 {
     /*@Override
     public void render(PoseStack stack, MultiBufferSource buffers, int light,
                        AvatarRenderState state, float yRot, float xRot) {
-        List<WornAccessory> worn = PlayerAccessories.on(state);
-        if (worn.isEmpty()) {
+        Outfit outfit = Outfit.of(state);
+        if (outfit.worn().isEmpty()) {
             return;
         }
         int overlay = LivingEntityRenderer.getOverlayCoords(state, 0);
-        stack.pushPose();
-        getParentModel().head.translateAndRotate(stack);
-        AccessoryModels.each(worn, (part, material) ->
+        AccessoryModels.each(stack, getParentModel(), outfit, (part, material) ->
                 part.render(stack, buffers.getBuffer(material), light, overlay));
-        stack.popPose();
     }
     *///?} else {
     /*@Override
     public void render(PoseStack stack, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                        float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
                        float headYaw, float headPitch) {
-        List<WornAccessory> worn = PlayerAccessories.onEntity(player.getId());
-        if (worn.isEmpty()) {
+        Outfit outfit = Outfit.of(player, limbSwing, limbSwingAmount, partialTick, ageInTicks);
+        if (outfit.worn().isEmpty()) {
             return;
         }
         int overlay = LivingEntityRenderer.getOverlayCoords(player, 0);
-        stack.pushPose();
-        getParentModel().head.translateAndRotate(stack);
-        AccessoryModels.each(worn, (part, material) ->
+        AccessoryModels.each(stack, getParentModel(), outfit, (part, material) ->
                 part.render(stack, buffers.getBuffer(material), light, overlay));
-        stack.popPose();
     }
     *///?}
 }

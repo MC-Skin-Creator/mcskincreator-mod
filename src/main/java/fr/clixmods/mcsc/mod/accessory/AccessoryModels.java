@@ -7,31 +7,31 @@
  */
 package fr.clixmods.mcsc.mod.accessory;
 
-import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.function.BiConsumer;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import fr.clixmods.mcsc.mod.skin.ManagedTexture;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
-import net.minecraft.client.model.geom.builders.PartDefinition;
 //? if >=1.21.11 {
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 //?} else {
 /*import net.minecraft.client.renderer.RenderType;
 *///?}
+import org.joml.Quaternionf;
 
 /**
- * The accessories as the game draws them: a {@link ModelPart} hung on the head, and a
- * texture of the mod's own.
+ * The accessories as the game draws them: a {@link ModelPart} for each bone, and a texture
+ * of the mod's own.
  *
  * <p>The game's frame is the site's turned half round the x axis: y runs down and the
  * front is on -z. A point keeps its x and loses the sign of the two others, and so does a
@@ -41,24 +41,77 @@ public final class AccessoryModels {
     /** Colours being dragged make a texture each, so only the last few are kept. */
     private static final int TEXTURES = 16;
 
-    private static final Map<String, ModelPart> PARTS = new HashMap<>();
+    /** A model's unit, in blocks. */
+    private static final float TEXEL = 16.0F;
+
+    private static final Map<Accessories.Bone, ModelPart> PARTS = new IdentityHashMap<>();
     private static final Map<WornAccessory, ManagedTexture> PAINTED = new LinkedHashMap<>(16, 0.75F, true);
 
     private AccessoryModels() {
     }
 
+    /** Draws one part where the pose stands. */
+    @FunctionalInterface
+    public interface Draw {
+        void part(ModelPart part, RenderType material);
+    }
+
     /**
-     * Hands over what there is to draw, each part with how to draw it. The pose has to be
-     * at the head already. Client thread only: it may upload a texture.
+     * Goes over what there is to draw, the pose at each bone in turn, and leaves the pose as
+     * it was. Client thread only: it may upload a texture.
+     *
+     * <p>A bone is a part of its own and its turn is on the stack, never in the part: from
+     * 1.21.9 a part is drawn after everybody has submitted theirs, and two characters in one
+     * frame would both take the turn of the last.
+     *
+     * @param stack at the model's origin
      */
-    public static void each(List<WornAccessory> worn, BiConsumer<ModelPart, RenderType> draw) {
-        for (WornAccessory one : worn) {
+    public static void each(PoseStack stack, HumanoidModel<?> model, Outfit outfit, Draw draw) {
+        double[] ears = null;
+        for (WornAccessory one : outfit.worn()) {
             Accessories.Accessory accessory = Accessories.byId(one.id());
-            if (accessory != null && one.visible()) {
-                ModelPart part = PARTS.computeIfAbsent(one.id(), id -> bake(accessory));
-                draw.accept(part, material(texture(accessory, one)));
+            if (accessory != null && one.visible() && accessory.ears() != null) {
+                ears = accessory.ears();
             }
         }
+        for (WornAccessory one : outfit.worn()) {
+            Accessories.Accessory accessory = Accessories.byId(one.id());
+            if (accessory == null || !one.visible()) {
+                continue;
+            }
+            RenderType material = material(texture(accessory, one));
+            stack.pushPose();
+            if (accessory.onHead()) {
+                model.head.translateAndRotate(stack);
+            } else {
+                model.body.translateAndRotate(stack);
+                stack.translate(0.0F, 0.0F, outfit.behind() / TEXEL);
+            }
+            double[] push = Accessories.EARS.equals(accessory.slot()) ? ears : null;
+            for (Accessories.Bone bone : accessory.bones()) {
+                stack.pushPose();
+                if (push != null) {
+                    stack.translate((float) (Math.signum(bone.pivot()[0]) * push[0]) / TEXEL,
+                            (float) -push[1] / TEXEL, 0.0F);
+                }
+                bone(stack, bone, outfit.drive(), material, draw);
+                stack.popPose();
+            }
+            stack.popPose();
+        }
+    }
+
+    private static void bone(PoseStack stack, Accessories.Bone bone, Drive drive, RenderType material, Draw draw) {
+        double[] at = bone.pivot();
+        double[] turn = bone.rotation(drive);
+        stack.pushPose();
+        stack.translate((float) at[0] / TEXEL, (float) -at[1] / TEXEL, (float) -at[2] / TEXEL);
+        stack.mulPose(new Quaternionf().rotationZYX((float) -turn[2], (float) -turn[1], (float) turn[0]));
+        draw.part(PARTS.computeIfAbsent(bone, AccessoryModels::bake), material);
+        for (Accessories.Bone child : bone.children()) {
+            bone(stack, child, drive, material, draw);
+        }
+        stack.popPose();
     }
 
     private static RenderType material(ManagedTexture texture) {
@@ -87,28 +140,18 @@ public final class AccessoryModels {
         return texture;
     }
 
-    static ModelPart bake(Accessories.Accessory accessory) {
-        MeshDefinition mesh = new MeshDefinition();
-        add(mesh.getRoot(), accessory.bones());
-        return LayerDefinition.create(mesh, AccessoryPaint.SIZE, AccessoryPaint.SIZE).bakeRoot();
-    }
-
-    private static void add(PartDefinition parent, List<Accessories.Bone> bones) {
-        for (int index = 0; index < bones.size(); index++) {
-            Accessories.Bone bone = bones.get(index);
-            CubeListBuilder cubes = CubeListBuilder.create();
-            for (Accessories.Box box : bone.boxes()) {
-                cubes.texOffs(box.uv()[0], box.uv()[1]).addBox(
-                        (float) box.at()[0],
-                        (float) -(box.at()[1] + box.size()[1]),
-                        (float) -(box.at()[2] + box.size()[2]),
-                        box.size()[0], box.size()[1], box.size()[2],
-                        new CubeDeformation((float) box.inflate()));
-            }
-            PartDefinition part = parent.addOrReplaceChild("bone" + index, cubes, PartPose.offsetAndRotation(
-                    (float) bone.pivot()[0], (float) -bone.pivot()[1], (float) -bone.pivot()[2],
-                    (float) bone.rot()[0], (float) -bone.rot()[1], (float) -bone.rot()[2]));
-            add(part, bone.children());
+    private static ModelPart bake(Accessories.Bone bone) {
+        CubeListBuilder cubes = CubeListBuilder.create();
+        for (Accessories.Box box : bone.boxes()) {
+            cubes.texOffs(box.uv()[0], box.uv()[1]).addBox(
+                    (float) box.at()[0],
+                    (float) -(box.at()[1] + box.size()[1]),
+                    (float) -(box.at()[2] + box.size()[2]),
+                    box.size()[0], box.size()[1], box.size()[2],
+                    new CubeDeformation((float) box.inflate()));
         }
+        MeshDefinition mesh = new MeshDefinition();
+        mesh.getRoot().addOrReplaceChild("bone", cubes, PartPose.ZERO);
+        return LayerDefinition.create(mesh, AccessoryPaint.SIZE, AccessoryPaint.SIZE).bakeRoot();
     }
 }

@@ -20,10 +20,11 @@ import com.google.gson.JsonParser;
 
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.Platform;
-import fr.clixmods.mcsc.mod.scene.PosedState;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * What the player of this client wears on top of their skin.
@@ -59,35 +60,46 @@ public final class PlayerAccessories {
         return owner != null && owner.equals(id) ? applied : List.of();
     }
 
-    /** What to draw on a render state: the mod's own figure carries it. */
-    public static List<WornAccessory> on(Object state) {
-        if (state instanceof PosedState posed) {
-            return posed.accessories;
+    /**
+     * What to draw on the player of this client, in the world. Nothing when invisible, which a
+     * floating hat would give away; no hat over a helmet or a pumpkin, and nothing on a back
+     * that already carries something. Ears stand out of a helmet, and a tail out of anything.
+     */
+    static List<WornAccessory> on(LocalPlayer player) {
+        List<WornAccessory> worn = of(player.getUUID());
+        if (worn.isEmpty() || player.isInvisible()) {
+            return List.of();
         }
-        //? if >=1.21.9 {
-        if (state instanceof net.minecraft.client.renderer.entity.state.AvatarRenderState avatar) {
-            return onEntity(avatar.id);
-        }
-        //?} elif >=1.21.2 {
-        /*if (state instanceof net.minecraft.client.renderer.entity.state.PlayerRenderState avatar) {
-            return onEntity(avatar.id);
-        }
-        *///?}
-        return List.of();
+        boolean hat = player.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
+        boolean back = !carrying(player);
+        return hat && back ? worn : worn.stream().filter(one -> {
+            String slot = Accessories.byId(one.id()).slot();
+            return (hat || !Accessories.HAT.equals(slot)) && (back || !Accessories.BACK.equals(slot));
+        }).toList();
+    }
+
+    /** Whether a cape or wings of the mod are on that back, in place of the game's cape. */
+    public static boolean onBack(AbstractClientPlayer player) {
+        List<WornAccessory> worn = of(player.getUUID());
+        return !worn.isEmpty() && WornAccessory.covers(worn, Accessories.BACK) && !carrying(player);
+    }
+
+    /** Whether something is worn on the torso that what hangs from it has to clear. */
+    static boolean armoured(LocalPlayer player) {
+        return !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
     }
 
     /**
-     * What to draw on an entity of the world. Nothing on an invisible player, whom a
-     * floating hat would give away, nor over a helmet or a pumpkin, which is there instead.
+     * Whether the chest slot holds what is carried on the back: an elytra, or the backpack of
+     * another mod. Told by name: no tag says it, and other mods' elytra are named so too.
      */
-    public static List<WornAccessory> onEntity(int entity) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || player.getId() != entity) {
-            return List.of();
+    private static boolean carrying(AbstractClientPlayer player) {
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        if (chest.isEmpty()) {
+            return false;
         }
-        List<WornAccessory> worn = of(player.getUUID());
-        return worn.isEmpty() || player.isInvisible()
-                || !player.getItemBySlot(EquipmentSlot.HEAD).isEmpty() ? List.of() : worn;
+        String name = BuiltInRegistries.ITEM.getKey(chest.getItem()).getPath();
+        return name.contains("elytra") || name.contains("backpack");
     }
 
     /** Puts these on for good, in place of whatever was worn, and remembers it. */

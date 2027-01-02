@@ -16,6 +16,8 @@ import java.util.Map;
 public final class AccessoryPaint {
     public static final int SIZE = 64;
 
+    private static final double[] FOLDS = {0.05, 0, -0.07, 0.01};
+
     private AccessoryPaint() {
     }
 
@@ -31,8 +33,7 @@ public final class AccessoryPaint {
     private static void paint(Accessories.Bone bone, Accessories.Accessory accessory,
                               Map<String, Integer> colors, byte[] out) {
         for (Accessories.Box box : bone.boxes()) {
-            Integer chosen = colors.get(box.key());
-            int color = chosen != null ? chosen : accessory.colors().get(box.key());
+            int color = color(box.key(), accessory, colors);
             int u = box.uv()[0];
             int v = box.uv()[1];
             int w = box.size()[0];
@@ -42,13 +43,18 @@ public final class AccessoryPaint {
             face(out, color, box.material(), false, u + d, v, w, d);
             face(out, color, box.material(), false, u + d + w, v, w, d);
             face(out, color, box.material(), true, u, v + d, d, h);
-            face(out, color, box.material(), true, u + d, v + d, w, h);
+            face(out, color(box.front(), accessory, colors), box.material(), true, u + d, v + d, w, h);
             face(out, color, box.material(), true, u + d + w, v + d, d, h);
             face(out, color, box.material(), true, u + d + w + d, v + d, w, h);
         }
         for (Accessories.Bone child : bone.children()) {
             paint(child, accessory, colors, out);
         }
+    }
+
+    private static int color(String key, Accessories.Accessory accessory, Map<String, Integer> colors) {
+        Integer chosen = colors.get(key);
+        return chosen != null ? chosen : accessory.colors().get(key);
     }
 
     private static void face(byte[] out, int color, Accessories.Material material, boolean side,
@@ -74,6 +80,11 @@ public final class AccessoryPaint {
             case FUR -> grain * 0.16 - 0.04;
             case FELT -> grain * 0.1 - low * 0.16;
             case WOOD -> grain * 0.22 - low * 0.12;
+            // Folds down the cloth, and no gradient: lengths of a cape follow one another.
+            case CLOTH -> grain * 0.05 + FOLDS[i & 3];
+            // Barbs on both sides of a shaft.
+            case FEATHER -> grain * 0.05 + ((i & 1) != 0 ? -0.05 : 0.03) + (j % 3 == 2 ? -0.05 : 0) - low * 0.12;
+            case MEMBRANE -> grain * 0.08 - low * 0.22;
             case METAL -> side && i == 0 && j == 0 ? 0.55 : grain * 0.06 - low * 0.35;
         };
     }

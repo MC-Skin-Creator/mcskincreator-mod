@@ -518,14 +518,25 @@ crouch offset of `getRenderOffset` for the one player `WorldPose` names. Both re
 pose through `scene/ModelFigure`, the same code the editor's own figure is drawn with.
 
 **`mixin/PlayerLayersMixin`** adds one render layer to the game's player renderer at the end
-of its constructor: the 3D accessories (`accessory/`), objects worn on the head that no skin
-can hold. `addLayer` is protected; Fabric, NeoForge and Forge each have an event for it and
+of its constructor: the 3D accessories (`accessory/`), objects worn on the head or the torso that
+no skin can hold. `addLayer` is protected; Fabric, NeoForge and Forge each have an event for it and
 Quilt has none left, and the constructor's arguments are the same from 1.20.1 to 26.4.1. The
-layer asks `PlayerAccessories` what the render state wears: a `PosedState` carries its own,
-and the only entity that has any is the player of this client. Before 1.21.2 the editor's
-figure goes through no renderer, so `ModelFigure` draws them there itself. The hats are the
-site's (`engine/accessories.ts`), and `AccessoriesTest` holds the two together: when a hat
-changes there, `src/test/resources/site-accessories.json` is exported again.
+layer asks `Outfit` what is worn and how it moves: a `PosedState` carries its own, and the only
+entity that has any is the player of this client. Before 1.21.2 the editor's figure goes through
+no renderer, so `ModelFigure` draws them there itself.
+
+**The accessories are the site's, read and not copied.** `mcskincreator-accessories.json` and
+`src/test/resources/site-accessories.json` are written by the site's
+`site/scripts/export-accessories.js <this repository>`: never edit them, run it again after a
+change there. `AccessoriesTest` holds what the mod draws against what the site does, at rest and
+moving. The movement is `Drive` (what the character does) and `Sway` (how a bone answers), the
+site's `engine/motion.ts` line for line; only `Momentum` is the mod's, for the rise, the fall and
+the turn the game keeps no smooth track of. **Each bone is submitted alone, its turn on the pose
+stack and never in the `ModelPart`**: from 1.21.9 parts are drawn after every submission.
+
+With the game's own things: a hat gives way to whatever is on the head; a cape or wings give way
+to an elytra or a backpack, and take the place of the game's cape (`AbstractClientPlayerMixin`
+drops it from the skin); under a chestplate everything on the torso is carried a texel back.
 
 **`mixin/GuiMixin`** leaves the game's HUD undrawn while a world view is open. The game
 has a flag for exactly this and it cannot be used: both targets guard the

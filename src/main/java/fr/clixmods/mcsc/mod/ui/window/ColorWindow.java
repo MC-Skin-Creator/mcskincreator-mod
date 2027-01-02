@@ -130,29 +130,30 @@ public class ColorWindow extends SideWindow<Void> {
         }, recent, true);
     }
 
-    /** One key of the 3D hat, which the project keeps beside its layers. */
-    public static ColorWindow ofHat(SkinProject project, History history, String key, RecentColors recent) {
-        WornAccessory opened = project.hat();
+    /** One key of the 3D accessory in a slot, which the project keeps beside its layers. */
+    public static ColorWindow ofAccessory(SkinProject project, History history, String slot, String key,
+                                          RecentColors recent) {
+        WornAccessory opened = project.accessory(slot);
         return new ColorWindow(new Target() {
             private boolean recorded;
 
             @Override
             public int color() {
-                WornAccessory hat = project.hat();
-                return (hat == null ? opened : hat).colors().get(key);
+                WornAccessory now = project.accessory(slot);
+                return (now == null ? opened : now).colors().get(key);
             }
 
             @Override
             public void set(int rgb) {
-                WornAccessory hat = project.hat();
-                if (hat == null) {
+                WornAccessory now = project.accessory(slot);
+                if (now == null || !now.colors().containsKey(key)) {
                     return;
                 }
                 if (!this.recorded) {
                     this.recorded = true;
                     history.record();
                 }
-                project.setHat(hat.withColor(key, rgb));
+                project.setAccessory(slot, now.withColor(key, rgb));
             }
 
             @Override
