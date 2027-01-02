@@ -9,7 +9,9 @@ commit messages, pull request descriptions. Do not write French into the
 repository. User-facing strings are the exception and are translated through
 `assets/mcskincreator/lang/` — never hardcode a display string in the code. The
 translated changelog files `changelog/fr.md` and `changelog/es.md` are the same
-kind of exception: they are read by players, in their language.
+kind of kind of exception: they are read by players, in their language.
+
+The mod ships in fourteen languages, one file each in `lang/`: see **Languages**.
 
 Commit subjects follow **conventional commits**: `type(scope): summary`, still
 short, imperative and in English. The type is not decoration — it decides the next
@@ -44,6 +46,38 @@ line of content, nothing after.
 
 Keep the commit body short: **5 lines maximum**. No exhaustive rationale, no
 restating the diff line by line — a couple of sentences on the why is enough.
+
+## Languages
+
+English, French, German, Spanish, Italian, Brazilian Portuguese, Polish, Turkish, Russian,
+Ukrainian, Simplified and Traditional Chinese, Japanese and Korean. **A new or changed string
+goes into all fourteen files of `lang/`**, in the same pull request. What is missing is listed by
+
+```sh
+node .github/scripts/lang-check.js          # every language, or name one: lang-check.js de_de
+```
+
+with the English text to translate. It also lists texts with other parameters (`%s`, `%1$s`),
+empty ones, and ones that read as in English; a word a language really writes as English does
+goes in `SAME_AS_ENGLISH` there. CI runs it on every pull request (`lang-check.test.js`).
+
+- **Translate the meaning**, from English with French beside it, after looking at where the text
+  shows. Use vanilla Minecraft's words in that language (its own language files, through Mojang's
+  asset index, never copied here) and the words the file already uses: a text that names a button
+  names it exactly as the button does.
+- One way of addressing the player per language, kept throughout: *du*, *tu* (Italian), *você*,
+  *ty* (Polish), *siz*, *вы*, *ви*, です・ます, 합니다, 你, 您. French says *vous*, Spanish *tú*.
+- **Room is counted in pixels.** `LanguageRoomTest` fails on a label that is cut, runs out of its
+  place or lies on another one, in any language. To see a language:
+  `PREVIEW_LANGUAGE=de_de ./gradlew :1.21.11:test --rerun` writes `build/ui-preview-de_de/`.
+  Chinese, Japanese and Korean show as boxes of the right width until
+  `./gradlew :1.21.11:downloadAssets` has fetched the game's unicode font.
+- A heading in capitals goes through `ui/Capitals` (the Turkish i) and a wrapped paragraph through
+  `ui/Prose`, which breaks Chinese and Japanese between characters: never a bare `toUpperCase` or
+  a split on spaces.
+- The catalogue names its elements in French, English and Spanish only: the other languages show
+  the English name. Its categories are translated here, `category.mcskincreator.<id>`, and one
+  the mod does not know shows the catalogue's name.
 
 ## What this is
 
@@ -136,7 +170,7 @@ the one thing not to do.
 
 **The editor can be rendered without the game.** `./gradlew :1.21.11:test` writes
 `build/ui-preview/`: the whole screen at the sizes a window actually produces, in
-French because that is the language the mod speaks longest, drawn with the real font
+French unless `PREVIEW_LANGUAGE` names another (see **Languages**), drawn with the real font
 read out of the Minecraft jar on the test classpath. `materials.png` beside it is every
 material at every height it is used at. Look at it before and after changing anything that
 draws — it is the only way to see this screen in this repository, and it is faster than
