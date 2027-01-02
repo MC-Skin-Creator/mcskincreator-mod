@@ -99,6 +99,23 @@ class AnimatedFaceTest {
     }
 
     @Test
+    @DisplayName("a state asked for is drawn without the clock, and painted over another sheet")
+    void asked() {
+        AnimatedFace face = face(project(CHOSEN));
+        assertTrue(face.hasEyes());
+        assertFalse(face.hasMouth());
+        assertSame(face.still(), face.at(FaceClock.State.REST));
+        byte[] shut = face.at(new FaceClock.State(0, 0, 2, 0));
+        assertSame(face.still(), face.sheet());
+        byte[] moving = new byte[Composite.BYTES];
+        face.paint(shut, moving);
+        for (int texel = 0; texel < 4096; texel++) {
+            boolean eye = texel == 777 || texel == 778 || texel == 781 || texel == 782;
+            assertEquals(eye ? -1 : 0, moving[texel * 4 + 3], "texel " + texel);
+        }
+    }
+
+    @Test
     @DisplayName("what is kept on disk moves the same way")
     void kept() {
         AnimatedFace face = face(project(CHOSEN));

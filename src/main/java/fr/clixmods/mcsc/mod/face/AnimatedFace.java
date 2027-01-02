@@ -143,6 +143,37 @@ public final class AnimatedFace {
         return !Arrays.equals(before, this.sheet);
     }
 
+    /** Whether there are eyes to open, close and turn. */
+    public boolean hasEyes() {
+        return this.parts.stream().anyMatch(part -> part.eyes() != null);
+    }
+
+    /** Whether there is a mouth to move. */
+    public boolean hasMouth() {
+        return this.parts.stream().anyMatch(part -> part.mouth() != null);
+    }
+
+    /**
+     * The sheet with the face in a state of the caller's choosing, without the clock. Each
+     * layer's own settings still hold: a fixed gaze stays fixed. Changes nothing to what
+     * {@link #sheet} shows.
+     */
+    public byte[] at(FaceClock.State state) {
+        return draw(this.parts.stream().map(part -> part.moves() ? state : FaceClock.State.REST).toList());
+    }
+
+    /**
+     * Writes onto {@code rgba} the texels where {@code sheet}, one of this face's, differs from
+     * the skin at rest, and no other: what else moves on that sheet keeps moving.
+     */
+    public void paint(byte[] sheet, byte[] rgba) {
+        for (int at = 0; sheet != this.rest && at < HEAD_BYTES; at += 4) {
+            if (!Arrays.equals(sheet, at, at + 4, this.rest, at, at + 4)) {
+                System.arraycopy(sheet, at, rgba, at, 4);
+            }
+        }
+    }
+
     private byte[] draw(List<FaceClock.State> states) {
         List<Composition.ComposedLayer> stack = new ArrayList<>(this.parts.size());
         boolean moved = false;
