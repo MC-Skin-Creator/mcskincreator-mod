@@ -84,6 +84,7 @@ public class LayersPanel extends Panel {
     /** The compartment above the stack: what is worn outside the skin. */
     private final RowList worn = new RowList((id, direction) -> moveWorn((String) id, direction));
     private final List<Supplier<List<WornRow>>> wornSources = new ArrayList<>();
+    private final List<Supplier<List<WornOffer>>> wornOffers = new ArrayList<>();
     /** What the sources gave at this revision of the project: asked for by every row, every frame. */
     private List<WornRow> wornNow = List.of();
     private int wornRevision = -1;
@@ -121,6 +122,7 @@ public class LayersPanel extends Panel {
         this.onPeek = onPeek;
         this.onColorRequested = onColorRequested;
         addWorn(this::accessoryRows);
+        offerWorn(this::accessoryOffers);
     }
 
     /**
@@ -130,6 +132,11 @@ public class LayersPanel extends Panel {
     public void addWorn(Supplier<List<WornRow>> rows) {
         this.wornSources.add(rows);
         this.wornRevision = -1;
+    }
+
+    /** Adds a family to what the dropdown above the layers offers, after the ones already there. */
+    public void offerWorn(Supplier<List<WornOffer>> offers) {
+        this.wornOffers.add(offers);
     }
 
     /** Told of a layer chosen in the list by hand, once it is the selected one. */
@@ -225,7 +232,7 @@ public class LayersPanel extends Panel {
         this.fixed.add(addChild(model));
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
 
-        cursorY += layoutAccessories(left, cursorY, right);
+        cursorY += layoutOffers(left, cursorY, right);
 
         PixelButton importing = new PixelButton(Component.translatable("gui.mcskincreator.import"),
                 PixelButton.Style.NORMAL, this.onImportRequested);
@@ -271,27 +278,36 @@ public class LayersPanel extends Panel {
     }
 
     /**
-     * Puts a 3D accessory on, above the others as a layer goes above the selected one. Only
-     * that: once worn it has a row of its own, and its colours are in the settings.
+     * Adds something on top of the skin, whatever its family, above the others as a layer goes
+     * above the selected one. Only that: it then has a row of its own, and its colours are in
+     * the settings.
      */
-    private int layoutAccessories(int left, int top, int right) {
-        Dropdown<Accessories.Accessory> add = new Dropdown<>(
-                Accessories.SLOTS.stream().flatMap(slot -> Accessories.in(slot).stream()).toList(),
+    private int layoutOffers(int left, int top, int right) {
+        Dropdown<WornOffer> add = new Dropdown<>(
+                this.wornOffers.stream().flatMap(source -> source.get().stream()).toList(),
                 one -> one == null ? Component.translatable("accessory.mcskincreator.add")
-                        : Component.translatable("accessory.mcskincreator.place",
-                                placeName(one.slot()), ColorWindow.accessoryName(one.id())),
+                        : Component.translatable("accessory.mcskincreator.place", one.family(), one.name()),
                 () -> null,
                 one -> {
                     this.history.record();
-                    addAccessory(WornAccessory.of(one), this.project.selectedWorn());
+                    one.add().run();
                     this.relayout.run();
                 },
-                one -> !full());
+                one -> one.room().getAsBoolean());
         add.withTooltip(Component.translatable("accessory.mcskincreator.tooltip"));
         add.setBounds(left, top, right - left, Metrics.BUTTON_HEIGHT_COMPACT);
         add.inScreen(this.y + this.height);
         this.fixed.add(addChild(add));
         return Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+    }
+
+    /** The first of the offers: the 3D accessories, place after place. */
+    private List<WornOffer> accessoryOffers() {
+        return Accessories.SLOTS.stream().flatMap(slot -> Accessories.in(slot).stream())
+                .map(one -> new WornOffer(placeName(one.slot()), ColorWindow.accessoryName(one.id()),
+                        () -> addAccessory(WornAccessory.of(one), this.project.selectedWorn()),
+                        () -> !full()))
+                .toList();
     }
 
     private static Component placeName(String slot) {

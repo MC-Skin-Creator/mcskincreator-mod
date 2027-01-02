@@ -97,25 +97,26 @@ public final class AccessoryModels {
                 stack.pushPose();
                 if (push != null) {
                     stack.translate((float) (Math.signum(bone.pivot()[0]) * push[0]) / TEXEL,
-                            (float) -push[1] / TEXEL, 0.0F);
+                            (float) -push[1] / TEXEL, (float) -push[2] / TEXEL);
                 }
-                bone(stack, bone, outfit.drive(), material, draw);
+                bone(stack, bone, outfit.drive(), push != null, material, draw);
                 stack.popPose();
             }
             stack.popPose();
         }
     }
 
-    private static void bone(PoseStack stack, Accessories.Bone bone, Drive drive, RenderType material, Draw draw) {
+    private static void bone(PoseStack stack, Accessories.Bone bone, Drive drive, boolean upright,
+                             RenderType material, Draw draw) {
         double[] at = bone.pivot();
-        double[] turn = bone.rotation(drive);
+        double[] turn = bone.rotation(drive, upright);
         stack.pushPose();
         JOINT.setPos((float) at[0], (float) -at[1], (float) -at[2]);
         JOINT.setRotation((float) turn[0], (float) -turn[1], (float) -turn[2]);
         JOINT.translateAndRotate(stack);
         draw.part(PARTS.computeIfAbsent(bone, AccessoryModels::bake), material);
         for (Accessories.Bone child : bone.children()) {
-            bone(stack, child, drive, material, draw);
+            bone(stack, child, drive, upright, material, draw);
         }
         stack.popPose();
     }

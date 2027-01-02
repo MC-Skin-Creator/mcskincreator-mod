@@ -56,12 +56,19 @@ public final class Accessories {
      * @param sway  how it gives to the movement, or null for what is stiff
      */
     public record Bone(double[] pivot, double[] rot, Sway sway, List<Box> boxes, List<Bone> children) {
-        /** Its own rotation and what the movement adds to it. */
-        public double[] rotation(Drive drive) {
+        /**
+         * Its own rotation and what the movement adds to it.
+         *
+         * @param upright never lying back: an ear stood in front of a hat's cone would go into it
+         */
+        public double[] rotation(Drive drive, boolean upright) {
             if (this.sway == null) {
                 return this.rot;
             }
             double[] out = this.sway.give(drive);
+            if (upright) {
+                out[0] = Math.max(0, out[0]);
+            }
             for (int axis = 0; axis < 3; axis++) {
                 out[axis] += this.rot[axis];
             }
@@ -70,9 +77,10 @@ public final class Accessories {
     }
 
     /**
-     * @param slot   only one accessory is worn per slot
+     * @param slot   only one accessory is seen per slot
      * @param part   what it hangs from, {@link #HEAD} or the torso
-     * @param ears   how far out and up a hat sends the ears worn with it, or null
+     * @param ears   how far out, up and forward a hat sends the ears worn with it, which stand on
+     *               its crown in front of the cone; or null
      * @param colors the colour keys and what they are worth when nothing was chosen
      */
     public record Accessory(String id, String slot, String part, double[] ears,

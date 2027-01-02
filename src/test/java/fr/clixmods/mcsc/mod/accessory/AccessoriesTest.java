@@ -58,19 +58,19 @@ class AccessoriesTest {
             Accessories.Accessory ours = Accessories.byId(theirs.get("id").getAsString());
             for (var pose : theirs.getAsJsonArray("poses")) {
                 JsonObject moving = pose.getAsJsonObject();
-                sameCenters(ours, drive(moving.getAsJsonObject("drive")), new double[2],
+                sameCenters(ours, drive(moving.getAsJsonObject("drive")), new double[3],
                         moving.getAsJsonArray("centers"));
             }
-            // Ears under a hat, sent out of it.
-            sameCenters(ours, Drive.STILL, new double[] {2, 1}, theirs.getAsJsonArray("pushed"));
+            // Ears with a hat: stood on it, and not lying back even in a run.
+            sameCenters(ours, new Drive(0, 0, 0.5, 1, 0, 0, 0, 0), new double[] {1, 2, 3}, theirs.getAsJsonArray("pushed"));
         }
     }
 
     private static void sameCenters(Accessories.Accessory accessory, Drive drive, double[] push, JsonArray site) {
         List<double[]> ours = new ArrayList<>();
         for (Accessories.Bone bone : accessory.bones()) {
-            double[] root = {1, 0, 0, Math.signum(bone.pivot()[0]) * push[0], 0, 1, 0, push[1], 0, 0, 1, 0};
-            centers(List.of(bone), drive, root, ours);
+            double[] root = {1, 0, 0, Math.signum(bone.pivot()[0]) * push[0], 0, 1, 0, push[1], 0, 0, 1, push[2]};
+            centers(List.of(bone), drive, push[2] > 0, root, ours);
         }
         assertEquals(site.size(), ours.size());
         for (int index = 0; index < ours.size(); index++) {
@@ -124,21 +124,21 @@ class AccessoriesTest {
         }
     }
 
-    private static void centers(List<Accessories.Bone> bones, Drive drive, double[] parent,
+    private static void centers(List<Accessories.Bone> bones, Drive drive, boolean upright, double[] parent,
                                 List<double[]> out) {
         for (Accessories.Bone bone : bones) {
-            double[] at = place(parent, bone, drive);
+            double[] at = place(parent, bone, drive, upright);
             for (Accessories.Box box : bone.boxes()) {
                 out.add(apply(at, box.at()[0] + box.size()[0] / 2.0, box.at()[1] + box.size()[1] / 2.0,
                         box.at()[2] + box.size()[2] / 2.0));
             }
-            centers(bone.children(), drive, at, out);
+            centers(bone.children(), drive, upright, at, out);
         }
     }
 
     /** The bone's 3 by 4 matrix: its pivot, then the turns about z, y and x. */
-    private static double[] place(double[] parent, Accessories.Bone bone, Drive drive) {
-        double[] rot = bone.rotation(drive);
+    private static double[] place(double[] parent, Accessories.Bone bone, Drive drive, boolean upright) {
+        double[] rot = bone.rotation(drive, upright);
         double[] out = new double[12];
         for (int column = 0; column < 3; column++) {
             double[] axis = {column == 0 ? 1 : 0, column == 1 ? 1 : 0, column == 2 ? 1 : 0};

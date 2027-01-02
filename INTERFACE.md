@@ -344,7 +344,8 @@ nothing of it enters the sheet. But it is shown as one - the same `LayerRow`, th
 same settings at the foot of the column, and one selection for both lists - and the compartment
 is there only while it holds something. `RowList` is either list; `WornRow` is what the upper
 one shows, and `LayersPanel.addWorn` is how a feature puts its own rows there. The dropdown
-above them only puts an accessory on. Several may hold one place, and one may be there twice: the
+above them only adds, and is the one way in for everything of the kind, family after family:
+`LayersPanel.offerWorn` adds a family of `WornOffer`. Several may hold one place, and one may be there twice: the
 topmost that is not hidden is the one seen, and the rows it covers say so.
 
 **The wave and the T-pose are the two the game does not have.** Its item poses were looked
