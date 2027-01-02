@@ -8,16 +8,16 @@
 package fr.clixmods.mcsc.mod.skin;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
-import fr.clixmods.mcsc.mod.face.AnimatedFace;
-import fr.clixmods.mcsc.mod.face.SavedFace;
-import net.minecraft.client.Minecraft;
 
 import fr.clixmods.mcsc.mod.accessory.PlayerAccessories;
+import fr.clixmods.mcsc.mod.motion.WornMotion;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 
 /**
  * The skin this client wears for the player who just applied one, until the game is
@@ -48,6 +48,8 @@ import fr.clixmods.mcsc.mod.accessory.PlayerAccessories;
 public final class AppliedSkin {
     /** One texture for the session: applying again replaces its pixels in place. */
     private static final ManagedTexture TEXTURE = new ManagedTexture("applied");
+    /** The same skin, for one that moves. */
+    private static final LiveSkin LIVE = new LiveSkin("applied_live");
 
     /** Whose skin this is. Null until something is applied, and the switch for the lot. */
     private static volatile UUID profileId;
@@ -69,19 +71,10 @@ public final class AppliedSkin {
      * closed by the game rather than by the player.
      */
     private static final ManagedTexture PREVIEW = new ManagedTexture("editing");
+    private static final LiveSkin LIVE_PREVIEW = new LiveSkin("editing_live");
 
     private static volatile UUID previewId;
     private static volatile SkinModel previewModel = SkinModel.WIDE;
-
-    /**
-     * What makes each of the two blink and look around, or null for a skin whose face is
-     * still. Only ever moved on the client thread, as the textures are.
-     */
-    private static volatile AnimatedFace face;
-    private static volatile AnimatedFace previewFace;
-
-    /** When the faces started: each begins looking ahead. */
-    private static final long STARTED = System.currentTimeMillis();
 
     private AppliedSkin() {
     }
@@ -92,10 +85,10 @@ public final class AppliedSkin {
      * <p>{@code sheet} is what went to Mojang, in either of the two shapes the composer
      * answers with. Must run on the client thread: it uploads a texture.
      *
-     * @param face what moves the eyes and the mouth of {@code sheet}, or null
+     * @param painters what moves the skin, none for a still one
      */
-    public static void wear(UUID profileId, byte[] sheet, SkinModel model, AnimatedFace face)
-            throws IOException {
+    public static void wear(UUID profileId, byte[] sheet, SkinModel model,
+                            List<LiveSkin.Painter> painters) throws IOException {
         NativeImage image = PreviewSkin.decode(sheet);
         try {
             TEXTURE.upload(image);
@@ -103,8 +96,8 @@ public final class AppliedSkin {
             image.close();
             throw failure;
         }
+        LIVE.set(painters.isEmpty() ? null : SkinPixels.rgba(sheet), painters);
         AppliedSkin.model = model;
-        AppliedSkin.face = face;
         // Set last: it is what makes the override live, and it must not go live over a
         // texture that is not there yet.
         AppliedSkin.profileId = profileId;
@@ -142,10 +135,10 @@ public final class AppliedSkin {
      *
      * <p>Must run on the client thread: it uploads a texture.
      *
-     * @param face what moves the eyes and the mouth of {@code sheet}, or null
+     * @param painters what moves the skin, none for a still one
      */
-    public static void preview(UUID profileId, byte[] sheet, SkinModel model, AnimatedFace face)
-            throws IOException {
+    public static void preview(UUID profileId, byte[] sheet, SkinModel model,
+                               List<LiveSkin.Painter> painters) throws IOException {
         NativeImage image = PreviewSkin.decode(sheet);
         try {
             PREVIEW.upload(image);
@@ -153,9 +146,14 @@ public final class AppliedSkin {
             image.close();
             throw failure;
         }
+        LIVE_PREVIEW.set(painters.isEmpty() ? null : SkinPixels.rgba(sheet), painters);
         AppliedSkin.previewModel = model;
-        AppliedSkin.previewFace = face;
         AppliedSkin.previewId = profileId;
+    }
+
+    /** Whether a skin was put on the player since the game started. */
+    public static boolean isWorn() {
+        return profileId != null;
     }
 
     /** Takes the edit back off. Idempotent, and cheap when nothing was being previewed. */
@@ -164,8 +162,8 @@ public final class AppliedSkin {
             return;
         }
         AppliedSkin.previewId = null;
-        AppliedSkin.previewFace = null;
         PREVIEW.close();
+        LIVE_PREVIEW.close();
     }
 
     /**
@@ -180,42 +178,25 @@ public final class AppliedSkin {
      * skin. The skin mixin is where the two are put together.
      */
     public static SkinLook worn(UUID id) {
+        WornMotion.restore(id);
         UUID editor = previewId;
         if (editor != null && editor.equals(id) && PREVIEW.isUploaded()) {
-            move(PREVIEW, previewFace);
-            return new SkinLook(PREVIEW.id(), null, previewModel);
+            return new SkinLook(texture(PREVIEW, LIVE_PREVIEW), null, previewModel);
         }
         UUID wearer = profileId;
-        if (wearer == null) {
-            SavedFace.restore(id, (saved, savedModel) -> wearAgain(id, saved, savedModel));
-        }
         if (wearer == null || !wearer.equals(id) || !TEXTURE.isUploaded()) {
             return null;
         }
-        move(TEXTURE, face);
-        return new SkinLook(TEXTURE.id(), null, model);
-    }
-
-    /** Puts back the face of a skin applied in an earlier session, unless this one applied another. */
-    private static void wearAgain(UUID id, AnimatedFace saved, SkinModel savedModel) {
-        if (profileId != null) {
-            return;
-        }
-        try {
-            wear(id, saved.still(), savedModel, saved);
-        } catch (IOException | RuntimeException cause) {
-            MCSkinCreatorClient.LOGGER.warn("Animating the worn skin failed", cause);
-        }
+        return new SkinLook(texture(TEXTURE, LIVE), null, model);
     }
 
     /**
-     * Brings a face up to date as it is about to be drawn: a few uploads a second, and none
-     * while nobody looks at the player.
+     * The texture to draw now. A moving skin is painted here, as it is asked for, so one
+     * nobody is looking at is not painted at all. Off the client thread, where no texture
+     * may be written, the skin is shown at rest.
      */
-    private static void move(ManagedTexture texture, AnimatedFace face) {
-        if (face != null && Minecraft.getInstance().isSameThread()
-                && face.advance(System.currentTimeMillis() - STARTED)) {
-            texture.refresh(face.sheet(), FrontSprite.SKIN_SIZE, FrontSprite.SKIN_SIZE);
-        }
+    private static Identifier texture(ManagedTexture still, LiveSkin live) {
+        return live.moves() && Minecraft.getInstance().isSameThread()
+                ? live.texture(System.currentTimeMillis()) : still.id();
     }
 }

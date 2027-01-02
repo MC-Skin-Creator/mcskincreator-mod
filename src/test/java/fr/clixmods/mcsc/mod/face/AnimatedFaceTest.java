@@ -24,6 +24,7 @@ import fr.clixmods.mcsc.mod.project.LayerLabel;
 import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.project.SkinProject;
 import fr.clixmods.mcsc.mod.skin.Composite;
+import fr.clixmods.mcsc.mod.skin.LiveSkin;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -113,6 +114,37 @@ class AnimatedFaceTest {
             boolean eye = texel == 777 || texel == 778 || texel == 781 || texel == 782;
             assertEquals(eye ? -1 : 0, moving[texel * 4 + 3], "texel " + texel);
         }
+    }
+
+    @Test
+    @DisplayName("an eye under an effect keeps it while looking aside")
+    void underAnEffect() {
+        AnimatedFace face = face(project(CHOSEN));
+        byte[] fire = face.still().clone();
+        put(fire, 778, 250, 120, 10);
+        face.paint(face.at(new FaceClock.State(-1, 0, 0, 0)), fire);
+        assertArrayEquals(new byte[] {(byte) 250, 120, 10, -1}, Arrays.copyOfRange(fire, 777 * 4, 778 * 4));
+    }
+
+    @Test
+    @DisplayName("as a painter, it is asked for a picture only when the face has moved")
+    void painter() {
+        AnimatedFace face = face(project(CHOSEN));
+        assertEquals(List.of(), FacePainter.over(List.of(), null));
+        LiveSkin.Painter painter = FacePainter.over(List.of(), face).get(0);
+        long start = System.currentTimeMillis();
+        long frame = painter.frame(start);
+        int pictures = 0;
+        for (int ms = 0; ms < 60000; ms += 20) {
+            byte[] skin = face.still().clone();
+            long next = painter.frame(start + ms);
+            painter.paint(skin, start + ms);
+            assertEquals(next, painter.frame(start + ms));
+            pictures += next == frame ? 0 : 1;
+            frame = next;
+            assertArrayEquals(Arrays.copyOfRange(face.still(), 4096, skin.length), Arrays.copyOfRange(skin, 4096, skin.length));
+        }
+        assertTrue(pictures > 20 && pictures < 300, pictures + " pictures in a minute");
     }
 
     @Test

@@ -25,6 +25,7 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 import fr.clixmods.mcsc.mod.paint.SheetView;
+import fr.clixmods.mcsc.mod.motion.Motion;
 import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.ui.widget.Checkbox;
 import fr.clixmods.mcsc.mod.ui.EditorScale;
@@ -246,6 +247,14 @@ class EditorPreviewTest {
         preview.render(960, 540);
         assertEquals(2, preview.elements().stream().filter(Checkbox.class::isInstance).count());
         ImageIO.write(preview.render(960, 540, 2), "png", OUTPUT.resolve("960x540-face.png").toFile());
+        // The tallest settings there are: an effect, its two sliders, and the two boxes.
+        EditorPreview both = new EditorPreview().withCatalog(EditorPreview.sampleCatalog()).withLayers(5);
+        PaintLayer moving = PaintLayer.imported(new byte[PaintLayer.BYTES]);
+        moving.setMotion(Motion.of(Motion.Effect.FLAMES));
+        both.project().addAboveSelected(moving);
+        both.render(640, 360);
+        assertEquals(2, both.elements().stream().filter(Checkbox.class::isInstance).count());
+        ImageIO.write(both.render(640, 360, 2), "png", OUTPUT.resolve("640x360-face-effect.png").toFile());
     }
 
     @Test

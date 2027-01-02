@@ -179,6 +179,11 @@ class FaceVectorsTest {
         boolean blink = drawn(face, 60, 5) > 0;
         FaceReader.Eyes eyes = role != 1 ? FaceReader.eyes(rgba, keyed ? kinds : null, setEyes) : null;
         FaceReader.Mouth mouth = role != 0 ? FaceReader.mouth(rgba, keyed ? kinds : null, setMouth) : null;
+        byte[] rest = bytes(rgba);
+        byte[] effect = new byte[rest.length];
+        for (int index = 0; index < rest.length; index++) {
+            effect[index] = index % 4 == 3 ? rest[index] : (byte) (rest[index] ^ (index >> 2 & 63) * 3);
+        }
         int print = SEED;
         for (int[] moment : STATES) {
             FaceClock.State state = new FaceClock.State(moment[0], moment[1], moment[2], moment[3]);
@@ -187,8 +192,22 @@ class FaceVectorsTest {
             for (int index = 512 * 4; index < 1024 * 4; index++) {
                 print = step(print, out[index]);
             }
+            // And over a running effect, as the site's scene draws it.
+            byte[] laid = effect.clone();
+            AnimatedFace.overlay(rest, bytes(out), laid);
+            for (int index = 512 * 4; index < 1024 * 4; index++) {
+                print = step(print, laid[index] & 0xFF);
+            }
         }
         return print & 0xFFFFFFFFL;
+    }
+
+    private static byte[] bytes(int[] rgba) {
+        byte[] bytes = new byte[rgba.length];
+        for (int index = 0; index < bytes.length; index++) {
+            bytes[index] = (byte) rgba[index];
+        }
+        return bytes;
     }
 
     private static int[] every(List<Integer> texels, IntPredicate kept) {

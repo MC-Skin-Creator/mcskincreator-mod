@@ -32,6 +32,9 @@ public final class AnimatedFace {
     /** The head's rows of a sheet: all a face can change, and all that is kept of a layer. */
     private static final int HEAD_BYTES = 64 * 16 * 4;
 
+    /** Where a moved texel may come from, nearest first: a gaze slides sideways before up or down. */
+    private static final int[][] FROM = {{-1, 0}, {1, 0}, {-2, 0}, {2, 0}, {0, -1}, {0, 1}, {0, -2}, {0, 2}};
+
     private final byte[] rest;
     private final List<Part> parts;
     private List<FaceClock.State> shown;
@@ -167,11 +170,41 @@ public final class AnimatedFace {
      * the skin at rest, and no other: what else moves on that sheet keeps moving.
      */
     public void paint(byte[] sheet, byte[] rgba) {
-        for (int at = 0; sheet != this.rest && at < HEAD_BYTES; at += 4) {
-            if (!Arrays.equals(sheet, at, at + 4, this.rest, at, at + 4)) {
-                System.arraycopy(sheet, at, rgba, at, 4);
-            }
+        if (sheet != this.rest) {
+            overlay(this.rest, sheet, rgba);
         }
+    }
+
+    /**
+     * The site's overlay. A texel that took the colour of a neighbour takes the one that
+     * neighbour has now on {@code rgba}: eyes of fire stay on fire when they look aside.
+     */
+    static void overlay(byte[] rest, byte[] sheet, byte[] rgba) {
+        byte[] running = Arrays.copyOf(rgba, HEAD_BYTES);
+        for (int texel = 0; texel < HEAD_BYTES / 4; texel++) {
+            if (same(sheet, texel, rest, texel)) {
+                continue;
+            }
+            byte[] source = sheet;
+            int from = texel;
+            for (int[] step : FROM) {
+                int x = (texel & 63) + step[0];
+                int y = (texel >> 6) + step[1];
+                // Never past the edge of the 8 by 8 side of the head.
+                if (x < 0 || y < 0 || x >> 3 != (texel & 63) >> 3 || y >> 3 != texel >> 9
+                        || !same(sheet, texel, rest, y * 64 + x)) {
+                    continue;
+                }
+                source = running;
+                from = y * 64 + x;
+                break;
+            }
+            System.arraycopy(source, from * 4, rgba, texel * 4, 4);
+        }
+    }
+
+    private static boolean same(byte[] one, int texel, byte[] other, int otherTexel) {
+        return Arrays.equals(one, texel * 4, texel * 4 + 4, other, otherTexel * 4, otherTexel * 4 + 4);
     }
 
     private byte[] draw(List<FaceClock.State> states) {

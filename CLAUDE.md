@@ -78,6 +78,7 @@ src/main/java/fr/clixmods/mcsc/mod/
 │                               reading a skin from a PNG file, or a project from a .json, by
 │                               the site's rules
 ├── paint/                     drawing by hand: the brush, the tools, the zoom, one stroke at a time
+├── motion/                    the effects that run over a layer, and the skin they make move
 ├── export/                    the pictures of the skin: avatars, render, GIF, sheet of frames,
 │                               drawn in plain Java with nothing of the game in it
 ├── project/                   what is being edited: the layer stack (catalogue elements and drawing
@@ -529,16 +530,23 @@ figure goes through no renderer, so `ModelFigure` draws them there itself. The h
 site's (`engine/accessories.ts`), and `AccessoriesTest` holds the two together: when a hat
 changes there, `src/test/resources/site-accessories.json` is exported again.
 
-**The animated face needs no mixin** (`face/`). The skin mixin already asks
-`AppliedSkin.worn` for the player's texture as they are drawn, and that is where the next
-sheet is uploaded: a few times a second, and never while nobody looks at the player. A glance
-is another sheet whose head is composed again from the layers, so at rest the sheet is the
-skin itself. `FaceReader`, `FaceArtist` and `FaceClock` are the site's `engine/face.ts` in
-Java, integers only, and `FaceVectorsTest` holds the two together through
-`src/test/resources/site-face.json`, a copy of the site's `face.vectors.json`: a change on
-either side goes to the other. The account only has the still skin, so `SavedFace` keeps the
-layers' heads in `face.json` and puts the face back in a later session, once Mojang has said
-the account still wears that very skin.
+**A skin that moves needs no mixin of its own.** `AppliedSkin.worn` is asked for the texture
+each time the character is drawn, and `skin/LiveSkin` repaints it there, when a picture is due:
+a character out of sight costs nothing. It is the only class that rewrites a worn texture;
+anything else that makes a skin move is one more `Painter` in its list. The effects
+(`motion/`) are the site's `engine/motion.ts` and draw the same bytes, which
+`MotionPaintTest` checks on `src/test/resources/site-motion.json`, a copy of the site's
+`motion-vectors.json`. They stay in a file here, and after a restart only come back on the
+skin they were made for (`WornMotion`).
+
+**The animated face is one of those painters** (`face/FacePainter`), and the last of the list: it
+only writes the texels a glance or a blink changes, over whatever effect is running, and a
+texel it moves keeps the running colour of the one it came from. `FaceReader`, `FaceArtist`,
+`FaceClock` and `AnimatedFace.overlay` are the site's `engine/face.ts` in Java, integers only,
+and `FaceVectorsTest` holds the two together through `src/test/resources/site-face.json`, a
+copy of the site's `face.vectors.json`: a change on either side goes to the other. `SavedFace`
+keeps the layers' heads in `face.json`; `WornMotion` puts it back with the effects, in one go:
+two restores would each wear their own skin, and the second undo the first.
 
 **`mixin/GuiMixin`** leaves the game's HUD undrawn while a world view is open. The game
 has a flag for exactly this and it cannot be used: both targets guard the

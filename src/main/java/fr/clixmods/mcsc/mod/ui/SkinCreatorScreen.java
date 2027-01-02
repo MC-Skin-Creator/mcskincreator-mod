@@ -42,7 +42,10 @@ import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.CatalogWork;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.face.AnimatedFace;
+import fr.clixmods.mcsc.mod.face.FacePainter;
 import fr.clixmods.mcsc.mod.face.SavedFace;
+import fr.clixmods.mcsc.mod.motion.MovingSheet;
+import fr.clixmods.mcsc.mod.motion.WornMotion;
 import fr.clixmods.mcsc.mod.paint.RecentColors;
 import fr.clixmods.mcsc.mod.project.CurrentProject;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
@@ -66,6 +69,7 @@ import fr.clixmods.mcsc.mod.skin.Composite;
 import fr.clixmods.mcsc.mod.skin.FrontView;
 import fr.clixmods.mcsc.mod.skin.Highlight;
 import fr.clixmods.mcsc.mod.skin.LayerPicture;
+import fr.clixmods.mcsc.mod.skin.LiveSkin;
 import fr.clixmods.mcsc.mod.skin.PaintSprites;
 import fr.clixmods.mcsc.mod.skin.ReadyMadeSheet;
 import fr.clixmods.mcsc.mod.skin.ReadyMadeSkins;
@@ -325,7 +329,9 @@ public class SkinCreatorScreen extends Screen {
     private byte[] composed;
     /** What moves the eyes and the mouth of {@link #composed}, or null when nothing does. */
     private AnimatedFace face;
-    private final long openedAt = System.currentTimeMillis();
+
+    /** The same stack with its effects, null when no layer has one. Made with {@link #composed}. */
+    private MovingSheet moving;
     /** The composed stack decoded, so a blend does not decode a PNG twenty times a second. */
     private NativeImage baseImage;
     private byte[] baseOf;
@@ -618,27 +624,6 @@ public class SkinCreatorScreen extends Screen {
         }
     }
 
-    /**
-     * Lets the eyes look around and the mouth move on the figure.
-     *
-     * <p>Only on the project itself and only while the figure is all there is to see: a pulse,
-     * a skin pointed at and a stroke each put their own sheet there, and the texture beside
-     * the figure is the skin that is saved, which does not blink.
-     */
-    private void animateFace(long now) {
-        if (this.face == null) {
-            return;
-        }
-        boolean covered = this.showingItem || this.stackPreview.showing() || this.highlighting;
-        if (!covered && this.scene.view() == ScenePanel.View.MODEL) {
-            if (this.face.advance(now - this.openedAt)) {
-                this.preview.refresh(this.face.sheet());
-            }
-        } else if (this.face.rest() && !covered) {
-            this.preview.refresh(this.face.still());
-        }
-    }
-
     /** The layer's own 64x64: a drawing's pixels, or the atlas its category arrived in. */
     private byte[] layerBuffer(Layer layer) {
         return Composite.buffer(layer, this.project.isSlim(), this::atlasBuffer);
@@ -739,6 +724,7 @@ public class SkinCreatorScreen extends Screen {
         this.preview.accessories((showing ? this.stackPreview.stack() : this.project).accessories());
         if (showing) {
             show(this.stackPreview.sheet());
+            this.preview.animate(this.stackPreview.sheet(), MovingSheet.painters(this.stackPreview.moving()));
         } else if (this.composed == null) {
             this.preview.clear();
         } else {
@@ -760,7 +746,13 @@ public class SkinCreatorScreen extends Screen {
     private void showComposed() {
         if (this.composed != null) {
             show(this.composed);
+            this.preview.animate(this.composed, painters());
         }
+    }
+
+    /** What moves the project's skin: its effects, and its face over them. */
+    private List<LiveSkin.Painter> painters() {
+        return FacePainter.over(MovingSheet.painters(this.moving), this.face);
     }
 
     private void show(CategorySprites sprites, int index) {
@@ -875,7 +867,7 @@ public class SkinCreatorScreen extends Screen {
         try {
             AppliedSkin.preview(this.minecraft.player.getUUID(), worn,
                     previewing ? this.stackPreview.stack().model() : this.project.model(),
-                    previewing || this.face == null ? null : this.face.copy());
+                    previewing ? MovingSheet.painters(this.stackPreview.moving()) : painters());
             this.previewWorn = worn;
         } catch (IOException | RuntimeException cause) {
             // The scene still shows the skin; only the character in the world does not.
@@ -897,13 +889,15 @@ public class SkinCreatorScreen extends Screen {
         if (this.project.isEmpty()) {
             this.composed = null;
             this.face = null;
+            this.moving = null;
             this.preview.clear();
             return;
         }
         requestStackAtlases();
         this.composed = Composite.of(this.project, this::atlasBuffer);
         this.face = AnimatedFace.of(this.project, this::atlasBuffer, this.composed);
-        show(this.composed);
+        this.moving = Composite.moving(this.project, this::atlasBuffer);
+        showComposed();
     }
 
     /**
@@ -2526,9 +2520,9 @@ public class SkinCreatorScreen extends Screen {
         }
         PlayerAccessories.wear(user.getProfileId(), this.project.accessories());
         try {
-            AnimatedFace worn = this.face == null ? null : this.face.copy();
-            SavedFace.save(user.getProfileId(), model, worn);
-            AppliedSkin.wear(user.getProfileId(), sheet, model, worn);
+            AppliedSkin.wear(user.getProfileId(), sheet, model, painters());
+            WornMotion.remember(user.getProfileId(), this.moving);
+            SavedFace.save(user.getProfileId(), model, this.face);
         } catch (IOException | RuntimeException cause) {
             MCSkinCreatorClient.LOGGER.warn("Wearing the applied skin locally failed", cause);
         }
@@ -2702,12 +2696,8 @@ public class SkinCreatorScreen extends Screen {
             // The stroke has the model: a pulse still fading would put the old sheet back.
             this.highlight.drop();
             this.highlighting = false;
-            if (this.face != null) {
-                this.face.rest();
-            }
         } else {
             applyHighlight(paint.time());
-            animateFace(paint.time());
         }
 
         this.chrome.draw(paint, delta);

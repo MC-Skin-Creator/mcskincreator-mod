@@ -347,8 +347,12 @@ tooltip says who can see it.
 **Animating the face is a box under the layer's settings**, one for the eyes and one for the
 mouth, on a layer that has them and on a drawing. It is on by itself for the site's own eyes and
 mouths; the finer settings (which texels, how far, how often) are the website's and are followed
-as they are. The figure only blinks while it is alone: with the texture beside it, the skin shown
-is the one that is saved.
+as they are.
+
+**The effect of a layer is one dropdown under its swatches**, and its speed and strength only
+appear once there is one: the settings band is already the tallest thing in the column. The
+flat view of the texture never moves, since that is the skin as it is exported, and neither
+does the figure while the animation is stopped.
 
 **The wave and the T-pose are the two the game does not have.** Its item poses were looked
 at first: throwing a trident lifts an arm but cannot wave it, and nothing spreads both. So
