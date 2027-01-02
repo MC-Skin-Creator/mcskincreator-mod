@@ -27,7 +27,7 @@ public final class PreviewSkin implements AutoCloseable {
 
     private SkinModel model = SkinModel.WIDE;
     private List<WornAccessory> accessories = List.of();
-    private Particles particles;
+    private List<Particles> particles = List.of();
 
     /** Which of the two player models the preview is drawn on. */
     public SkinModel model() {
@@ -43,8 +43,8 @@ public final class PreviewSkin implements AutoCloseable {
         this.accessories = accessories;
     }
 
-    /** What is around the figure, or null. */
-    public void particles(Particles particles) {
+    /** What is around the figure. */
+    public void particles(List<Particles> particles) {
         this.particles = particles;
     }
 

@@ -181,19 +181,19 @@ public class ColorWindow extends SideWindow<Void> {
 
     /** The colour of the particles around the character. */
     public static ColorWindow ofParticles(SkinProject project, History history, RecentColors recent) {
-        Particles opened = project.particles();
+        Particles opened = project.firstParticles();
         return new ColorWindow(new Target() {
             private boolean recorded;
 
             @Override
             public int color() {
-                Particles now = project.particles();
+                Particles now = project.firstParticles();
                 return (now == null ? opened : now).color();
             }
 
             @Override
             public void set(int rgb) {
-                Particles now = project.particles();
+                Particles now = project.firstParticles();
                 if (now == null) {
                     return;
                 }
@@ -201,7 +201,7 @@ public class ColorWindow extends SideWindow<Void> {
                     this.recorded = true;
                     history.record();
                 }
-                project.setParticles(now.withColor(rgb));
+                project.setFirstParticles(now.withColor(rgb));
             }
 
             @Override

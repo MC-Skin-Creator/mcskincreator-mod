@@ -8,6 +8,8 @@
 //~ figure
 package fr.clixmods.mcsc.mod.particle;
 
+import java.util.List;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import fr.clixmods.mcsc.mod.scene.PosedState;
 import net.minecraft.client.model.HumanoidModel;
@@ -47,8 +49,7 @@ public final class ParticleLayer
     @Override
     public void submit(PoseStack stack, SubmitNodeCollector collector, int light,
                        AvatarRenderState state, float yRot, float xRot) {
-        ParticleCloud cloud = cloud(stack, state);
-        if (cloud != null) {
+        for (ParticleCloud cloud : clouds(stack, state)) {
             collector.submitCustomGeometry(stack, cloud.material(), (pose, buffer) -> cloud.draw(buffer, light));
         }
     }
@@ -56,8 +57,7 @@ public final class ParticleLayer
     /*@Override
     public void render(PoseStack stack, MultiBufferSource buffers, int light,
                        AvatarRenderState state, float yRot, float xRot) {
-        ParticleCloud cloud = cloud(stack, state);
-        if (cloud != null) {
+        for (ParticleCloud cloud : clouds(stack, state)) {
             cloud.draw(buffers.getBuffer(cloud.material()), light);
         }
     }
@@ -66,17 +66,16 @@ public final class ParticleLayer
     public void render(PoseStack stack, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                        float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
                        float headYaw, float headPitch) {
-        ParticleCloud cloud = ParticleCloud.of(stack, PlayerParticles.onEntity(player.getId()),
-                ageInTicks, limbSwingAmount, false);
-        if (cloud != null) {
+        for (ParticleCloud cloud : ParticleCloud.of(stack, PlayerParticles.onEntity(player.getId()),
+                ageInTicks, limbSwingAmount, false)) {
             cloud.draw(buffers.getBuffer(cloud.material()), light);
         }
     }
     *///?}
 
     //? if >=1.21.2 {
-    private static ParticleCloud cloud(PoseStack stack, AvatarRenderState state) {
-        return state.pose == Pose.SLEEPING ? null : ParticleCloud.of(stack, PlayerParticles.on(state),
+    private static List<ParticleCloud> clouds(PoseStack stack, AvatarRenderState state) {
+        return state.pose == Pose.SLEEPING ? List.of() : ParticleCloud.of(stack, PlayerParticles.on(state),
                 state.ageInTicks, state.walkAnimationSpeed, state instanceof PosedState);
     }
     //?}

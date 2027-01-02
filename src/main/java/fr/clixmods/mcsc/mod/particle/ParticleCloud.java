@@ -7,6 +7,7 @@
  */
 package fr.clixmods.mcsc.mod.particle;
 
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,14 +53,33 @@ public record ParticleCloud(RenderType material, float[] corners, Vector3f norma
     /**
      * Client thread only: it may upload a texture.
      *
+     * @return one batch per effect that has something to draw
+     */
+    public static List<ParticleCloud> of(PoseStack stack, List<Particles> all, float ageInTicks, float speed,
+                                         boolean figure) {
+        if (all.isEmpty()) {
+            return List.of();
+        }
+        List<ParticleCloud> clouds = new ArrayList<>();
+        int[] shares = ParticleMotion.shares(all);
+        for (int index = 0; index < shares.length; index++) {
+            ParticleCloud cloud = of(stack, all.get(index), shares[index], ageInTicks, speed, figure);
+            if (cloud != null) {
+                clouds.add(cloud);
+            }
+        }
+        return clouds;
+    }
+
+    /**
      * @param stack  at the player model: a unit per block, y down from the neck
      * @param figure whether this is the editor's own figure, which the game's particle
      *               setting does not concern
      * @return null when there is nothing to draw
      */
-    public static ParticleCloud of(PoseStack stack, Particles particles, float ageInTicks, float speed,
-                                   boolean figure) {
-        ParticleEffects.Effect effect = particles == null ? null : ParticleEffects.byId(particles.id());
+    private static ParticleCloud of(PoseStack stack, Particles particles, int share, float ageInTicks,
+                                    float speed, boolean figure) {
+        ParticleEffects.Effect effect = ParticleEffects.byId(particles.id());
         if (effect == null || !particles.visible()) {
             return null;
         }
@@ -71,8 +91,7 @@ public record ParticleCloud(RenderType material, float[] corners, Vector3f norma
         // The world is drawn from the camera: where the stack stands is how far the player is.
         // The three values of the setting have kept their order since the game has them.
         double distance = onScreen ? 0 : pose.getTranslation(new Vector3f()).length();
-        int count = figure ? ParticleMotion.count(particles)
-                : ParticleMotion.count(particles, game.options.particles().get().ordinal(), distance);
+        int count = figure ? share : ParticleMotion.inWorld(share, game.options.particles().get().ordinal(), distance);
         // Seen from their own eyes, the player has nothing in the way, even with a mod
         // that draws their body there. Their portrait on a screen is another matter.
         if (count == 0 || !onScreen && game.options.getCameraType().isFirstPerson()) {

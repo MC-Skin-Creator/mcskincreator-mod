@@ -100,13 +100,30 @@ public final class SkinProject {
         touch();
     }
 
-    /** The particles around the character, or null. Among the extras, like the accessories. */
-    public Particles particles() {
+    /** The particles around the character. Among the extras, like the accessories. */
+    public List<Particles> particles() {
         return Particles.read(this.extras);
     }
 
-    /** @param particles null for none */
-    public void setParticles(Particles particles) {
+    /** The effect the panel shows, or null: the first of them. */
+    public Particles firstParticles() {
+        List<Particles> all = particles();
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    /** @param first in place of that one; null removes it */
+    public void setFirstParticles(Particles first) {
+        List<Particles> all = new ArrayList<>(particles());
+        if (!all.isEmpty()) {
+            all.remove(0);
+        }
+        if (first != null) {
+            all.add(0, first);
+        }
+        setParticles(all);
+    }
+
+    public void setParticles(List<Particles> particles) {
         this.extras = Particles.put(this.extras, particles);
         touch();
     }

@@ -92,9 +92,8 @@ public final class ModelFigure {
             part.render(stack, buffer, FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
         if (state instanceof PosedState posed) {
-            ParticleCloud cloud = state.hasPose(Pose.SLEEPING) ? null : ParticleCloud.of(stack, posed.particles,
-                    state.ageInTicks, state.walkAnimationSpeed, true);
-            if (cloud != null) {
+            for (ParticleCloud cloud : state.hasPose(Pose.SLEEPING) ? List.<ParticleCloud>of()
+                    : ParticleCloud.of(stack, posed.particles, state.ageInTicks, state.walkAnimationSpeed, true)) {
                 cloud.draw(graphics.bufferSource().getBuffer(cloud.material()), FULL_BRIGHT);
             }
             // The player renderer's layers do this on the targets that draw the figure with it.

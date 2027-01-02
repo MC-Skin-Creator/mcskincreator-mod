@@ -9,7 +9,6 @@ package fr.clixmods.mcsc.mod.particle;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -65,7 +64,7 @@ class ParticleMotionTest {
     void theyMoveAsOnTheSite() throws IOException {
         for (JsonElement element : site().getAsJsonArray("moments")) {
             JsonObject moment = element.getAsJsonObject();
-            Particles particles = Particles.read(moment);
+            Particles particles = Particles.read(moment).get(0);
             String what = moment.get("particles") + " at " + moment.get("time");
             List<ParticleMotion.Point> points = ParticleMotion.at(particles, moment.get("time").getAsDouble(),
                     moment.get("speed").getAsDouble(), ParticleMotion.count(particles));
@@ -84,7 +83,7 @@ class ParticleMotionTest {
     @Test
     void nothingIsLeftBehindSomebodyWhoStands() {
         for (ParticleEffects.Effect effect : ParticleEffects.ALL) {
-            Particles trail = Particles.of(effect).withShape(ParticleEffects.Shape.TRAIL);
+            Particles trail = Particles.of(effect, List.of()).withShape(ParticleEffects.Shape.TRAIL);
             assertTrue(ParticleMotion.at(trail, 3, 0, 14).isEmpty());
             assertTrue(!ParticleMotion.at(trail, 3, 1, 14).isEmpty());
         }
@@ -92,37 +91,50 @@ class ParticleMotionTest {
 
     @Test
     void thereAreFewerWithTheSettingAndWithTheDistance() {
-        Particles snow = Particles.of(ParticleEffects.byId("snow"));
-        assertEquals(18, ParticleMotion.count(snow, 0, 5));
-        assertEquals(9, ParticleMotion.count(snow, 1, 5));
-        assertEquals(0, ParticleMotion.count(snow, 2, 5));
-        assertEquals(9, ParticleMotion.count(snow, 0, 20));
-        assertEquals(0, ParticleMotion.count(snow, 0, 40));
+        assertEquals(18, ParticleMotion.inWorld(18, 0, 5));
+        assertEquals(9, ParticleMotion.inWorld(18, 1, 5));
+        assertEquals(0, ParticleMotion.inWorld(18, 2, 5));
+        assertEquals(9, ParticleMotion.inWorld(18, 0, 20));
+        assertEquals(0, ParticleMotion.inWorld(18, 0, 40));
+    }
+
+    @Test
+    void severalEffectsShareACeilingAndCopiesDoNotCoverEachOther() {
+        Particles snow = Particles.of(ParticleEffects.byId("snow"), List.of());
+        Particles copy = Particles.of(ParticleEffects.byId("snow"), List.of(snow));
+        assertEquals("particles-2", copy.key());
+        assertArrayEquals(new int[] {18, 18}, ParticleMotion.shares(List.of(snow, copy)));
+        int[] shares = ParticleMotion.shares(java.util.Collections.nCopies(Particles.MAX, snow.withDensity(3)));
+        assertArrayEquals(new int[] {6, 6, 6, 6, 6, 6, 6, 6}, shares);
+        assertTrue(ParticleMotion.at(snow, 5, 0, 18).stream().noneMatch(ParticleMotion.at(copy, 5, 0, 18)::contains));
     }
 
     @Test
     void aProjectKeepsWhatTheModDoesNotKnow() {
-        JsonObject unknown = JsonParser.parseString(
-                "{\"other\":1,\"particles\":{\"id\":\"bubbles\",\"color\":\"#ffffff\"}}").getAsJsonObject();
-        assertNull(Particles.read(unknown));
-        assertNull(Particles.read(new JsonObject()));
-
-        JsonObject known = JsonParser.parseString(
-                "{\"particles\":{\"id\":\"snow\",\"visible\":false,\"color\":\"#112233\",\"density\":3,"
-                        + "\"shape\":\"feet\",\"wind\":4}}").getAsJsonObject();
-        Particles read = Particles.read(known);
-        assertEquals(new Particles("snow", false, 0x112233, 3, ParticleEffects.Shape.FEET), read);
+        JsonObject known = JsonParser.parseString("""
+                {"other": 1, "particles": [
+                  {"key": "particles-2", "id": "snow", "visible": false, "color": "#112233", "density": 3,
+                   "shape": "feet", "wind": 4},
+                  {"key": "particles", "id": "bubbles", "color": "#ffffff"}]}""").getAsJsonObject();
+        List<Particles> read = Particles.read(known);
+        assertEquals(List.of(new Particles("particles-2", "snow", false, 0x112233, 3, ParticleEffects.Shape.FEET)), read);
         assertEquals(known, Particles.put(known, read));
-        assertEquals(new JsonObject(), Particles.put(known, null));
+        JsonArray left = Particles.put(known, List.of()).getAsJsonArray(Particles.FIELD);
+        assertEquals(1, left.size());
+        assertEquals("bubbles", left.get(0).getAsJsonObject().get("id").getAsString());
+        assertEquals(new JsonObject(), Particles.put(new JsonObject(), List.of()));
 
-        JsonObject odd = JsonParser.parseString(
-                "{\"particles\":{\"id\":\"snow\",\"color\":7,\"density\":40,\"shape\":[]}}").getAsJsonObject();
-        assertEquals(Particles.of(ParticleEffects.byId("snow")), Particles.read(odd));
+        JsonObject odd = JsonParser.parseString("""
+                {"particles": [3, {"id": "snow", "key": "cape", "color": 7, "density": 40, "shape": []},
+                  {"id": "snow"}]}""").getAsJsonObject();
+        Particles first = Particles.of(ParticleEffects.byId("snow"), List.of());
+        assertEquals(List.of(first, Particles.of(ParticleEffects.byId("snow"), List.of(first))), Particles.read(odd));
+        assertTrue(Particles.read(JsonParser.parseString("{\"particles\": {\"id\": \"snow\"}}").getAsJsonObject()).isEmpty());
     }
 
     @Test
     void anotherEffectKeepsThePlaceThePlayerChose() {
-        Particles snow = Particles.of(ParticleEffects.byId("snow")).withDensity(3);
+        Particles snow = Particles.of(ParticleEffects.byId("snow"), List.of()).withDensity(3);
         ParticleEffects.Effect embers = ParticleEffects.byId("embers");
         assertEquals(ParticleEffects.Shape.FEET, snow.with(embers).shape());
         assertEquals(3, snow.with(embers).density());

@@ -277,7 +277,7 @@ class EditorPreviewTest {
     void whatIsWornOutsideTheSkinIsWrittenOut() throws IOException {
         EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog());
         preview.project().setHat(WornAccessory.of(Accessories.byId("santa-hat")));
-        preview.project().setParticles(Particles.of(ParticleEffects.byId("embers")));
+        preview.project().setParticles(List.of(Particles.of(ParticleEffects.byId("embers"), List.of())));
         ImageIO.write(preview.render(960, 540, 2), "png", OUTPUT.resolve("960x540-worn.png").toFile());
     }
 }

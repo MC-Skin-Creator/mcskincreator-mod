@@ -295,18 +295,18 @@ public class LayersPanel extends Panel {
     private int layoutParticles(int left, int top, int right) {
         int step = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
         int swatchRoom = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
-        Particles chosen = this.project.particles();
+        Particles chosen = this.project.firstParticles();
 
         List<ParticleEffects.Effect> choices = new ArrayList<>();
         choices.add(null);
         choices.addAll(ParticleEffects.ALL);
         Dropdown<ParticleEffects.Effect> effect = new Dropdown<>(choices,
                 choice -> ColorWindow.particlesName(choice == null ? null : choice.id()),
-                () -> this.project.particles() == null ? null : ParticleEffects.byId(this.project.particles().id()),
+                () -> this.project.firstParticles() == null ? null : ParticleEffects.byId(this.project.firstParticles().id()),
                 choice -> {
-                    Particles before = this.project.particles();
+                    Particles before = this.project.firstParticles();
                     setParticles(choice == null ? null
-                            : before == null ? Particles.of(choice) : before.with(choice));
+                            : before == null ? Particles.of(choice, List.of()) : before.with(choice));
                     this.relayout.run();
                 },
                 choice -> true);
@@ -319,7 +319,7 @@ public class LayersPanel extends Panel {
         }
 
         ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName("main"), () -> {
-            Particles now = this.project.particles();
+            Particles now = this.project.firstParticles();
             return now == null ? 0 : now.color();
         }, this.onParticlesColor);
         swatch.setBounds(right - Metrics.BUTTON_HEIGHT_COMPACT, top,
@@ -330,8 +330,8 @@ public class LayersPanel extends Panel {
         int half = (right - left - Metrics.SEGMENT_GAP) / 2;
         Dropdown<ParticleEffects.Shape> shape = new Dropdown<>(List.of(ParticleEffects.Shape.values()),
                 choice -> Component.translatable("particles.mcskincreator.shape." + choice.id()),
-                () -> this.project.particles() == null ? chosen.shape() : this.project.particles().shape(),
-                choice -> setParticles(this.project.particles().withShape(choice)),
+                () -> this.project.firstParticles() == null ? chosen.shape() : this.project.firstParticles().shape(),
+                choice -> setParticles(this.project.firstParticles().withShape(choice)),
                 choice -> true);
         shape.withTooltip(Component.translatable("particles.mcskincreator.shape.tooltip"));
         shape.setBounds(left, second, half, Metrics.BUTTON_HEIGHT_COMPACT);
@@ -344,8 +344,8 @@ public class LayersPanel extends Panel {
         }
         Dropdown<Integer> density = new Dropdown<>(densities,
                 choice -> Component.translatable("particles.mcskincreator.density." + choice),
-                () -> this.project.particles() == null ? chosen.density() : this.project.particles().density(),
-                choice -> setParticles(this.project.particles().withDensity(choice)),
+                () -> this.project.firstParticles() == null ? chosen.density() : this.project.firstParticles().density(),
+                choice -> setParticles(this.project.firstParticles().withDensity(choice)),
                 choice -> true);
         density.withTooltip(Component.translatable("particles.mcskincreator.density.tooltip"));
         density.setBounds(right - half, second, half, Metrics.BUTTON_HEIGHT_COMPACT);
@@ -356,7 +356,7 @@ public class LayersPanel extends Panel {
 
     private void setParticles(Particles particles) {
         this.history.record();
-        this.project.setParticles(particles);
+        this.project.setFirstParticles(particles);
     }
 
     private static String modelLabelKey(SkinModel kind) {

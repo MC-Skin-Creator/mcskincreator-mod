@@ -9,6 +9,7 @@ package fr.clixmods.mcsc.mod.particle;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
  * Where every particle is at a moment, worked out from that moment alone.
@@ -39,19 +40,29 @@ public final class ParticleMotion {
         return COUNT[particles.shape().ordinal()][particles.density() - 1];
     }
 
+    /** The most that are drawn around one character, all effects together. */
+    static final int CEILING = 48;
+
+    /** How many each effect draws: what it asks for, or its share of the ceiling. */
+    public static int[] shares(List<Particles> all) {
+        int[] asked = all.stream().mapToInt(one -> one.visible() ? count(one) : 0).toArray();
+        int total = IntStream.of(asked).sum();
+        return total <= CEILING ? asked
+                : IntStream.of(asked).map(one -> one == 0 ? 0 : Math.max(1, one * CEILING / total)).toArray();
+    }
+
     /**
-     * How many are worth drawing in the world.
+     * How many of {@code count} are worth drawing in the world.
      *
      * @param setting  the game's own, 0 for all of its particles, 1 for fewer, 2 for the least
      * @param distance from the camera, in blocks
      */
-    public static int count(Particles particles, int setting, double distance) {
-        int count = count(particles);
+    public static int inWorld(int count, int setting, double distance) {
         if (setting > 1 || distance > NONE) {
             return 0;
         }
-        count = setting == 1 ? (count + 1) / 2 : count;
-        return distance > FEWER ? (count + 1) / 2 : count;
+        int fewer = setting == 1 ? (count + 1) / 2 : count;
+        return distance > FEWER ? (fewer + 1) / 2 : fewer;
     }
 
     /**
@@ -71,9 +82,10 @@ public final class ParticleMotion {
         boolean rise = effect.motion() == ParticleEffects.Motion.RISE;
         double life = trail ? 1.1 : feet ? effect.life() * 0.6 : effect.life();
 
+        int copy = particles.copy();
         List<Point> points = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            double u = seconds / life + i * GOLDEN % 1;
+            double u = seconds / life + (i * GOLDEN + copy * 0.37) % 1;
             int turn = (int) Math.floor(u);
             double k = u - turn;
 
@@ -87,21 +99,21 @@ public final class ParticleMotion {
                 continue;
             }
 
-            double swing = 2 * Math.PI * (k * 1.5 + noise(i, 5, turn));
-            double side = noise(i, 0, turn);
+            double swing = 2 * Math.PI * (k * 1.5 + noise(copy, i, 5, turn));
+            double side = noise(copy, i, 0, turn);
             double x;
             double y;
             double z;
             if (trail) {
-                double height = noise(i, 1, turn);
+                double height = noise(copy, i, 1, turn);
                 x = (side - 0.5) * 11;
                 y = fall ? (3 + 15 * height) * (1 - 0.8 * k) : 1 + 11 * height + (rise ? 6 * k : 0);
-                z = -3 - 2 * noise(i, 2, turn) - 26 * k * pace;
+                z = -3 - 2 * noise(copy, i, 2, turn) - 26 * k * pace;
             } else {
-                double height = noise(i, 2, turn);
-                double radius = feet ? 5 + 6 * noise(i, 1, turn) + 3 * k
+                double height = noise(copy, i, 2, turn);
+                double radius = feet ? 5 + 6 * noise(copy, i, 1, turn) + 3 * k
                         // Never closer than the arms, which end at 8.
-                        : 10.5 + 5.5 * noise(i, 1, turn);
+                        : 10.5 + 5.5 * noise(copy, i, 1, turn);
                 x = Math.cos(2 * Math.PI * side) * radius;
                 z = Math.sin(2 * Math.PI * side) * radius;
                 if (feet) {
@@ -116,15 +128,15 @@ public final class ParticleMotion {
             x += Math.sin(swing) * effect.sway();
             z += Math.cos(swing) * effect.sway() * 0.5;
             points.add(new Point(x, y, z, size, Math.sin(swing) * effect.tilt(),
-                    noise(i, 6, turn) < 0.55 ? 0 : 1));
+                    noise(copy, i, 6, turn) < 0.55 ? 0 : 1));
         }
         return points;
     }
 
     /** One of the draws of a particle, new ones at each turn. The site's own noise: see AccessoryPaint. */
-    private static double noise(int particle, int draw, int turn) {
+    private static double noise(int copy, int particle, int draw, int turn) {
         int h = (int) (long) ((double) (particle * 8 + draw) * 374761393 + (double) (turn & 1023) * 668265263
-                + 11 * 1442695041.0);
+                + (11 + copy) * 1442695041.0);
         h = (int) (long) ((double) (h ^ h >>> 13) * 1274126177);
         h ^= h >>> 16;
         return (h & 0xFFFFFFFFL) / 4294967295.0;

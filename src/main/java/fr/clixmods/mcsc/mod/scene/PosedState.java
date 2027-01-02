@@ -29,6 +29,6 @@ public final class PosedState extends AvatarRenderState {
     /** What it wears that is not in its skin. */
     public List<WornAccessory> accessories = List.of();
 
-    /** What is around it, or null. */
-    public Particles particles;
+    /** What is around it. */
+    public List<Particles> particles = List.of();
 }

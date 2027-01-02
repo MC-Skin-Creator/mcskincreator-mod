@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.UUID;
 
 import com.google.gson.JsonObject;
@@ -32,29 +33,29 @@ public final class PlayerParticles {
     private static final String WEARER = "player";
 
     private static volatile UUID wearer;
-    private static volatile Particles applied;
+    private static volatile List<Particles> applied = List.of();
     private static boolean loaded;
 
     /** The edit in progress, on the character in the world, while the editor looks at them. */
     private static volatile UUID editor;
-    private static volatile Particles edited;
+    private static volatile List<Particles> edited = List.of();
 
     private PlayerParticles() {
     }
 
-    /** @return null for anybody but the player of this client, or when they have none */
-    public static Particles of(UUID id) {
+    /** Nothing for anybody but the player of this client. */
+    public static List<Particles> of(UUID id) {
         load();
         UUID editing = editor;
         if (editing != null && editing.equals(id)) {
             return edited;
         }
         UUID owner = wearer;
-        return owner != null && owner.equals(id) ? applied : null;
+        return owner != null && owner.equals(id) ? applied : List.of();
     }
 
-    /** What to draw on a render state, or null: the mod's own figure carries it. */
-    public static Particles on(Object state) {
+    /** What to draw on a render state: the mod's own figure carries it. */
+    public static List<Particles> on(Object state) {
         if (state instanceof PosedState posed) {
             return posed.particles;
         }
@@ -67,40 +68,40 @@ public final class PlayerParticles {
             return onEntity(avatar.id);
         }
         *///?}
-        return null;
+        return List.of();
     }
 
     /**
-     * What to draw on an entity of the world, or null. Nothing around an invisible player,
+     * What to draw on an entity of the world. Nothing around an invisible player,
      * whom it would give away, nor around one who sleeps.
      */
-    public static Particles onEntity(int entity) {
+    public static List<Particles> onEntity(int entity) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null || player.getId() != entity) {
-            return null;
+            return List.of();
         }
-        Particles particles = of(player.getUUID());
-        return particles == null || player.isInvisible() || player.isSpectator() || player.isSleeping()
-                ? null : particles;
+        List<Particles> particles = of(player.getUUID());
+        return player.isInvisible() || player.isSpectator() || player.isSleeping()
+                ? List.of() : particles;
     }
 
-    /** Puts these on for good, null for none, and remembers it. */
-    public static void wear(UUID id, Particles particles) {
+    /** Puts these on for good and remembers it. */
+    public static void wear(UUID id, List<Particles> particles) {
         load();
         applied = particles;
         wearer = id;
         write(file(), id, particles);
     }
 
-    /** Shows these around {@code id}, null for none, until {@link #stopPreviewing()}. */
-    public static void preview(UUID id, Particles particles) {
+    /** Shows these around {@code id} until {@link #stopPreviewing()}. */
+    public static void preview(UUID id, List<Particles> particles) {
         edited = particles;
         editor = id;
     }
 
     public static void stopPreviewing() {
         editor = null;
-        edited = null;
+        edited = List.of();
     }
 
     private static Path file() {
@@ -127,7 +128,7 @@ public final class PlayerParticles {
         }
     }
 
-    private static void write(Path file, UUID id, Particles particles) {
+    private static void write(Path file, UUID id, List<Particles> particles) {
         JsonObject json = Particles.put(new JsonObject(), particles);
         json.addProperty(WEARER, id.toString());
         try {
