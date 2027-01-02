@@ -8,8 +8,9 @@ Everything in this repository is in **English**: code, comments, documentation,
 commit messages, pull request descriptions. Do not write French into the
 repository. User-facing strings are the exception and are translated through
 `assets/mcskincreator/lang/` — never hardcode a display string in the code. The
-translated changelog files `changelog/fr.md` and `changelog/es.md` are the same
-kind of exception: they are read by players, in their language.
+translated changelog, every `changelog/<code>.md` but `en.md` and the lines of
+`changelog/unreleased/` but `en:`, is the same kind of exception: it is read by players, in their
+language.
 
 Commit subjects follow **conventional commits**: `type(scope): summary`, still
 short, imperative and in English. The type is not decoration — it decides the next
@@ -759,27 +760,40 @@ after every release. It fast-forwards `develop` when everything on it has shippe
 ## Changelog
 
 Any pull request that changes what a player sees or feels — a feature, an
-improvement, a fix — adds its entry to the three files in `changelog/` (`en.md`,
-`fr.md`, `es.md`), in the same pull request, under `## Unreleased`. The rules — what
-goes in and what never does (CI, docs, refactors, tooling), the format the website
+improvement, a fix — adds each of its entries as a file of its own in
+`changelog/unreleased/`, in the same pull request: named after the change, `kind: new`,
+`improved` or `fixed`, then the bullet in each of the 14 languages of
+`changelog/languages.json`, one line per language (`en:`, `fr:`, `de:`, `es:`, `it:`, `pt_br:`,
+`pl:`, `tr:`, `ru:`, `uk:`, `zh_cn:`, `zh_tw:`, `ja:`, `ko:`), buttons and windows named as
+`lang/` names them in that language. Its `README.md` has the format. That JSON gives each
+language its file (`changelog/<code>.md`) and its headings; a language added there needs its
+whole changelog translated. **Never write a bullet into `changelog/<code>.md`**: two
+pull requests editing the same lines there conflicted every time, two files never do. The
+rules — what goes in and what never does (CI, docs, refactors, tooling), the format the website
 reads, the translations — live in the skill `.claude/skills/changelog/`, which is
 corrected every time the author remarks on an entry. A pull request with nothing
-visible adds no entry.
+visible adds no entry. `node .github/scripts/changelog-notes.js unreleased en` prints the next
+version as it will read. A branch started before the entry files moves its bullets into them
+with `changelog-split.js`, before merging `develop`: the command is in that `README.md`.
 
 **The release dates the changelog and announces it, nobody does it by hand.** On a stable
-release, `release.yml` runs `.github/scripts/changelog-release.js`, which renames
-`## Unreleased` to `## X.Y.Z — <date>` in the three files inside the `chore: release` commit,
-so the tag carries the dated changelog. Its `announce` job (`announce-discord.js`) posts that
+release, `release.yml` runs `.github/scripts/changelog-release.js`, which puts the entry files
+(after any bullet still written under `## Unreleased`) under `## X.Y.Z — <date>` in
+every `changelog/<code>.md` and deletes them, inside the `chore: release` commit, so the tag
+carries the dated changelog. Its `announce` job (`announce-discord.js`) posts that
 version on Discord — one embed per language that has a webhook secret (`DISCORD_WEBHOOK_EN`,
 `_FR`, `_ES`, or `DISCORD_WEBHOOK` alone for English; none is an error), pinging the role in
 the `DISCORD_ROLE` variable (`_EN`, `_FR`, `_ES` per language; no ping without it). Nothing
 waits for it, and a version with no section in the changelog announces nothing. The website's
-changelog page reads these files from `main` (the "Mod" tab).
+changelog page reads `en.md`, `fr.md` and `es.md` from `main` (the "Mod" tab): the other
+languages are published nowhere yet.
 
-**CI checks the three files** (`changelog-check.js`): same versions, headings, bullets and
-pictures, the format the website reads, and no entry added to a version already released -
-which is what a branch started before a release does when it merges. `changelog.js` is the
-one place that knows the headings.
+**CI checks the changelog** (`changelog-check.js`): every entry file in every language,
+none written into `changelog/<code>.md` instead, and in those the same versions,
+headings, bullets and pictures, the format the website reads, and no entry added to a version
+already released - which is what a branch started before a release does when it merges.
+`changelog/languages.json` is the one place that knows the headings, `changelog-fragments.js` the one that
+knows the entry files.
 
 ## Versioning and releases
 

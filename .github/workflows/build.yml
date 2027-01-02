@@ -89,9 +89,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # The three changelog files say the same thing in the format the website reads, and a
-  # released version gains no entry (changelog-check.js). The release dates the Unreleased
-  # section and posts it on Modrinth, CurseForge and Discord.
+  # Each new entry is a file of its own in changelog/unreleased/, in every language, so that
+  # pull requests never conflict over the changelog; the changelog files of
+  # every language say the same thing in the format the website reads, and a released version
+  # gains no entry (changelog-check.js). The release puts the entries under the version it dates and posts
+  # them on Modrinth, CurseForge and Discord.
   changelog:
     # Nothing on a close, on an edit that keeps the base, nor on a label that starts nothing
     # (the top of this file says which do). The version job has the same condition.
