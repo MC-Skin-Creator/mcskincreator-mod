@@ -91,7 +91,6 @@ final class SharingRoom<P> {
 
     void receive(P player, UUID id, byte[] data) {
         Seat seat = this.seats.computeIfAbsent(player, key -> new Seat(id));
-        seat.present = true;
         seat.waiting = data;
         serve(player, seat);
     }
