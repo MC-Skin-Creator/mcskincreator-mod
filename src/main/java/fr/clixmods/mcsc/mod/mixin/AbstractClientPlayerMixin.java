@@ -7,6 +7,7 @@
  */
 package fr.clixmods.mcsc.mod.mixin;
 
+import fr.clixmods.mcsc.mod.accessory.PlayerAccessories;
 import fr.clixmods.mcsc.mod.skin.AppliedSkin;
 import fr.clixmods.mcsc.mod.skin.GameSkins;
 import fr.clixmods.mcsc.mod.skin.SkinLook;
@@ -58,6 +59,10 @@ public abstract class AbstractClientPlayerMixin {
         if (worn != null) {
             skin.setReturnValue(GameSkins.wear(skin.getReturnValue(), worn));
         }
+        // A cape or wings of the mod go where the game's cape hangs.
+        if (skin.getReturnValue() != null && PlayerAccessories.onBack((AbstractClientPlayer) (Object) this)) {
+            skin.setReturnValue(GameSkins.withoutCape(skin.getReturnValue()));
+        }
     }
     //?} else {
     /*@Inject(method = "getSkinTextureLocation", at = @At("RETURN"), cancellable = true)
@@ -74,6 +79,14 @@ public abstract class AbstractClientPlayerMixin {
         SkinLook worn = AppliedSkin.worn(((AbstractClientPlayer) (Object) this).getUUID());
         if (worn != null) {
             model.setReturnValue(GameSkins.modelName(worn.model()));
+        }
+    }
+
+    // A cape or wings of the mod go where the game's cape hangs.
+    @Inject(method = "getCloakTextureLocation", at = @At("RETURN"), cancellable = true)
+    private void mcskincreator$hideTheCape(CallbackInfoReturnable<Identifier> cape) {
+        if (cape.getReturnValue() != null && PlayerAccessories.onBack((AbstractClientPlayer) (Object) this)) {
+            cape.setReturnValue(null);
         }
     }
     *///?}

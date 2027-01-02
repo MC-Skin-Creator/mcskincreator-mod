@@ -166,7 +166,7 @@ public final class PosedPlayer {
                                 int x, int y, int width, int height,
                                 int stageX, int stageY, int stageWidth, int stageHeight) {
         boolean hat = state instanceof PosedState posed
-                && !WornAccessory.visible(posed.accessories).isEmpty();
+                && WornAccessory.crowned(posed.accessories);
         float shift = hat ? HAT_SHIFT : 0;
         float scale = Math.max(1.0F, Math.min(width / spread, height / (hat ? FIT_HEIGHT_HAT : FIT_HEIGHT))
                 * camera.zoom());

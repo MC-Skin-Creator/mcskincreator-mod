@@ -339,10 +339,14 @@ test measuring which arm ends up inside the skull. Here walking is a walk speed 
 crouching is a boolean, and the game animates it: `scene/ScenePose` sets fields the
 player model already reads.
 
-**The 3D hat sits under the player model, not in the stack.** It is no layer: nothing can go
-over or under it, and it is not in the file a skin is exported to. So it is one dropdown in
-the fixed part of the layers panel, with a swatch per colour on the same line, and its
-tooltip says who can see it.
+**What is worn outside the skin has its own compartment, above the layers.** It is no layer:
+nothing of it enters the sheet. But it is shown as one - the same `LayerRow`, the same drag, the
+same settings at the foot of the column, and one selection for both lists - and the compartment
+is there only while it holds something. `RowList` is either list; `WornRow` is what the upper
+one shows, and `LayersPanel.addWorn` is how a feature puts its own rows there. The dropdown
+above them only adds, and is the one way in for everything of the kind, family after family:
+`LayersPanel.offerWorn` adds a family of `WornOffer`. Several may hold one place, and one may be there twice: the
+topmost that is not hidden is the one seen, and the rows it covers say so.
 
 **The wave and the T-pose are the two the game does not have.** Its item poses were looked
 at first: throwing a trident lifts an arm but cannot wave it, and nothing spreads both. So

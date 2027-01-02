@@ -8,14 +8,10 @@
 package fr.clixmods.mcsc.mod.ui.widget;
 
 import java.util.List;
-import java.util.function.Consumer;
-
-import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.clixmods.mcsc.mod.project.Layer;
-import fr.clixmods.mcsc.mod.skin.LayerPicture;
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
@@ -26,7 +22,7 @@ import fr.clixmods.mcsc.mod.ui.Paint;
 import net.minecraft.network.chat.Component;
 
 /**
- * One line of the layer stack: a slot holding a visibility box, a thumbnail, the name
+ * One line of the layer stack, or of what is worn above it: a slot holding a visibility box, a thumbnail, the name
  * with its subtitle, and the actions.
  *
  * <p>Left to right, the site's order: the grip, the tick, the picture, the name over
@@ -40,39 +36,62 @@ import net.minecraft.network.chat.Component;
  * ghost of itself where it came from.
  */
 public class LayerRow extends Element {
-    private final Layer layer;
-    private final Supplier<LayerPicture> picture;
-    private final java.util.function.Supplier<Layer> selection;
-    private final Consumer<Layer> onSelect;
-    private final Consumer<Layer> onToggleVisible;
-    private final Consumer<Layer> onDuplicate;
-    private final Consumer<Layer> onRemove;
-    private final Consumer<Layer> onGrab;
-    private final Consumer<Layer> onPeek;
+    /**
+     * What a row shows and what its presses do: a layer of the sheet, or a thing worn outside
+     * the skin. The row is the same for both, which is the point.
+     */
+    public interface Subject {
+        Component name();
+
+        Component subtitle();
+
+        boolean visible();
+
+        boolean selected();
+
+        /** Draws the thumbnail in a square of the interface, which may be left empty. */
+        void picture(Canvas canvas, int x, int y, int side);
+
+        void select();
+
+        void toggleVisible();
+
+        void remove();
+
+        /** A press that may become a drag. */
+        void grab();
+
+        /** The pointer came over the row, or left it. */
+        default void peek(boolean over) {
+        }
+
+        /** What makes another of it, or null for a thing there is only one of. */
+        default Runnable duplicate() {
+            return null;
+        }
+    }
+
+    private final Object item;
+    private final Subject subject;
     private final Marquee marquee = new Marquee();
 
     private boolean dragging;
     private boolean wasHot;
 
-    public LayerRow(Layer layer, Supplier<LayerPicture> picture,
-                    java.util.function.Supplier<Layer> selection,
-                    Consumer<Layer> onSelect, Consumer<Layer> onToggleVisible,
-                    Consumer<Layer> onDuplicate, Consumer<Layer> onRemove,
-                    Consumer<Layer> onGrab, Consumer<Layer> onPeek) {
-        this.layer = layer;
-        this.picture = picture;
-        this.selection = selection;
-        this.onSelect = onSelect;
-        this.onToggleVisible = onToggleVisible;
-        this.onDuplicate = onDuplicate;
-        this.onRemove = onRemove;
-        this.onGrab = onGrab;
-        this.onPeek = onPeek;
+    /** @param item what the row stands for, told apart by identity or by equality */
+    public LayerRow(Object item, Subject subject) {
+        this.item = item;
+        this.subject = subject;
         this.height = Metrics.LAYER_ROW;
     }
 
+    public Object item() {
+        return this.item;
+    }
+
+    /** The layer the row stands for, or null when it is not a layer's. */
     public Layer layer() {
-        return this.layer;
+        return this.item instanceof Layer layer ? layer : null;
     }
 
     public void setDragging(boolean dragging) {
@@ -85,7 +104,7 @@ public class LayerRow extends Element {
             return;
         }
         Canvas canvas = paint.canvas();
-        boolean selected = this.selection.get() == this.layer;
+        boolean selected = this.subject.selected();
         boolean hot = paint.hot(this);
         boolean lit = hot || selected;
 
@@ -96,7 +115,7 @@ public class LayerRow extends Element {
         boolean pointed = enabled() && contains(paint.mouseX(), paint.mouseY());
         if (pointed != this.wasHot) {
             this.wasHot = pointed;
-            this.onPeek.accept(pointed ? this.layer : null);
+            this.subject.peek(pointed);
         }
 
         if (this.dragging) {
@@ -132,7 +151,7 @@ public class LayerRow extends Element {
         // largest thing on a row whose subject is a name.
         int box = Metrics.CHECKBOX;
         Surface.checkbox(canvas, cursorX, this.y + (this.height - box) / 2, box,
-                this.layer.visible(), paint.over(cursorX, this.y, box, this.height));
+                this.subject.visible(), paint.over(cursorX, this.y, box, this.height));
         cursorX += box + Metrics.PAD_HAIR;
 
         // The picture, in a slot of its own. It used to be blitted straight onto the
@@ -144,33 +163,28 @@ public class LayerRow extends Element {
         int inner = Metrics.SLOT_INSET;
         int side = preview - inner * 2;
         Surface.checker(canvas, cursorX + inner, previewY + inner, side, side);
-        // The layer's own crop, the same one the library tile used. Asking for the
-        // whole body here drew the middle fifteen rows of it — the torso — so every
-        // hat, every pair of eyes and every hairstyle came out blank.
-        LayerPicture picture = this.picture.get();
-        if (picture != null) {
-            Thumbnail.draw(canvas, picture.sprites(), picture.index(),
-                    this.layer.thumbCrop(), cursorX + inner, previewY + inner, side, side);
-        }
+        this.subject.picture(canvas, cursorX + inner, previewY + inner, side);
         cursorX += preview + Metrics.PAD_TIGHT;
 
         int rightEdge = this.x + this.width - Metrics.SLOT_INSET
                 - (lit ? actionsWidth() : 0);
         int room = Math.max(0, rightEdge - Metrics.PAD_HAIR - cursorX);
         int nameY = this.y + (this.height - canvas.smallLineHeight() * 2 - 1) / 2;
-        this.marquee.drawSmall(paint, this.layer.name(), cursorX, nameY, room,
+        this.marquee.drawSmall(paint, this.subject.name(), cursorX, nameY, room,
                 hot ? Palette.INK_HOVERED : Palette.INK, hot);
-        canvas.textSmall(Component.literal(Marquee.cutSmall(canvas, subtitle().getString(), room)),
+        canvas.textSmall(Component.literal(Marquee.cutSmall(canvas, this.subject.subtitle().getString(), room)),
                 cursorX, nameY + canvas.smallLineHeight() + 2, Palette.INK_FAINT);
 
         if (lit) {
             int actionY = this.y + (this.height - Metrics.CROSS) / 2;
             int removeX = removeX();
             drawAction(canvas, paint, removeX, actionY, true);
-            drawAction(canvas, paint, duplicateX(removeX), actionY, false);
+            if (this.subject.duplicate() != null) {
+                drawAction(canvas, paint, duplicateX(removeX), actionY, false);
+            }
         }
 
-        if (!this.layer.visible() || this.dragging) {
+        if (!this.subject.visible() || this.dragging) {
             // Half opacity, laid over the finished row: what is off is dimmed rather
             // than recoloured, and what is being dragged is a ghost of where it was.
             canvas.fill(this.x, this.y, this.width, this.height,
@@ -178,22 +192,13 @@ public class LayerRow extends Element {
         }
     }
 
-    /** Category, and the opacity when it is not full — nothing else fits, or needs to. */
-    private Component subtitle() {
-        if (this.layer.opacity() >= 100) {
-            return this.layer.categoryName();
-        }
-        return Component.translatable("layer.mcskincreator.subtitle",
-                this.layer.categoryName(), this.layer.opacity());
-    }
-
     private static int actionWidth() {
         return Metrics.CROSS;
     }
 
-    /** Both actions and the hair between them. */
-    private static int actionsWidth() {
-        return actionWidth() * 2 + Metrics.PAD_HAIR;
+    /** The actions and the hair between them: two, or one for what cannot be duplicated. */
+    private int actionsWidth() {
+        return actionWidth() + (this.subject.duplicate() == null ? 0 : actionWidth() + Metrics.PAD_HAIR);
     }
 
     private int removeX() {
@@ -210,7 +215,7 @@ public class LayerRow extends Element {
      */
     private int gripX() {
         return this.x + Metrics.SLOT_INSET
-                + (this.selection.get() == this.layer ? Metrics.BAND : 0);
+                + (this.subject.selected() ? Metrics.BAND : 0);
     }
 
     private int checkboxX() {
@@ -255,7 +260,7 @@ public class LayerRow extends Element {
         }
         int checkbox = checkboxX();
         if (mouseX >= checkbox && mouseX < checkbox + Metrics.CHECKBOX) {
-            this.onToggleVisible.accept(this.layer);
+            this.subject.toggleVisible();
             return true;
         }
 
@@ -263,34 +268,35 @@ public class LayerRow extends Element {
         // either: a cross nobody can see is how someone deletes a layer they never meant
         // to touch. A press is inside the row, which is
         // most of what lights it — the selection is the other half.
-        boolean lit = this.wasHot || this.selection.get() == this.layer;
+        boolean lit = this.wasHot || this.subject.selected();
         int removeX = removeX();
         int duplicateX = duplicateX(removeX);
         if (lit && mouseX >= removeX) {
-            this.onRemove.accept(this.layer);
+            this.subject.remove();
             return true;
         }
-        if (lit && mouseX >= duplicateX && mouseX < duplicateX + actionWidth()) {
-            this.onDuplicate.accept(this.layer);
+        Runnable duplicate = this.subject.duplicate();
+        if (lit && duplicate != null && mouseX >= duplicateX && mouseX < duplicateX + actionWidth()) {
+            duplicate.run();
             return true;
         }
 
         // Anywhere else on the row selects it and begins a drag. The grip says so; the
         // rest of the row obliges anyway, because a row that only moves by its handle is
         // a row most people never discover moves.
-        this.onSelect.accept(this.layer);
-        this.onGrab.accept(this.layer);
+        this.subject.select();
+        this.subject.grab();
         return true;
     }
 
     @Override
     public boolean activate() {
-        this.onSelect.accept(this.layer);
+        this.subject.select();
         return true;
     }
 
     @Override
     public List<Component> tooltip() {
-        return List.of(this.layer.name());
+        return List.of(this.subject.name());
     }
 }

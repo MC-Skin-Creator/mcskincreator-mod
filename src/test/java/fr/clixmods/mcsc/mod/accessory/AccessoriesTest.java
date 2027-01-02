@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.junit.jupiter.api.DisplayName;
@@ -30,8 +31,9 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The mod's accessories against the website's own: {@code site-accessories.json} was written
- * by the site's {@code engine/accessories.ts} - the middle of every box once its bones are
- * applied, and a digest of each texture, in the default colours and in others.
+ * by the site's {@code site/scripts/export-accessories.js} - the middle of every box once its
+ * bones are applied, at rest and in a few movements, and a digest of each texture, in the
+ * default colours and in others.
  */
 class AccessoriesTest {
     @Test
@@ -49,22 +51,44 @@ class AccessoriesTest {
     }
 
     @Test
-    @DisplayName("every box is where the site puts it")
+    @DisplayName("every box is where the site puts it, at rest and moving")
     void sameShape() throws IOException {
         for (var element : site()) {
             JsonObject theirs = element.getAsJsonObject();
-            List<double[]> ours = new ArrayList<>();
-            double[] identity = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
-            centers(Accessories.byId(theirs.get("id").getAsString()).bones(), identity, ours);
-            JsonArray centers = theirs.getAsJsonArray("centers");
-            assertEquals(centers.size(), ours.size());
-            for (int index = 0; index < ours.size(); index++) {
-                JsonArray at = centers.get(index).getAsJsonArray();
-                assertArrayEquals(new double[] {at.get(0).getAsDouble(), at.get(1).getAsDouble(),
-                        at.get(2).getAsDouble()}, ours.get(index), 1e-3,
-                        theirs.get("id").getAsString() + ", box " + index);
+            Accessories.Accessory ours = Accessories.byId(theirs.get("id").getAsString());
+            for (var pose : theirs.getAsJsonArray("poses")) {
+                JsonObject moving = pose.getAsJsonObject();
+                sameCenters(ours, drive(moving.getAsJsonObject("drive")), new double[3],
+                        moving.getAsJsonArray("centers"));
             }
+            // Ears with a hat: stood on it, and not lying back even in a run.
+            sameCenters(ours, new Drive(0, 0, 0.5, 1, 0, 0, 0, 0), new double[] {1, 2, 3}, theirs.getAsJsonArray("pushed"));
         }
+    }
+
+    private static void sameCenters(Accessories.Accessory accessory, Drive drive, double[] push, JsonArray site) {
+        List<double[]> ours = new ArrayList<>();
+        for (Accessories.Bone bone : accessory.bones()) {
+            double[] root = {1, 0, 0, Math.signum(bone.pivot()[0]) * push[0], 0, 1, 0, push[1], 0, 0, 1, push[2]};
+            centers(List.of(bone), drive, push[2] > 0, root, ours);
+        }
+        assertEquals(site.size(), ours.size());
+        for (int index = 0; index < ours.size(); index++) {
+            JsonArray at = site.get(index).getAsJsonArray();
+            assertArrayEquals(new double[] {at.get(0).getAsDouble(), at.get(1).getAsDouble(),
+                    at.get(2).getAsDouble()}, ours.get(index), 1e-3,
+                    accessory.id() + ", box " + index + ", " + drive);
+        }
+    }
+
+    private static Drive drive(JsonObject json) {
+        double[] terms = new double[8];
+        List<String> names = List.of("beat", "calm", "stride", "pace", "rise", "fall", "turn", "flat");
+        for (int index = 0; index < terms.length; index++) {
+            JsonElement term = json.get(names.get(index));
+            terms[index] = term == null ? 0 : term.getAsDouble();
+        }
+        return new Drive(terms[0], terms[1], terms[2], terms[3], terms[4], terms[5], terms[6], terms[7]);
     }
 
     @Test
@@ -94,28 +118,31 @@ class AccessoriesTest {
                 assertTrue(box.uv()[0] + 2 * (box.size()[0] + box.size()[2]) <= AccessoryPaint.SIZE
                         && box.uv()[1] + box.size()[1] + box.size()[2] <= AccessoryPaint.SIZE, accessory.id());
                 assertTrue(accessory.colors().containsKey(box.key()), accessory.id() + " " + box.key());
+                assertTrue(accessory.colors().containsKey(box.front()), accessory.id() + " " + box.front());
             }
             inside(accessory, bone.children());
         }
     }
 
-    private static void centers(List<Accessories.Bone> bones, double[] parent, List<double[]> out) {
+    private static void centers(List<Accessories.Bone> bones, Drive drive, boolean upright, double[] parent,
+                                List<double[]> out) {
         for (Accessories.Bone bone : bones) {
-            double[] at = place(parent, bone);
+            double[] at = place(parent, bone, drive, upright);
             for (Accessories.Box box : bone.boxes()) {
                 out.add(apply(at, box.at()[0] + box.size()[0] / 2.0, box.at()[1] + box.size()[1] / 2.0,
                         box.at()[2] + box.size()[2] / 2.0));
             }
-            centers(bone.children(), at, out);
+            centers(bone.children(), drive, upright, at, out);
         }
     }
 
     /** The bone's 3 by 4 matrix: its pivot, then the turns about z, y and x. */
-    private static double[] place(double[] parent, Accessories.Bone bone) {
+    private static double[] place(double[] parent, Accessories.Bone bone, Drive drive, boolean upright) {
+        double[] rot = bone.rotation(drive, upright);
         double[] out = new double[12];
         for (int column = 0; column < 3; column++) {
             double[] axis = {column == 0 ? 1 : 0, column == 1 ? 1 : 0, column == 2 ? 1 : 0};
-            double[] turned = turn(axis, bone.rot());
+            double[] turned = turn(axis, rot);
             for (int row = 0; row < 3; row++) {
                 out[row * 4 + column] = parent[row * 4] * turned[0] + parent[row * 4 + 1] * turned[1]
                         + parent[row * 4 + 2] * turned[2];
@@ -162,5 +189,27 @@ class AccessoriesTest {
         try (InputStream stream = AccessoriesTest.class.getResourceAsStream("/site-accessories.json")) {
             return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonArray();
         }
+    }
+
+    @Test
+    @DisplayName("a spring runs after its target, goes past it and settles")
+    void spring() {
+        Spring spring = new Spring(60, 8);
+        double top = 0;
+        for (int frame = 0; frame < 180; frame++) {
+            top = Math.max(top, spring.follow(1, 1 / 60.0));
+        }
+        assertTrue(top > 1.05);
+        assertEquals(1, spring.value(), 0.01);
+    }
+
+    @Test
+    @DisplayName("lying along the movement stills the stride and the fall")
+    void flat() {
+        Drive swimming = Drive.of(10, 3, 1, -1, 0.5, 1);
+        assertEquals(0, swimming.pace());
+        assertEquals(0, swimming.fall());
+        assertEquals(1, swimming.flat());
+        assertEquals(1, Drive.of(10, 3, 1, -1, 0.5, 0).fall());
     }
 }

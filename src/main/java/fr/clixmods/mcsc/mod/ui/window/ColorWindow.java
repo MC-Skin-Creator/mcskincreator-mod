@@ -130,29 +130,30 @@ public class ColorWindow extends SideWindow<Void> {
         }, recent, true);
     }
 
-    /** One key of the 3D hat, which the project keeps beside its layers. */
-    public static ColorWindow ofHat(SkinProject project, History history, String key, RecentColors recent) {
-        WornAccessory opened = project.hat();
+    /** One colour of a 3D accessory, told by its own key, which the project keeps beside its layers. */
+    public static ColorWindow ofAccessory(SkinProject project, History history, String worn, String key,
+                                          RecentColors recent) {
+        WornAccessory opened = project.accessory(worn);
         return new ColorWindow(new Target() {
             private boolean recorded;
 
             @Override
             public int color() {
-                WornAccessory hat = project.hat();
-                return (hat == null ? opened : hat).colors().get(key);
+                WornAccessory now = project.accessory(worn);
+                return (now == null ? opened : now).colors().get(key);
             }
 
             @Override
             public void set(int rgb) {
-                WornAccessory hat = project.hat();
-                if (hat == null) {
+                WornAccessory now = project.accessory(worn);
+                if (now == null || !now.colors().containsKey(key)) {
                     return;
                 }
                 if (!this.recorded) {
                     this.recorded = true;
                     history.record();
                 }
-                project.setHat(hat.withColor(key, rgb));
+                project.putAccessory(now.withColor(key, rgb), null);
             }
 
             @Override
@@ -177,9 +178,9 @@ public class ColorWindow extends SideWindow<Void> {
         }, recent, true);
     }
 
-    /** What a 3D accessory is called; null is the choice of none. */
+    /** What a 3D accessory is called. */
     public static Component accessoryName(String id) {
-        return Component.translatable("accessory.mcskincreator." + (id == null ? "none" : id.replace('-', '_')));
+        return Component.translatable("accessory.mcskincreator." + id.replace('-', '_'));
     }
 
     /** The colour of the brush, which is no part of the project: nothing to undo. */

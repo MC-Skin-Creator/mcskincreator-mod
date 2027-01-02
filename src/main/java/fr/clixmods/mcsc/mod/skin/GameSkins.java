@@ -110,6 +110,11 @@ public final class GameSkins {
                 false);
     }
 
+    /** The same skin with no cape, under one of the mod's. */
+    public static PlayerSkin withoutCape(PlayerSkin skin) {
+        return new PlayerSkin(skin.body(), null, skin.elytra(), skin.model(), skin.secure());
+    }
+
     private static SkinLook look(PlayerSkin skin) {
         return new SkinLook(skin.body().texturePath(),
                 skin.cape() == null ? null : skin.cape().texturePath(),
@@ -147,6 +152,12 @@ public final class GameSkins {
                 false);
     }
 
+    // The same skin with no cape, under one of the mod's.
+    public static PlayerSkin withoutCape(PlayerSkin skin) {
+        return new PlayerSkin(skin.texture(), skin.textureUrl(), null, skin.elytraTexture(),
+                skin.model(), skin.secure());
+    }
+
     private static SkinLook look(PlayerSkin skin) {
         return new SkinLook(skin.texture(), skin.capeTexture(),
                 skin.model() == PlayerSkin.Model.SLIM ? SkinModel.SLIM : SkinModel.WIDE);
@@ -169,6 +180,12 @@ public final class GameSkins {
                 resolved == null ? null : resolved.elytraTexture(),
                 model(look.model()),
                 false);
+    }
+
+    // The same skin with no cape, under one of the mod's.
+    public static PlayerSkin withoutCape(PlayerSkin skin) {
+        return new PlayerSkin(skin.texture(), skin.textureUrl(), null, skin.elytraTexture(),
+                skin.model(), skin.secure());
     }
 
     private static SkinLook look(PlayerSkin skin) {
