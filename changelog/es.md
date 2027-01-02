@@ -22,6 +22,8 @@
 - Añadida la pintura directamente sobre el personaje en 3D, en la vista *Ambos*. *Solo externa* y *Solo interna* limitan el pincel a la ropa o a la piel de debajo.
 - Añadido un selector de color para los elementos, el pincel y el *Fondo*: un cuadro para elegir el tono a ojo, una barra para cambiar de matiz y tus últimos colores. Se abre junto al personaje: ves cómo cambia el color en tu skin mientras lo eliges.
 - Añadido un menú *Tamaño* en la barra superior, para agrandar o reducir el editor sin tocar el Tamaño de interfaz del juego. *Auto* sigue a tu ventana.
+- Añadido un botón *Volver* a la izquierda de la barra superior, que sale del editor igual que Esc.
+- Añadido un panel *Skin nueva*, que se abre con *Nuevo*: parte de un cuerpo vacío, de la skin de un jugador escribiendo su nombre, su UUID o la dirección de una imagen de skin, o de uno de los *Modelos*. Apuntar a una opción la muestra en el personaje, y los jugadores cargados se quedan en la lista. La skin que estabas editando se queda en *Mis skins*.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.
@@ -35,6 +37,7 @@
 - El editor se lee mejor: los nombres, las categorías y los ajustes se escriben ahora hasta el doble de grandes, y el editor crece con tu ventana.
 - Todas las categorías de la biblioteca están ahora en una sola lista junto a los elementos, a un clic, en lugar de dos menús.
 - Las barras de opacidad, tono, saturación y brillo ocupan ahora una línea cada una, lo que deja más sitio a las capas. Haz clic derecho en una barra para restablecerla.
+- Los bordes que arrastras para cambiar el ancho de la *Biblioteca* y de las *Capas* muestran ahora un pequeño tirador. Crece bajo el puntero, y el cursor se convierte en una doble flecha.
 
 ### Correcciones
 - Corregidos los campos de texto del editor, que ignoraban todo lo que escribías: la búsqueda de la biblioteca, el nombre de una skin o de una exportación, y el código de color. (Minecraft 26.3 y posteriores.)
@@ -50,6 +53,7 @@
 - Corregidos los controles que se solapaban o desaparecían alrededor de la vista previa en ventanas pequeñas.
 - Corregido el Tamaño de interfaz, que volvía a un valor equivocado tras redimensionar la ventana con el editor abierto.
 - Corregidos los textos del editor que se veían a través de sus ventanas, como *Fondo* por encima de *Guardar un avatar*. (Minecraft 1.21.5 y anteriores.)
+- Corregido el botón *+* de las *Capas*, que no hacía nada cuando la *Biblioteca* ya estaba abierta: ahora añade una capa de dibujo vacía encima de la seleccionada, y muestra la textura donde dibujar.
 
 ## 0.6.0 — 2026-12-26
 

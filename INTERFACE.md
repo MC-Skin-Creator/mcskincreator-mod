@@ -199,6 +199,12 @@ large one is a control a player cannot be told about. For the same reason the re
 the gestures folds into a question mark when it would touch the controls beside it, and the
 top bar takes its words away before its buttons.
 
+**The way out is on the screen.** Escape always closed the editor, and nothing said so: a
+player who had not tried it thought there was no way back. *Back* sits at the left end of the
+top bar and does what Escape does with no window open. It is the one button that never goes:
+when the words have to, it becomes an arrow with a shaft, since a bare chevron is what folds
+a panel here.
+
 **A menu stays on the screen.** It opens on the side with more room, and scrolls when even
 that is too short.
 
@@ -223,7 +229,7 @@ and drops its click target with it.
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│ TOP BAR   mark · beta · tools                 size · export   │
+│ TOP BAR   back · mark · beta · tools          size · export   │
 ├────────────┬──────────────────────────────┬──────────────────┤
 │ LIBRARY    │ SCENE                        │ LAYERS           │
 │ ~1/3       ↔ everything left over         ↔ ~1/5             │
@@ -272,9 +278,9 @@ does. The windows that save a picture hold the same two controls for their backd
 
 ### The windows that stand beside the scene
 
-**Models** and **My skins** list whole skins, and pointing at one shows it on the figure, as
-on the site. A window in the middle of the screen would stand in front of the very thing it
-is showing, so these two (`window/SideWindow`) take the library's place on the left and give
+**New**, **Models** and **My skins** list whole skins, and pointing at one shows it on the
+figure, as on the site. A window in the middle of the screen would stand in front of the very
+thing it is showing, so these three (`window/SideWindow`) take the library's place on the left and give
 it back on closing. They are wider than the library, because a character is a full-length
 portrait and a saved skin has a name, a date and buttons.
 
@@ -286,6 +292,23 @@ portrait and a saved skin has a name, a date and buttons.
   half, or the bottom one in portrait. 427 by 240, which is what the game's default window
   gives, is such a size, so look at the two windows there too:
   `build/ui-preview/windows/skins-427x240.png`.
+
+**New asks where to start from** (`window/NewWindow`), in the site's order: a plain body, a
+player, a model. It used to start over at once, and a player's skin could only be reached
+through *Import*, where nobody looked for it. Choosing a start opens a new entry of **My
+skins**; closing the window changes nothing. Under **My skins**, its own *New project* opens
+the same window, and closing that one goes back to the list.
+
+- The plain body is a row, not a portrait: it keeps the field in sight at 640 by 360 without
+  a scroll (`build/ui-preview/windows/new-640x360.png`).
+- The players looked up stay in the list, in `config/mcskincreator/players.json`
+  (`player/KnownPlayers`): a UUID or an address, and a name. Their skins are read again when
+  the window opens, one after the other, and not again within ten minutes (`ui/PlayerShelf`).
+  One who cannot be read keeps their tile, and the window says why under the field.
+- The models keep their own button as well. The grid and the field are the ones of the
+  *Models* and *Import* windows (`window/SkinGrid`, `window/PlayerSearch`).
+- Without a network the plain body still works. With no catalogue either there is no body to
+  put on: the stack starts empty, ready to be drawn on, and the models say why they are missing.
 
 **What is pointed at never enters the project.** `skin/StackPreview` stacks it in a project of
 its own, once a tick at most and once per skin, out of the pixels already here. Neither the
@@ -300,10 +323,19 @@ library, back under a pointer that has not moved, waits for it to move: the tile
 there was not pointed at, and would cover the skin just chosen.
 
 **The two inner edges are dragged to resize the columns** (`widget/PanelEdge`), as on the
-site. Nothing shows until the pointer is on one, then a gold line does; a double-click
-gives the original width back, and the arrow keys move an edge that has the focus. The
-strip that answers straddles the edge and stops at the panel's frame, so it takes no pixel
-from the scroll rail or the layer rows beside it. A folded column and a drawer have none.
+site. The site shows nothing until the pointer is on one, and here players did not find
+them, so each carries a small handle halfway down (`Surface.handle`). Under the pointer the
+handle grows, the edge takes the site's gold line and the cursor becomes a double arrow; a
+double-click gives the original width back, and the arrow keys move an edge that has the
+focus. The strip that answers straddles the edge and stops at the panel's frame, and the
+handle stays inside that strip, so neither takes a pixel from the scroll rail or the layer
+rows beside it. A folded column and a drawer have none.
+`build/ui-preview/detail-edge.png` and `detail-edge-pointed-at.png` show the two states.
+
+The cursor is asked for once a frame, from what is pointed at (`PanelEdge.pointedAt`), never
+set on the way in and put back on the way out: an edge is left in too many ways for that.
+`ScreenCompat.resizeCursor` is the two ways of asking, the game's own cursors from 1.21.9 and
+GLFW before it.
 
 `PanelWidths` keeps the width that was **chosen** apart from the width that is **drawn**:
 
@@ -468,6 +500,9 @@ strokes the site's own editor played holds the two to the same bytes (`SiteStrok
 - **Drawing needs no layer chosen first.** Without a drawing layer selected, a stroke makes
   one just above the selected layer. Choosing a drawing in the list brings the texture out
   beside the character.
+- **The "+" of the layers makes a drawing layer**, as on the site, and brings the texture out
+  too: one undo, whatever the view. It used to bring the library forward, which did nothing
+  at all when the library was already there. An element is added by picking it.
 
 **Painting on the character** goes through `scene/FigureAim`: a line into the figure, and
 the first texel that can be seen on its way. The boxes it is tested against come from the

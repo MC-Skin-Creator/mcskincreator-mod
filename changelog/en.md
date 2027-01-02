@@ -22,6 +22,8 @@
 - Added painting straight on the character in 3D, in the *Both* view. *Outer only* and *Inner only* keep the brush to the clothes or to the skin under them.
 - Added a colour picker for the colours of the elements, the brush and the *Backdrop*: a square to pick a shade by eye, a bar to change the hue, and the colours you used lately. It opens beside the character, so you see the colour change on your skin as you choose it.
 - Added a *Size* menu to the top bar, to make the editor bigger or smaller without touching the game's GUI Scale. *Auto* follows your window.
+- Added a *Back* button at the left of the top bar, which leaves the editor as Esc does.
+- Added a *New skin* panel, opened by *New*: start from a blank body, from a player's skin by typing their name, UUID or the address of a skin image, or from one of the *Models*. Pointing at a start shows it on the character, and the players you load stay in the list. The skin you were editing stays in *My skins*.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.
@@ -35,6 +37,7 @@
 - The editor is easier to read: names, categories and settings are now written up to twice as large, and the editor grows with your window.
 - Every category of the library is now in one list beside the elements, one click away, instead of two menus.
 - The opacity, hue, saturation and brightness bars now take one line each, which leaves more room for the layers. Right-click a bar to reset it.
+- The edges you drag to resize the *Library* and the *Layers* now show a small handle. It grows under the pointer, and the cursor becomes a double arrow.
 
 ### Fixed
 - Fixed the editor's text fields ignoring everything you type: the library search, the name of a skin or of an export, and the colour code. (Minecraft 26.3 and later.)
@@ -50,6 +53,7 @@
 - Fixed controls overlapping or missing around the preview in small windows.
 - Fixed the wrong GUI Scale coming back after resizing the window with the editor open.
 - Fixed texts of the editor showing through its windows, such as *Backdrop* over *Save an avatar*. (Minecraft 1.21.5 and earlier.)
+- Fixed the *+* button of the *Layers* doing nothing when the *Library* was already open: it now adds an empty drawing layer above the selected one, and shows the texture to draw on.
 
 ## 0.6.0 — 2026-12-26
 

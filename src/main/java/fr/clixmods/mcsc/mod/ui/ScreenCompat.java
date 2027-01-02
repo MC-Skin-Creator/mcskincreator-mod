@@ -17,9 +17,15 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 //?}
 import net.minecraft.client.Minecraft;
+//? if >=26.1 {
+/*import net.minecraft.client.gui.GuiGraphicsExtractor;
+*///?} else {
+import net.minecraft.client.gui.GuiGraphics;
+//?}
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 //? if >=1.21.9 {
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.input.InputQuirks;
 //?}
 //? if >=26.3 {
@@ -121,6 +127,44 @@ public final class ScreenCompat {
                 *///?}
             }
         };
+    }
+
+    //? if <1.21.9 {
+    /*// Made once, kept for as long as the game runs.
+    private static long doubleArrow;
+    private static boolean doubleArrowShown;
+
+    *///?}
+    /**
+     * The horizontal double arrow in place of the system's cursor, or the cursor back.
+     *
+     * <p>From 1.21.9 the game has its own cursors: a frame asks for one, the next frame
+     * that does not gets the ordinary one, and the player's setting about them is
+     * respected. Before it there is only GLFW, which keeps the last cursor it was given, so
+     * this has to be called with false once the editor is gone.
+     *
+     * @param graphics the frame being drawn, or null outside one
+     */
+    //? if >=26.1 {
+    /*static void resizeCursor(GuiGraphicsExtractor graphics, boolean shown) {
+    *///?} else {
+    static void resizeCursor(GuiGraphics graphics, boolean shown) {
+    //?}
+        //? if >=1.21.9 {
+        if (shown && graphics != null) {
+            graphics.requestCursor(CursorTypes.RESIZE_EW);
+        }
+        //?} else {
+        /*if (shown == doubleArrowShown) {
+            return;
+        }
+        if (shown && doubleArrow == 0L) {
+            doubleArrow = GLFW.glfwCreateStandardCursor(GLFW.GLFW_HRESIZE_CURSOR);
+        }
+        doubleArrowShown = shown;
+        // No cursor at all is GLFW's way of saying the ordinary one.
+        GLFW.glfwSetCursor(Minecraft.getInstance().getWindow().getWindow(), shown ? doubleArrow : 0L);
+        *///?}
     }
 
     /**

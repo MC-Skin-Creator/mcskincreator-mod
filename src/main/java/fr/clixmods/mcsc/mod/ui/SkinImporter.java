@@ -170,23 +170,46 @@ final class SkinImporter implements AutoCloseable {
     }
 
     private static Attempt attempt(String query) {
+        Answer answer = ask(query);
+        return new Attempt(answer.choice(), null, answer.refusal());
+    }
+
+    /**
+     * What came of looking a player up.
+     *
+     * @param key      what finds them again, or null when nothing was found
+     * @param choice   their skin, or null
+     * @param refusal  why there is none, or null
+     * @param hopeless whether asking for somebody else right now would end the same way
+     */
+    record Answer(String key, ImportWindow.Choice choice, Component refusal, boolean hopeless) {
+        private static Answer refused(Component refusal) {
+            return new Answer(null, null, refusal, false);
+        }
+    }
+
+    /** Looks up a player or an image's address. Blocks, so never on the client thread. */
+    static Answer ask(String query) {
         try {
             PlayerSkins.Found found = PLAYERS.find(query);
             String name = found.player() ? found.name() : nameOf(found.name());
-            return new Attempt(new ImportWindow.Choice(name, found.texture(), found.model(),
-                    found.player()), null, null);
+            return new Answer(found.key(), new ImportWindow.Choice(name, found.texture(), found.model(),
+                    found.player()), null, false);
         } catch (PlayerSkinException refused) {
             // Never the address that was typed, which can hold a key: its host at the most.
             MCSkinCreatorClient.LOGGER.info("No skin found: {} ({})", refused.reason(),
                     String.valueOf(refused.getCause()));
-            return new Attempt(null, null, refusalOf(refused));
+            return new Answer(null, null, refusalOf(refused), switch (refused.reason()) {
+                case OFFLINE, RATE_LIMITED -> true;
+                default -> false;
+            });
         } catch (SkinImportException refused) {
             MCSkinCreatorClient.LOGGER.info("The image found is not a skin: {}", refused.getMessage());
-            return new Attempt(null, null, refusalOf(refused));
+            return Answer.refused(refusalOf(refused));
         } catch (RuntimeException cause) {
             // Never silent: the window would go on saying it is searching.
             MCSkinCreatorClient.LOGGER.warn("Looking a skin up failed", cause);
-            return new Attempt(null, null, Component.translatable("import.mcskincreator.refused_unavailable"));
+            return Answer.refused(Component.translatable("import.mcskincreator.refused_unavailable"));
         }
     }
 

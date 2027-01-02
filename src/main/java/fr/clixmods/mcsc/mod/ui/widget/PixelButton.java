@@ -59,7 +59,7 @@ public class PixelButton extends Element {
      */
     public enum Glyph {
         NONE, PLUS, MINUS, CHEVRON_LEFT, CHEVRON_RIGHT, CROSS, PLAY, PAUSE, UNDO, REDO,
-        QUESTION
+        QUESTION, BACK
     }
 
     private final Component label;
@@ -220,6 +220,7 @@ public class PixelButton extends Element {
             case UNDO -> Surface.turnBack(canvas, left, top, size, false, ink);
             case REDO -> Surface.turnBack(canvas, left, top, size, true, ink);
             case QUESTION -> Surface.question(canvas, left, top, size, ink);
+            case BACK -> Surface.back(canvas, left, top, size, ink);
             default -> {
                 // NONE never reaches here.
             }

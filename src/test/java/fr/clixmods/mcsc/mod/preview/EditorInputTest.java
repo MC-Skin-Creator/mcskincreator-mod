@@ -9,6 +9,7 @@ package fr.clixmods.mcsc.mod.preview;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,11 +22,13 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.paint.SheetView;
+import fr.clixmods.mcsc.mod.project.Layer;
 import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.scene.CameraMode;
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.ui.EditorChrome;
 import fr.clixmods.mcsc.mod.ui.Element;
+import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.PanelWidths;
 import fr.clixmods.mcsc.mod.ui.panel.Panel;
 import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
@@ -34,6 +37,7 @@ import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 import fr.clixmods.mcsc.mod.ui.widget.LayerRow;
 import fr.clixmods.mcsc.mod.ui.widget.PanelEdge;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
+import net.minecraft.network.chat.Component;
 
 /**
  * Where the pointer's input actually goes, which a picture cannot show.
@@ -350,6 +354,54 @@ class EditorInputTest {
         edge.mouseUp(0, 0, InputConstants.MOUSE_BUTTON_LEFT);
         assertFalse(edge.overlayActive());
         assertTrue(edge.focusable());
+    }
+
+    /** The cursor is a double arrow on an edge or while one is held, and nowhere else. */
+    @Test
+    void theCursorFollowsTheEdge() {
+        EditorPreview preview = editor(WIDTH);
+        int edgeX = layersEdge(preview);
+        assertTrue(resizing(preview, edgeX, false));
+        assertFalse(resizing(preview, edgeX, true), "an open menu owns the pointer");
+        assertFalse(resizing(preview, edgeX - Metrics.PANEL_INSET - 1, false));
+        assertFalse(resizing(preview, edgeX + Metrics.PANEL_INSET, false));
+
+        Element edge = press(preview, edgeX);
+        assertTrue(resizing(preview, edgeX - 200, true), "a held edge keeps the cursor");
+        edge.mouseUp(0, 0, InputConstants.MOUSE_BUTTON_LEFT);
+        assertFalse(resizing(preview, edgeX - 200, false));
+    }
+
+    private static boolean resizing(EditorPreview preview, int x, boolean blocked) {
+        return PanelEdge.pointedAt(preview.chrome().targets(),
+                new Paint(null, x, HEIGHT / 2, 0L, null, blocked));
+    }
+
+    /** The "+" of the layers: one drawing above the selected layer, in every view, and one undo. */
+    @Test
+    void thePlusMakesOneDrawingAboveTheSelectedLayer() {
+        for (ScenePanel.View view : ScenePanel.View.values()) {
+            EditorPreview preview = editor(WIDTH);
+            preview.chrome().scene().show(view);
+            preview.render(WIDTH, HEIGHT);
+            Layer below = preview.project().layers().get(1);
+            preview.project().select(below);
+
+            PixelButton plus = preview.chrome().layers().hitTargets().stream()
+                    .filter(PixelButton.class::isInstance).map(PixelButton.class::cast)
+                    .filter(button -> button.label().equals(Component.translatable("gui.mcskincreator.add")))
+                    .findFirst().orElseThrow();
+            plus.activate();
+
+            assertEquals(6, preview.project().layers().size());
+            assertTrue(preview.project().layers().get(2) instanceof PaintLayer);
+            assertSame(preview.project().layers().get(2), preview.project().selected());
+            assertNotNull(preview.chrome().scene().texture(), "nowhere to draw from " + view);
+
+            preview.history().undo();
+            assertEquals(5, preview.project().layers().size());
+            assertFalse(preview.history().canUndo(), "more than one step from " + view);
+        }
     }
 
     @Test
