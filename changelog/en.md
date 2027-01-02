@@ -24,6 +24,7 @@
 - Added a *Size* menu to the top bar, to make the editor bigger or smaller without touching the game's GUI Scale. *Auto* follows your window.
 - Added a *Back* button at the left of the top bar, which leaves the editor as Esc does.
 - Added a *New skin* panel, opened by *New*: start from a blank body, from a player's skin by typing their name, UUID or the address of a skin image, or from one of the *Models*. Pointing at a start shows it on the character, and the players you load stay in the list. The skin you were editing stays in *My skins*.
+- Added eleven languages: German, Italian, Brazilian Portuguese, Polish, Turkish, Russian, Ukrainian, Simplified and Traditional Chinese, Japanese and Korean. The names of the library's elements stay in English in them.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.

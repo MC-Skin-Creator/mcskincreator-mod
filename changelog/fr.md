@@ -24,6 +24,7 @@
 - Ajout d'un menu *Taille* dans la barre du haut, pour agrandir ou réduire l'éditeur sans toucher à la Taille de l'interface du jeu. *Auto* suit votre fenêtre.
 - Ajout d'un bouton *Retour* à gauche de la barre du haut, qui quitte l'éditeur comme le fait Échap.
 - Ajout d'un panneau *Nouveau skin*, ouvert par *Nouveau* : partez d'un corps vierge, du skin d'un joueur en tapant son pseudo, son UUID ou l'adresse d'une image de skin, ou de l'un des *Modèles*. Pointer un départ le montre sur le personnage, et les joueurs chargés restent dans la liste. Le skin que vous modifiiez reste dans *Mes skins*.
+- Ajout de onze langues : allemand, italien, portugais du Brésil, polonais, turc, russe, ukrainien, chinois simplifié et traditionnel, japonais et coréen. Les noms des éléments de la bibliothèque y restent en anglais.
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.

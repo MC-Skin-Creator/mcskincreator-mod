@@ -9,12 +9,12 @@ package fr.clixmods.mcsc.mod.ui.panel;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
+import fr.clixmods.mcsc.mod.ui.Capitals;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.widget.PanelRail;
@@ -158,7 +158,7 @@ public abstract class Panel extends Element {
     public abstract void layout(Canvas canvas);
 
     private String title() {
-        return Component.translatable(this.titleKey).getString().toUpperCase(Locale.ROOT);
+        return Capitals.of(Component.translatable(this.titleKey));
     }
 
     /** Where the title ends, for a header that has to fit a label beside it. */

@@ -1149,7 +1149,7 @@ public class SkinCreatorScreen extends Screen {
 
         List<TextWindow.Line> lines = new ArrayList<>();
         lines.add(new TextWindow.Line(Component.translatable("provenance.mcskincreator.body",
-                tile.label(), name(tile.category().name())), false));
+                tile.label(), tile.category().label(this::name)), false));
 
         ItemCredit credit = this.credits.get(creditKey(tile));
         CatalogWork work = credit != null && credit.hasWork()
