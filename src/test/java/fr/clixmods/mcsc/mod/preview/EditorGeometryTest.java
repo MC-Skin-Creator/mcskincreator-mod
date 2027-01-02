@@ -26,6 +26,7 @@ import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 import fr.clixmods.mcsc.mod.ui.widget.ListEntry;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
+import net.minecraft.network.chat.Component;
 
 /**
  * Where everything landed, checked rather than looked at.
@@ -173,11 +174,31 @@ class EditorGeometryTest {
             List<Element> bar = chrome.topBar().children();
             assertTrue(bar.stream().anyMatch(Dropdown.class::isInstance),
                     "no size menu at " + width + "x" + height);
-            Element last = bar.stream().filter(PixelButton.class::isInstance).findFirst()
-                    .orElseThrow();
+            Element last = barButton(chrome, "gui.mcskincreator.export");
             assertTrue(last.x() + last.width() > width - 10,
                     "export left the end of the bar at " + width + "x" + height);
         });
+    }
+
+    /** The way out never goes, at any width, and nothing stands on it. */
+    @Test
+    void theWayOutIsAlwaysAtTheLeftOfTheBar() {
+        forEverySize((chrome, width, height) -> {
+            Element back = barButton(chrome, "gui.mcskincreator.back");
+            assertTrue(back.x() < 10 && back.width() >= Metrics.BUTTON_HEIGHT_COMPACT,
+                    () -> "the way out left its place at " + width + "x" + height);
+            for (Element other : chrome.topBar().children()) {
+                assertFalse(other != back && overlap(back.hitBox(), other.hitBox()),
+                        () -> describe(other) + " is on the way out at " + width + "x" + height);
+            }
+        });
+    }
+
+    private static PixelButton barButton(EditorChrome chrome, String key) {
+        return chrome.topBar().children().stream()
+                .filter(PixelButton.class::isInstance).map(PixelButton.class::cast)
+                .filter(button -> button.label().equals(Component.translatable(key)))
+                .findFirst().orElseThrow();
     }
 
     /** Every category is one press away, or in the one menu that stands in for the list. */

@@ -108,6 +108,10 @@ class EditorPreviewTest {
         detail(preview, screen, "settings", layers, 1080 - 320, 1920 - layers, 320);
         detail(preview, screen, "topbar-left", 0, 0, 640, 80);
         detail(preview, screen, "topbar-right", 620, 0, 640, 80);
+        detail(preview, screen, "edge", library - 60, 540 - 30, 120, 120);
+        preview.pointingAt(library / scale, 270);
+        detail(preview, preview.render(1920 / scale, 1080 / scale, scale), "edge-pointed-at",
+                library - 60, 540 - 30, 120, 120);
         detail(preview, screen, "scene-foot", library, 1080 - 120, 900, 120);
         ImageIO.write(preview.magnify(preview.crop(screen, layers, 130, 1920 - layers, 60), 6),
                 "png", OUTPUT.resolve("detail-layers-head.png").toFile());

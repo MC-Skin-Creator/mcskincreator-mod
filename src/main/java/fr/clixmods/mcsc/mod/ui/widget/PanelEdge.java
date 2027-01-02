@@ -16,6 +16,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
+import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import net.minecraft.network.chat.Component;
@@ -23,10 +24,11 @@ import net.minecraft.network.chat.Component;
 /**
  * The edge of a side column that faces the scene, dragged to resize the column.
  *
- * <p>Nothing shows until the pointer is on it: then a gold line, as on the site. The
- * strip it answers in straddles the edge and stops at the panel's own frame, so the
- * scroll rail and the layer rows, which start inside that frame, keep every one of
- * their pixels.
+ * <p>At rest it is a small handle, halfway down. Under the pointer the handle grows, the
+ * whole edge takes the site's gold line, and the cursor becomes a double arrow
+ * ({@link #pointedAt}). The strip it answers in straddles the edge and stops at the panel's
+ * own frame, so the scroll rail and the layer rows, which start inside that frame, keep
+ * every one of their pixels; and the handle is never drawn out of that strip.
  *
  * <p>It outlives the layouts it causes. Every move of the pointer lays the editor out
  * again, and an edge built anew each time would be dropped by the hand holding it.
@@ -82,12 +84,43 @@ public class PanelEdge extends Element {
 
     @Override
     public void draw(Paint paint) {
-        if (!visible() || !(this.held || paint.hot(this))) {
+        if (!visible()) {
             return;
         }
-        int line = this.direction > 0
-                ? this.panel.x() + this.panel.width() - Metrics.EDGE_LINE : this.panel.x();
-        paint.canvas().fill(line, this.panel.y(), Metrics.EDGE_LINE, this.panel.height(), Palette.GOLD);
+        boolean hot = this.held || paint.hot(this);
+        if (hot) {
+            int line = this.direction > 0
+                    ? this.panel.x() + this.panel.width() - Metrics.EDGE_LINE : this.panel.x();
+            paint.canvas().fill(line, this.panel.y(), Metrics.EDGE_LINE, this.panel.height(), Palette.GOLD);
+        }
+        Surface.handle(paint.canvas(), this.x + this.width / 2, this.y + this.height / 2,
+                hot ? Metrics.EDGE_HANDLE_WIDTH_HOT : Metrics.EDGE_HANDLE_WIDTH,
+                hot ? Metrics.EDGE_HANDLE_HEIGHT_HOT : Metrics.EDGE_HANDLE_HEIGHT,
+                hot, this.held, hot ? Palette.GOLD : Palette.INK_MUTED);
+    }
+
+    /**
+     * Whether the pointer is on an edge or holding one, which is when the cursor says so.
+     *
+     * @param targets everything that can be pressed right now, front to back: an edge under
+     *                something else is not the one pointed at
+     */
+    public static boolean pointedAt(List<Element> targets, Paint paint) {
+        for (Element target : targets) {
+            if (target instanceof PanelEdge edge && edge.held) {
+                // A hand that outruns the edge still has hold of it.
+                return true;
+            }
+        }
+        if (paint.blocked()) {
+            return false;
+        }
+        for (Element target : targets) {
+            if (target.contains(paint.mouseX(), paint.mouseY())) {
+                return target instanceof PanelEdge;
+            }
+        }
+        return false;
     }
 
     @Override
