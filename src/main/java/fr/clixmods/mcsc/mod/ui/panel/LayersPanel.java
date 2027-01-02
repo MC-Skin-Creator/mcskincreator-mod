@@ -8,15 +8,21 @@
 package fr.clixmods.mcsc.mod.ui.panel;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.function.ToIntFunction;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.clixmods.mcsc.mod.accessory.Accessories;
+import fr.clixmods.mcsc.mod.accessory.AccessoryModels;
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
@@ -39,7 +45,9 @@ import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.PanelRail;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
 import fr.clixmods.mcsc.mod.ui.widget.Slider;
+import fr.clixmods.mcsc.mod.ui.widget.Thumbnail;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 
 /**
  * The right column: the stack, with the selected layer's settings under it.
@@ -72,28 +80,28 @@ public class LayersPanel extends Panel {
     private final java.util.function.Consumer<Layer> onPeek;
     private final java.util.function.BiConsumer<ElementLayer, String> onColorRequested;
 
-    private final ScrollPane scroll = new ScrollPane();
-    /** The layer that was selected when the list was last laid out. */
-    private Layer revealed;
-    private final List<PlacedRow> rows = new ArrayList<>();
+    private final RowList stack = new RowList((layer, direction) -> moveLayer((Layer) layer, direction));
+    /** The compartment above the stack: what is worn outside the skin. */
+    private final RowList worn = new RowList((id, direction) -> moveWorn((String) id, direction));
+    private final List<Supplier<List<WornRow>>> wornSources = new ArrayList<>();
+    /** What the sources gave at this revision of the project: asked for by every row, every frame. */
+    private List<WornRow> wornNow = List.of();
+    private int wornRevision = -1;
     /** The header's controls and the settings, none of which scroll. */
     private final List<Element> fixed = new ArrayList<>();
     /** The settings only, so the band they live in can be drawn and clipped on its own. */
     private final List<Element> settings = new ArrayList<>();
 
     private PixelButton foldButton;
-    private int bodyTop;
-    private int bodyHeight;
+    /** Where the two lists' headings stand, when there are two lists. */
+    private int wornTitleY;
+    private int stackTitleY;
     /** The top of the settings band, which is where the scrolling list stops. */
     private int settingsTop;
-    private Layer dragged;
+    /** A layer, or the identifier of a thing worn. */
+    private Object dragged;
     private java.util.function.Consumer<Layer> onChosen = layer -> { };
     private java.util.function.BiConsumer<String, String> onAccessoryColor = (slot, key) -> { };
-    /** The place whose 3D accessory is being chosen. */
-    private String place = Accessories.HAT;
-
-    private record PlacedRow(LayerRow row, int contentY) {
-    }
 
     public LayersPanel(SkinProject project,
                        Function<Layer, LayerPicture> pictures, History history,
@@ -112,6 +120,16 @@ public class LayersPanel extends Panel {
         this.onImportRequested = onImportRequested;
         this.onPeek = onPeek;
         this.onColorRequested = onColorRequested;
+        addWorn(this::accessoryRows);
+    }
+
+    /**
+     * Adds rows to the compartment above the layers, after the ones already there until the
+     * player orders them otherwise.
+     */
+    public void addWorn(Supplier<List<WornRow>> rows) {
+        this.wornSources.add(rows);
+        this.wornRevision = -1;
     }
 
     /** Told of a layer chosen in the list by hand, once it is the selected one. */
@@ -127,7 +145,8 @@ public class LayersPanel extends Panel {
     @Override
     public void layout(Canvas canvas) {
         clearChildren();
-        this.rows.clear();
+        this.stack.clear();
+        this.worn.clear();
         this.settings.clear();
         this.fixed.clear();
 
@@ -216,17 +235,32 @@ public class LayersPanel extends Panel {
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD;
 
         int bottom = this.y + this.height - Metrics.PANEL_INSET;
-        int available = Math.max(0, bottom - cursorY);
-        // The list keeps at least one row whatever the settings want, and the settings
+        List<WornRow> worn = wornRows();
+        int heading = worn.isEmpty() ? 0 : canvas.smallLineHeight() + Metrics.PAD_TIGHT;
+        int available = Math.max(0, bottom - cursorY - heading * 2);
+        // Each list keeps at least one row whatever the settings want, and the settings
         // take what is left over. At the sizes the editor gives itself this never
-        // bites; the clamp is what stops it ever biting the list instead.
-        int band = Math.min(settingsHeight(canvas), Math.max(0, available - Metrics.LAYER_ROW));
-
-        this.bodyTop = cursorY;
-        this.bodyHeight = Math.max(0, available - band);
+        // bites; the clamp is what stops it ever biting the lists instead.
+        int floor = worn.isEmpty() ? Metrics.LAYER_ROW : Metrics.LAYER_ROW * 2;
+        int band = Math.min(settingsHeight(canvas), Math.max(0, available - floor));
         this.settingsTop = bottom - band;
 
-        layoutStack(canvas, left, right);
+        // What is worn takes what it needs and no more than its share: past that it
+        // scrolls, and the layers keep their place.
+        int room = Math.max(0, available - band);
+        int wornHeight = Math.min(worn.size() * RowList.STEP, Math.max(Metrics.LAYER_ROW, room * 2 / 5));
+        if (!worn.isEmpty()) {
+            this.wornTitleY = cursorY;
+            this.worn.lay(worn.stream().map(this::wornRow).toList(), left, right, cursorY + heading,
+                    Math.min(wornHeight, room), this.project.selectedWorn());
+            cursorY += heading + Math.min(wornHeight, room);
+            this.stackTitleY = cursorY;
+            cursorY += heading;
+            room -= Math.min(wornHeight, room);
+        }
+        // Topmost first, the whole stack in the order it is composed in.
+        this.stack.lay(this.project.displayOrder().stream().map(this::layerRow).toList(),
+                left, right, cursorY, room, this.project.selected());
         layoutSettings(canvas, left, right);
         // The band is clipped when it is drawn, so it is clipped for the pointer too:
         // on a window too short to hold every setting, the ones that fell off the
@@ -237,72 +271,97 @@ public class LayersPanel extends Panel {
     }
 
     /**
-     * The 3D accessories, beside the player model and not in the stack: they are no layers,
-     * and nothing in the stack can go over or under them. One line for the place, which says
-     * what is worn in each, and one for what to wear there, with a swatch per colour. Two
-     * lines whatever is worn: the stack below does not jump.
+     * Puts a 3D accessory on. Only that: once worn it has a row of its own above the layers,
+     * and its colours are in the settings. Choosing another one of the same place replaces it.
      */
     private int layoutAccessories(int left, int top, int right) {
-        int line = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
-        Dropdown<String> places = new Dropdown<>(Accessories.SLOTS, this::placeName, () -> this.place,
-                chosen -> {
-                    this.place = chosen;
-                    this.relayout.run();
-                },
-                chosen -> true);
-        places.withTooltip(Component.translatable("accessory.mcskincreator.tooltip"));
-        places.setBounds(left, top, right - left, Metrics.BUTTON_HEIGHT_COMPACT);
-        places.inScreen(this.y + this.height);
-        this.fixed.add(addChild(places));
-        layoutWorn(this.place, left, top + line, right);
-        return line * 2;
-    }
-
-    /** "Back: Cape", so that the closed menu and the open one both tell what is worn. */
-    private Component placeName(String slot) {
-        WornAccessory worn = this.project.accessory(slot);
-        return Component.translatable("accessory.mcskincreator.place",
-                Component.translatable("accessory.mcskincreator.slot." + slot),
-                ColorWindow.accessoryName(worn == null ? null : worn.id()));
-    }
-
-    private void layoutWorn(String slot, int left, int top, int right) {
-        WornAccessory worn = this.project.accessory(slot);
-        List<String> keys = worn == null ? List.of()
-                : List.copyOf(Accessories.byId(worn.id()).colors().keySet());
-        int step = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
-
-        List<Accessories.Accessory> choices = new ArrayList<>();
-        choices.add(null);
-        choices.addAll(Accessories.in(slot));
-        Dropdown<Accessories.Accessory> choice = new Dropdown<>(choices,
-                one -> ColorWindow.accessoryName(one == null ? null : one.id()),
-                () -> {
-                    WornAccessory now = this.project.accessory(slot);
-                    return now == null ? null : Accessories.byId(now.id());
-                },
+        Dropdown<Accessories.Accessory> add = new Dropdown<>(
+                Accessories.SLOTS.stream().flatMap(slot -> Accessories.in(slot).stream()).toList(),
+                one -> one == null ? Component.translatable("accessory.mcskincreator.add")
+                        : Component.translatable("accessory.mcskincreator.place",
+                                placeName(one.slot()), ColorWindow.accessoryName(one.id())),
+                () -> null,
                 one -> {
                     this.history.record();
-                    this.project.setAccessory(slot, one == null ? null : WornAccessory.of(one));
+                    this.project.setAccessory(one.slot(), WornAccessory.of(one));
+                    this.project.selectWorn(one.id());
                     this.relayout.run();
                 },
                 one -> true);
-        choice.withTooltip(Component.translatable("accessory.mcskincreator.tooltip"));
-        choice.setBounds(left, top, right - left - keys.size() * step, Metrics.BUTTON_HEIGHT_COMPACT);
-        choice.inScreen(this.y + this.height);
-        this.fixed.add(addChild(choice));
+        add.withTooltip(Component.translatable("accessory.mcskincreator.tooltip"));
+        add.setBounds(left, top, right - left, Metrics.BUTTON_HEIGHT_COMPACT);
+        add.inScreen(this.y + this.height);
+        this.fixed.add(addChild(add));
+        return Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+    }
 
-        for (int index = 0; index < keys.size(); index++) {
-            String key = keys.get(index);
-            ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName(key), () -> {
-                WornAccessory now = this.project.accessory(slot);
-                Integer rgb = now == null ? null : now.colors().get(key);
-                return rgb == null ? 0 : rgb;
-            }, () -> this.onAccessoryColor.accept(slot, key));
-            swatch.setBounds(right - (keys.size() - index) * step + Metrics.SEGMENT_GAP, top,
-                    Metrics.BUTTON_HEIGHT_COMPACT, Metrics.BUTTON_HEIGHT_COMPACT);
-            this.fixed.add(addChild(swatch));
+    private static Component placeName(String slot) {
+        return Component.translatable("accessory.mcskincreator.slot." + slot);
+    }
+
+    /** The first of the sources: the project's 3D accessories. */
+    private List<WornRow> accessoryRows() {
+        return this.project.accessories().stream().map(this::accessoryRow).toList();
+    }
+
+    private WornRow accessoryRow(WornAccessory worn) {
+        Accessories.Accessory accessory = Accessories.byId(worn.id());
+        String slot = accessory.slot();
+        return new WornRow(worn.id(), ColorWindow.accessoryName(worn.id()), placeName(slot), worn.visible(),
+                () -> AccessoryModels.picture(worn),
+                () -> this.project.setAccessory(slot, worn.withVisible(!worn.visible())),
+                () -> this.project.setAccessory(slot, null),
+                worn.colors(), key -> this.onAccessoryColor.accept(slot, key),
+                () -> this.project.setAccessory(slot,
+                        new WornAccessory(worn.id(), worn.visible(), accessory.colors())));
+    }
+
+    /** What is worn outside the skin, in the order that was chosen. */
+    private List<WornRow> wornRows() {
+        List<String> order = this.project.wornOrder();
+        List<WornRow> rows = new ArrayList<>(plainRows());
+        rows.sort(Comparator.comparingInt(row -> {
+            int at = order.indexOf(row.id());
+            return at < 0 ? order.size() : at;
+        }));
+        return rows;
+    }
+
+    /** The same, as they come. */
+    private List<WornRow> plainRows() {
+        if (this.wornRevision != this.project.revision()) {
+            this.wornRevision = this.project.revision();
+            this.wornNow = this.wornSources.stream().flatMap(source -> source.get().stream()).toList();
         }
+        return this.wornNow;
+    }
+
+    /** The selected row of the compartment as it is now, or null. */
+    private WornRow selectedWorn() {
+        String id = this.project.selectedWorn();
+        return id == null ? null : wornRow(id, null);
+    }
+
+    private WornRow wornRow(String id, WornRow gone) {
+        return plainRows().stream().filter(row -> row.id().equals(id)).findFirst().orElse(gone);
+    }
+
+    private boolean moveWorn(String id, int direction) {
+        List<String> order = new ArrayList<>(wornRows().stream().map(WornRow::id).toList());
+        int from = order.indexOf(id);
+        int to = from - direction;
+        if (from < 0 || to < 0 || to >= order.size()) {
+            return false;
+        }
+        Collections.swap(order, from, to);
+        // Written down only when it says something: the plain order needs no field.
+        boolean plain = order.equals(plainRows().stream().map(WornRow::id).toList());
+        this.project.setWornOrder(plain ? null : order);
+        return true;
+    }
+
+    private boolean moveLayer(Layer layer, int direction) {
+        return this.project.move(layer, direction);
     }
 
     private static String modelLabelKey(SkinModel kind) {
@@ -311,44 +370,140 @@ public class LayersPanel extends Panel {
                 : "model.mcskincreator.classic";
     }
 
-    private void layoutStack(Canvas canvas, int left, int right) {
-        // The rail's gutter is only taken when there is a rail. This list is a handful
-        // of rows and they are the width of the column, so reserving a gutter that is
-        // never used left a strip of nothing down the right of every one of them — and
-        // unlike the element grid, a stack of rows changing width by nine pixels when
-        // it overflows is not something anybody notices.
-        int gutter = stackHeight() > this.bodyHeight
-                ? ScrollPane.BAR_WIDTH + Metrics.PAD_TIGHT : 0;
-        int rowWidth = right - left - gutter;
-        int cursorY = 0;
-        int selectedY = -1;
-
-        // Topmost first, the whole stack in the order it is composed in.
-        for (Layer layer : this.project.displayOrder()) {
-            LayerRow row = new LayerRow(layer,
-                    () -> this.pictures.apply(layer),
-                    this.project::selected,
-                    this::select, this::toggleVisible, this::duplicate, this::remove,
-                    this::grab, this.onPeek);
-            row.setBounds(left, cursorY, rowWidth, Metrics.LAYER_ROW);
-            this.rows.add(new PlacedRow(addChild(row), cursorY));
-            if (layer == this.project.selected()) {
-                selectedY = cursorY;
+    private LayerRow layerRow(Layer layer) {
+        return addChild(new LayerRow(layer, new LayerRow.Subject() {
+            @Override
+            public Component name() {
+                return layer.name();
             }
-            cursorY += Metrics.LAYER_ROW + Metrics.SEGMENT_GAP;
-        }
-        this.scroll.setContent(cursorY, this.bodyHeight);
-        // A layer lands above the selected one, which can be far down a long stack. Only
-        // when the selection changes: the wheel is free to leave it afterwards.
-        if (selectedY >= 0 && this.project.selected() != this.revealed) {
-            this.scroll.reveal(selectedY, Metrics.LAYER_ROW);
-        }
-        this.revealed = this.project.selected();
+
+            /** Category, and the opacity when it is not full — nothing else fits, or needs to. */
+            @Override
+            public Component subtitle() {
+                return layer.opacity() >= 100 ? layer.categoryName()
+                        : Component.translatable("layer.mcskincreator.subtitle", layer.categoryName(), layer.opacity());
+            }
+
+            @Override
+            public boolean visible() {
+                return layer.visible();
+            }
+
+            @Override
+            public boolean selected() {
+                return LayersPanel.this.project.selected() == layer;
+            }
+
+            // The layer's own crop, the same one the library tile used. Asking for the
+            // whole body here drew the middle fifteen rows of it — the torso — so every
+            // hat, every pair of eyes and every hairstyle came out blank.
+            @Override
+            public void picture(Canvas canvas, int x, int y, int side) {
+                LayerPicture picture = LayersPanel.this.pictures.apply(layer);
+                if (picture != null) {
+                    Thumbnail.draw(canvas, picture.sprites(), picture.index(), layer.thumbCrop(), x, y, side, side);
+                }
+            }
+
+            @Override
+            public void select() {
+                LayersPanel.this.select(layer);
+            }
+
+            @Override
+            public void toggleVisible() {
+                LayersPanel.this.toggleVisible(layer);
+            }
+
+            @Override
+            public void remove() {
+                LayersPanel.this.remove(layer);
+            }
+
+            @Override
+            public void grab() {
+                LayersPanel.this.grab(layer);
+            }
+
+            @Override
+            public void peek(boolean over) {
+                LayersPanel.this.onPeek.accept(over ? layer : null);
+            }
+
+            @Override
+            public Runnable duplicate() {
+                return () -> LayersPanel.this.duplicate(layer);
+            }
+        }));
     }
 
-    /** How tall the stack will come out, worked out before anything is placed. */
-    private int stackHeight() {
-        return this.project.layers().size() * (Metrics.LAYER_ROW + Metrics.SEGMENT_GAP);
+    private LayerRow wornRow(WornRow worn) {
+        return addChild(new LayerRow(worn.id(), new LayerRow.Subject() {
+            /** As it is now: a colour being dragged changes it without laying the panel out again. */
+            private WornRow now() {
+                return LayersPanel.this.wornRow(worn.id(), worn);
+            }
+
+            @Override
+            public Component name() {
+                return now().name();
+            }
+
+            @Override
+            public Component subtitle() {
+                return now().subtitle();
+            }
+
+            @Override
+            public boolean visible() {
+                return now().visible();
+            }
+
+            @Override
+            public boolean selected() {
+                return worn.id().equals(LayersPanel.this.project.selectedWorn());
+            }
+
+            @Override
+            public void picture(Canvas canvas, int x, int y, int side) {
+                Identifier picture = now().picture().get();
+                if (picture != null) {
+                    canvas.blit(picture, x, y, side, side, 0, 0, side, side, side, side);
+                }
+            }
+
+            @Override
+            public void select() {
+                LayersPanel.this.project.selectWorn(worn.id());
+                LayersPanel.this.relayout.run();
+            }
+
+            @Override
+            public void toggleVisible() {
+                change(now().toggle());
+            }
+
+            @Override
+            public void remove() {
+                change(now().remove());
+                if (selected()) {
+                    LayersPanel.this.project.select(null);
+                    LayersPanel.this.relayout.run();
+                }
+            }
+
+            @Override
+            public void grab() {
+                LayersPanel.this.grab(worn.id());
+            }
+        }));
+    }
+
+    /** One undoable change to what is worn. Its rows are remade: they hold what they show. */
+    private void change(Runnable change) {
+        this.history.record();
+        change.run();
+        this.relayout.run();
     }
 
     /**
@@ -356,6 +511,11 @@ public class LayersPanel extends Panel {
      * swatches when the element has any, and a button.
      */
     private int settingsHeight(Canvas canvas) {
+        WornRow worn = selectedWorn();
+        if (worn != null) {
+            return 1 + Metrics.PAD_TIGHT + canvas.smallLineHeight() + Metrics.PAD_TIGHT
+                    + swatchesHeight(worn.colors().size()) + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+        }
         if (this.project.isEmpty()) {
             // No layers, so nothing to select and nothing to say about a selection. The
             // list's own empty state already says what to do.
@@ -395,6 +555,14 @@ public class LayersPanel extends Panel {
 
     /** The settings of the selected layer, pinned at the foot of the column. */
     private void layoutSettings(Canvas canvas, int left, int right) {
+        WornRow worn = selectedWorn();
+        if (worn != null) {
+            int top = this.settingsTop + 1 + Metrics.PAD_TIGHT + canvas.smallLineHeight() + Metrics.PAD_TIGHT;
+            top += layoutSwatches(List.copyOf(worn.colors().keySet()), left, top,
+                    key -> wornRow(worn.id(), worn).colors().get(key), worn.onColor());
+            layoutReset(canvas, left, top, right - left, () -> change(worn.reset()));
+            return;
+        }
         Layer layer = this.project.selected();
         if (layer == null) {
             // Nothing to set, so nothing is laid out: the band says why in its own place.
@@ -418,31 +586,40 @@ public class LayersPanel extends Panel {
         // One swatch per key the element declares, and only those: the server recolours
         // by these keys and has nothing to apply another to. An element with none shows
         // no row at all rather than an empty one.
-        List<String> keys = colorKeys(layer);
+        cursorY += layoutSwatches(colorKeys(layer), left, cursorY,
+                // Only an element has keys, so there is one here.
+                key -> ((ElementLayer) layer).color(key),
+                key -> this.onColorRequested.accept((ElementLayer) layer, key));
+        layoutReset(canvas, left, cursorY, width, () -> {
+            this.history.record();
+            layer.resetAdjustments();
+            this.project.touch();
+        });
+    }
+
+    /** @return the room they took */
+    private int layoutSwatches(List<String> keys, int left, int top, ToIntFunction<String> color,
+                               Consumer<String> onPressed) {
         int perRow = swatchesPerRow();
+        int step = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
         for (int index = 0; index < keys.size(); index++) {
             String key = keys.get(index);
-            // Only an element has keys, so there is one here.
-            ElementLayer element = (ElementLayer) layer;
-            ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName(key), () -> element.color(key),
-                    () -> this.onColorRequested.accept(element, key));
-            int step = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
-            swatch.setBounds(left + (index % perRow) * step, cursorY + (index / perRow) * step,
+            ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName(key), () -> color.applyAsInt(key),
+                    () -> onPressed.accept(key));
+            swatch.setBounds(left + (index % perRow) * step, top + (index / perRow) * step,
                     Metrics.BUTTON_HEIGHT_COMPACT, Metrics.BUTTON_HEIGHT_COMPACT);
             this.settings.add(addChild(swatch));
             this.fixed.add(swatch);
         }
-        cursorY += swatchesHeight(keys.size());
+        return swatchesHeight(keys.size());
+    }
 
+    private void layoutReset(Canvas canvas, int left, int top, int width, Runnable onPressed) {
         PixelButton reset = new PixelButton(Component.translatable("gui.mcskincreator.reset_colors"),
-                PixelButton.Style.NORMAL, () -> {
-                    this.history.record();
-                    layer.resetAdjustments();
-                    this.project.touch();
-                });
+                PixelButton.Style.NORMAL, onPressed);
         reset.withTooltip(Component.translatable("gui.mcskincreator.reset_colors.tooltip"));
         reset.fitWithin(canvas, width);
-        reset.setBounds(left, cursorY, width, Metrics.BUTTON_HEIGHT_COMPACT);
+        reset.setBounds(left, top, width, Metrics.BUTTON_HEIGHT_COMPACT);
         this.settings.add(addChild(reset));
         this.fixed.add(reset);
     }
@@ -492,10 +669,10 @@ public class LayersPanel extends Panel {
         this.relayout.run();
     }
 
-    private void grab(Layer layer) {
-        this.dragged = layer;
+    private void grab(Object item) {
+        this.dragged = item;
         // One snapshot for the whole drag, taken before the first swap.
-        this.history.beginGesture(layer);
+        this.history.beginGesture(item);
     }
 
     @Override
@@ -515,23 +692,20 @@ public class LayersPanel extends Panel {
         int railRight = right - ScrollPane.BAR_WIDTH - Metrics.PAD_TIGHT;
 
         place();
-        canvas.pushScissor(left, this.bodyTop, right - left, this.bodyHeight);
-
-        if (this.rows.isEmpty()) {
+        if (!this.worn.isEmpty()) {
+            canvas.textSmall(heading("accessory.mcskincreator.title"), left, this.wornTitleY, Palette.INK_MUTED);
+            this.worn.draw(paint, left, right);
+            canvas.textSmall(heading("panel.mcskincreator.layers"), left, this.stackTitleY, Palette.INK_MUTED);
+        }
+        if (this.stack.isEmpty()) {
             // One sentence, not two. With no layers there is nothing to select either,
             // so "choose a layer to adjust it" says the same thing a second time — and
             // said it in the same place, one on top of the other.
             drawEmptyState(canvas, Component.translatable("empty.mcskincreator.layers"),
-                    left, railRight, this.bodyTop, this.bodyHeight);
+                    left, railRight, this.stack.top(), this.stack.height());
         } else {
-            for (PlacedRow placed : this.rows) {
-                if (onScreen(placed.row())) {
-                    placed.row().draw(paint);
-                }
-            }
+            this.stack.draw(paint, left, right);
         }
-        canvas.popScissor();
-        this.scroll.drawBar(canvas, right, this.bodyTop, this.bodyHeight);
 
         // Its own band, and clipped to it: the settings are drawn after the list and
         // must never be able to reach into it, whatever the column's height turned out
@@ -549,7 +723,8 @@ public class LayersPanel extends Panel {
     private void drawSettings(Paint paint, int left, int right, int top) {
         Canvas canvas = paint.canvas();
         Layer layer = this.project.selected();
-        if (layer == null) {
+        WornRow worn = selectedWorn();
+        if (layer == null && worn == null) {
         // The list runs under this band rather than stopping at it, so the band needs a
         // hard edge. A row cut off by a grey hairline alone reads as a broken row; cut
         // off by black, it reads as a row that carries on underneath.
@@ -579,7 +754,7 @@ public class LayersPanel extends Panel {
         int titleWidth = canvas.smallTextWidth(title);
         int nameRoom = Math.max(0, right - left - titleWidth - Metrics.PAD_TIGHT);
         canvas.textSmall(Component.literal(Marquee.cutSmall(
-                        canvas, layer.name().getString(), nameRoom)),
+                        canvas, (worn == null ? layer.name() : worn.name()).getString(), nameRoom)),
                 left + titleWidth + Metrics.PAD_TIGHT, titleY, Palette.INK);
 
         for (Element element : this.settings) {
@@ -601,20 +776,14 @@ public class LayersPanel extends Panel {
                 width, Palette.INK_MUTED);
     }
 
-    /** Moves the rows to where the offset now puts them. */
-    private void place() {
-        int offset = this.bodyTop - this.scroll.offset();
-        for (PlacedRow placed : this.rows) {
-            LayerRow row = placed.row();
-            row.setBounds(row.x(), offset + placed.contentY(), row.width(), row.height());
-            row.clipTo(this.x, this.bodyTop, this.width, this.bodyHeight);
-            row.setDragging(this.dragged == row.layer());
-        }
+    private static Component heading(String key) {
+        return Component.literal(Component.translatable(key).getString().toUpperCase(Locale.ROOT));
     }
 
-    private boolean onScreen(Element element) {
-        return element.y() + element.height() > this.bodyTop
-                && element.y() < this.bodyTop + this.bodyHeight;
+    /** Moves the rows to where the offsets now put them. */
+    private void place() {
+        this.worn.place(this.x, this.width, this.dragged);
+        this.stack.place(this.x, this.width, this.dragged);
     }
 
     /** Everything clickable, rows scrolled out of the band excluded. */
@@ -624,20 +793,19 @@ public class LayersPanel extends Panel {
             return targets;
         }
         place();
-        for (PlacedRow placed : this.rows) {
-            if (onScreen(placed.row())) {
-                targets.add(placed.row());
-            }
-        }
+        targets.addAll(this.worn.shown());
+        targets.addAll(this.stack.shown());
         return targets;
     }
 
     @Override
     public boolean scroll(double mouseX, double mouseY, double amount) {
-        if (!inBody(mouseX, mouseY, this.bodyTop, this.bodyHeight)) {
-            return false;
+        for (RowList list : List.of(this.worn, this.stack)) {
+            if (inBody(mouseX, mouseY, list.top(), list.height())) {
+                return list.wheel(mouseY, amount);
+            }
         }
-        return this.scroll.scroll(amount);
+        return false;
     }
 
     @Override
@@ -645,8 +813,8 @@ public class LayersPanel extends Panel {
         if (folded() || button != InputConstants.MOUSE_BUTTON_LEFT) {
             return false;
         }
-        return this.scroll.barMouseDown(mouseX, mouseY,
-                contentRight(), this.bodyTop, this.bodyHeight);
+        return this.worn.barDown(mouseX, mouseY, contentRight())
+                || this.stack.barDown(mouseX, mouseY, contentRight());
     }
 
     /**
@@ -655,27 +823,18 @@ public class LayersPanel extends Panel {
      */
     @Override
     public void mouseDrag(double mouseX, double mouseY, double dragX, double dragY, int button) {
-        this.scroll.barMouseDrag(mouseY, this.bodyTop, this.bodyHeight);
-        if (this.dragged == null) {
-            return;
-        }
-        for (PlacedRow placed : this.rows) {
-            if (placed.row().layer() != this.dragged) {
-                continue;
-            }
-            int centre = placed.row().y() + placed.row().height() / 2;
-            if (mouseY < centre - Metrics.LAYER_ROW / 2 && this.project.move(this.dragged, 1)) {
-                this.relayout.run();
-            } else if (mouseY > centre + Metrics.LAYER_ROW / 2 && this.project.move(this.dragged, -1)) {
-                this.relayout.run();
-            }
-            return;
+        this.worn.barDrag(mouseY);
+        this.stack.barDrag(mouseY);
+        if (this.dragged != null
+                && (this.dragged instanceof Layer ? this.stack : this.worn).drag(this.dragged, mouseY)) {
+            this.relayout.run();
         }
     }
 
     @Override
     public void mouseUp(double mouseX, double mouseY, int button) {
-        this.scroll.barMouseUp();
+        this.worn.barUp();
+        this.stack.barUp();
         if (this.dragged != null) {
             this.dragged = null;
             this.history.endGesture();

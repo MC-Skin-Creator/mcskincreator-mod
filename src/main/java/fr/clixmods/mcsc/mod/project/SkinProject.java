@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import fr.clixmods.mcsc.mod.accessory.Accessories;
@@ -41,9 +43,13 @@ public final class SkinProject {
     /** The skin a new project starts from: plain, shade A. */
     public static final String DEFAULT_SKIN = "skin-uni";
 
+    /** The document's field for the order of what is worn outside the skin. */
+    private static final String ORDER = "accessoryOrder";
+
     private final List<Layer> layers = new ArrayList<>();
     private SkinModel model = SkinModel.WIDE;
     private Layer selected;
+    private String selectedWorn;
     private int revision;
     /** What the project's document said that the mod has no use for. Never written into. */
     private JsonObject extras = new JsonObject();
@@ -83,10 +89,10 @@ public final class SkinProject {
         return WornAccessory.read(this.extras);
     }
 
-    /** What the character can be seen wearing in {@code slot}, or null. */
+    /** What is worn in {@code slot}, seen or hidden, or null. */
     public WornAccessory accessory(String slot) {
         for (WornAccessory worn : accessories()) {
-            if (worn.visible() && slot.equals(Accessories.byId(worn.id()).slot())) {
+            if (slot.equals(Accessories.byId(worn.id()).slot())) {
                 return worn;
             }
         }
@@ -95,7 +101,13 @@ public final class SkinProject {
 
     /** @param worn null takes off the one there is in {@code slot} */
     public void setAccessory(String slot, WornAccessory worn) {
+        WornAccessory before = accessory(slot);
         this.extras = WornAccessory.put(this.extras, slot, worn);
+        List<String> order = wornOrder();
+        if (before != null && worn != null && order.contains(before.id()) && !before.id().equals(worn.id())) {
+            order.replaceAll(id -> id.equals(before.id()) ? worn.id() : id);
+            setWornOrder(order);
+        }
         touch();
     }
 
@@ -104,7 +116,49 @@ public final class SkinProject {
     }
 
     public void select(Layer layer) {
+        choose(layer);
+    }
+
+    private void choose(Layer layer) {
         this.selected = layer;
+        this.selectedWorn = null;
+    }
+
+    /** What is selected outside the layers, by its identifier, or null: one selection for both. */
+    public String selectedWorn() {
+        return this.selectedWorn;
+    }
+
+    /** Selects what is worn outside the skin: a 3D accessory, and whatever else has a row there. */
+    public void selectWorn(String id) {
+        choose(null);
+        this.selectedWorn = id;
+    }
+
+    /** The order chosen for what is worn outside the skin, by identifiers, topmost first. */
+    public List<String> wornOrder() {
+        List<String> order = new ArrayList<>();
+        if (this.extras.get(ORDER) instanceof JsonArray array) {
+            for (JsonElement id : array) {
+                if (id.isJsonPrimitive() && !order.contains(id.getAsString())) {
+                    order.add(id.getAsString());
+                }
+            }
+        }
+        return order;
+    }
+
+    /** @param order null for none of its own, which is how the document says "as they come" */
+    public void setWornOrder(List<String> order) {
+        JsonObject copy = this.extras.deepCopy();
+        copy.remove(ORDER);
+        if (order != null) {
+            JsonArray array = new JsonArray();
+            order.forEach(array::add);
+            copy.add(ORDER, array);
+        }
+        this.extras = copy;
+        touch();
     }
 
     public boolean isEmpty() {
@@ -141,7 +195,7 @@ public final class SkinProject {
         this.layers.removeIf(existing -> existing instanceof ElementLayer element
                 && element.categoryId().equals(category.id()));
         this.layers.add(0, layer);
-        this.selected = layer;
+        choose(layer);
         touch();
         return layer;
     }
@@ -156,7 +210,7 @@ public final class SkinProject {
             return false;
         }
         this.layers.add(layer);
-        this.selected = layer;
+        choose(layer);
         touch();
         return true;
     }
@@ -172,7 +226,7 @@ public final class SkinProject {
         }
         int below = this.layers.indexOf(this.selected);
         this.layers.add(below < 0 ? this.layers.size() : below + 1, layer);
-        this.selected = layer;
+        choose(layer);
         touch();
         return true;
     }
@@ -226,7 +280,7 @@ public final class SkinProject {
                     .orElse(null);
             if (item != null && model.kind() == CatalogModel.Kind.MODEL) {
                 // A model keeps its own order, even past a skin that went to the bottom.
-                this.selected = null;
+                choose(null);
             }
             ElementLayer layer = item == null ? null : add(category, item, languageCode);
             if (layer != null) {
@@ -242,7 +296,7 @@ public final class SkinProject {
     public void replaceLayers(List<? extends Layer> stack) {
         this.layers.clear();
         this.layers.addAll(stack);
-        this.selected = stack.isEmpty() ? null : stack.get(stack.size() - 1);
+        choose(stack.isEmpty() ? null : stack.get(stack.size() - 1));
         touch();
     }
 
@@ -269,14 +323,14 @@ public final class SkinProject {
             for (CatalogItem item : category.items()) {
                 if (item.id().equals(DEFAULT_SKIN)) {
                     add(category, item, languageCode);
-                    this.selected = null;
+                    choose(null);
                     return;
                 }
             }
         }
         if (fallback != null) {
             add(fallback, fallback.items().get(0), languageCode);
-            this.selected = null;
+            choose(null);
         }
         touch();
     }
@@ -284,7 +338,7 @@ public final class SkinProject {
     public void remove(Layer layer) {
         if (this.layers.remove(layer)) {
             if (this.selected == layer) {
-                this.selected = null;
+                choose(null);
             }
             touch();
         }
@@ -298,7 +352,7 @@ public final class SkinProject {
         }
         Layer copy = layer.duplicate();
         this.layers.add(index + 1, copy);
-        this.selected = copy;
+        choose(copy);
         touch();
         return copy;
     }
@@ -324,7 +378,7 @@ public final class SkinProject {
 
     public void clear() {
         this.layers.clear();
-        this.selected = null;
+        choose(null);
         this.extras = new JsonObject();
         touch();
     }
@@ -353,7 +407,7 @@ public final class SkinProject {
                 selectedIndex = i;
             }
         }
-        return new Snapshot(copies, this.model, selectedIndex, this.extras);
+        return new Snapshot(copies, this.model, selectedIndex, this.selectedWorn, this.extras);
     }
 
     public void restore(Snapshot snapshot) {
@@ -366,6 +420,7 @@ public final class SkinProject {
         this.selected = snapshot.selectedIndex() >= 0 && snapshot.selectedIndex() < this.layers.size()
                 ? this.layers.get(snapshot.selectedIndex())
                 : null;
+        this.selectedWorn = this.selected == null ? snapshot.selectedWorn() : null;
         touch();
     }
 
@@ -380,6 +435,7 @@ public final class SkinProject {
     }
 
     /** An immutable copy of the whole project. */
-    public record Snapshot(List<Layer> layers, SkinModel model, int selectedIndex, JsonObject extras) {
+    public record Snapshot(List<Layer> layers, SkinModel model, int selectedIndex, String selectedWorn,
+                           JsonObject extras) {
     }
 }

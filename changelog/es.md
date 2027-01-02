@@ -4,7 +4,7 @@
 
 ### Novedades
 - Añadidos los sombreros en 3D: un gorro navideño, un sombrero de duende y unos cuernos de reno, puestos encima de la skin. Elige uno y sus colores encima de las capas; cuando aplicas la skin lo ves en ti dentro del juego, pero los demás jugadores no.
-- Añadidos accesorios 3D que se mueven: orejas de gato y de conejo, una capa, alas de plumas y de murciélago, colas de zorro y de gato, uno en cada lugar y cada cual con sus colores. La capa se levanta al correr, la cola se balancea, las alas se abren al caer; los sombreros también se mueven.
+- Añadidos accesorios 3D que se mueven: orejas de gato y de conejo, una capa, alas de plumas y de murciélago, colas de zorro y de gato, uno en cada lugar y cada cual con sus colores. La capa se levanta al correr, la cola se balancea, las alas se abren al caer; los sombreros también se mueven. Tienen sus propias filas encima de las capas, que se mueven, se ocultan y se colorean como una capa.
 - Añadidos los cuatro estilos del sitio encima de la biblioteca y en *Modelos*: *Clásico*, *Bare Bones*, *Degradado* y *Degradado +*. Los elementos, los conjuntos, los modelos y la búsqueda siguen el que elijas.
 - Añadida la importación de una skin desde un archivo PNG: suéltalo sobre la ventana del juego con el editor abierto, o ponlo en la carpeta de importación. Se abre como una skin nueva en *Mis skins*, o se coloca como capa encima de la actual.
 - Las skins importadas pueden medir 64 por 64, el formato antiguo de 64 por 32, o ser una versión ampliada de cualquiera de los dos. El editor deduce si los brazos son clásicos o finos, y puedes cambiarlo.

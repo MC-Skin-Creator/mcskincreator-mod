@@ -52,7 +52,7 @@ class WornAccessoryTest {
         SkinProject project = new SkinProject();
         project.setExtras(document("[{\"id\": \"santa-hat\", \"visible\": false}]"));
         assertEquals(1, project.accessories().size());
-        assertNull(project.accessory("hat"));
+        assertFalse(project.accessory("hat").visible());
         assertTrue(WornAccessory.visible(project.accessories()).isEmpty());
     }
 
@@ -104,10 +104,57 @@ class WornAccessoryTest {
             project.setAccessory(Accessories.byId(id).slot(), WornAccessory.of(Accessories.byId(id)));
         }
         project.setAccessory(Accessories.BACK, WornAccessory.of(Accessories.byId("bat-wings")));
-        assertEquals(List.of("santa-hat", "cat-ears", "fox-tail", "bat-wings"),
+        assertEquals(List.of("santa-hat", "cat-ears", "bat-wings", "fox-tail"),
                 project.accessories().stream().map(WornAccessory::id).toList());
         assertTrue(WornAccessory.covers(project.accessories(), Accessories.BACK));
         project.setAccessory(Accessories.BACK, null);
         assertFalse(WornAccessory.covers(project.accessories(), Accessories.BACK));
+    }
+
+    @Test
+    @DisplayName("the chosen order is kept, follows a replacement, and is undone")
+    void order() {
+        SkinProject project = new SkinProject();
+        History history = new History(project);
+        project.setAccessory(Accessories.HAT, WornAccessory.of(Accessories.byId("santa-hat")));
+        project.setAccessory(Accessories.BACK, WornAccessory.of(Accessories.byId("cape")));
+        assertTrue(project.wornOrder().isEmpty());
+        history.record();
+        project.setWornOrder(List.of("companion", "cape", "santa-hat"));
+        project.setAccessory(Accessories.BACK, WornAccessory.of(Accessories.byId("bat-wings")));
+        assertEquals(List.of("companion", "bat-wings", "santa-hat"), project.wornOrder());
+        history.undo();
+        assertFalse(project.extras().has("accessoryOrder"));
+        project.setWornOrder(null);
+        assertFalse(project.extras().has("accessoryOrder"));
+    }
+
+    @Test
+    @DisplayName("one selection for the layers and for what is worn")
+    void selection() {
+        SkinProject project = new SkinProject();
+        project.setAccessory(Accessories.TAIL, WornAccessory.of(Accessories.byId("fox-tail")));
+        project.selectWorn("fox-tail");
+        assertNull(project.selected());
+        SkinProject.Snapshot kept = project.snapshot();
+        project.select(null);
+        assertNull(project.selectedWorn());
+        project.restore(kept);
+        assertEquals("fox-tail", project.selectedWorn());
+    }
+
+    @Test
+    @DisplayName("every accessory has a picture of its own, with room around it")
+    void pictures() {
+        for (Accessories.Accessory accessory : Accessories.ALL) {
+            byte[] picture = AccessoryPicture.rgba(accessory, accessory.colors());
+            int filled = 0;
+            for (int at = 3; at < picture.length; at += 4) {
+                filled += picture[at] != 0 ? 1 : 0;
+            }
+            int whole = AccessoryPicture.SIZE * AccessoryPicture.SIZE;
+            assertTrue(filled > whole / 20 && filled < whole * 9 / 10, accessory.id() + " " + filled);
+            assertEquals(0, picture[3], accessory.id());
+        }
     }
 }

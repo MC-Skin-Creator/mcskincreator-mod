@@ -38,6 +38,10 @@ public record WornAccessory(String id, boolean visible, Map<String, Integer> col
         return new WornAccessory(accessory.id(), true, accessory.colors());
     }
 
+    public WornAccessory withVisible(boolean visible) {
+        return new WornAccessory(this.id, visible, this.colors);
+    }
+
     public WornAccessory withColor(String key, int rgb) {
         Map<String, Integer> changed = new LinkedHashMap<>(this.colors);
         changed.put(key, rgb & 0xFFFFFF);
@@ -91,13 +95,18 @@ public record WornAccessory(String id, boolean visible, Map<String, Integer> col
      */
     public static JsonObject put(JsonObject document, String slot, WornAccessory chosen) {
         JsonArray entries = new JsonArray();
+        boolean placed = chosen == null;
         for (JsonElement element : entries(document)) {
             Accessories.Accessory accessory = accessory(element);
             if (accessory == null || !accessory.slot().equals(slot)) {
                 entries.add(element.deepCopy());
+            } else if (!placed) {
+                // In the place of the one it replaces, as on the site.
+                entries.add(chosen.json());
+                placed = true;
             }
         }
-        if (chosen != null) {
+        if (!placed) {
             entries.add(chosen.json());
         }
         JsonObject copy = document.deepCopy();

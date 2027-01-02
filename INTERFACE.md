@@ -339,12 +339,12 @@ test measuring which arm ends up inside the skull. Here walking is a walk speed 
 crouching is a boolean, and the game animates it: `scene/ScenePose` sets fields the
 player model already reads.
 
-**The 3D accessories sit under the player model, not in the stack.** They are no layers:
-nothing can go over or under them, and they are not in the file a skin is exported to. So they
-are two dropdowns in the fixed part of the layers panel. The first is the place - hat, ears,
-back, tail - and each of its lines says what is worn there; the second is what to wear in that
-place, with a swatch per colour on the same line. Two lines whatever is worn, so the stack
-does not jump, and the tooltip says who can see them.
+**What is worn outside the skin has its own compartment, above the layers.** It is no layer:
+nothing of it enters the sheet. But it is shown as one - the same `LayerRow`, the same drag, the
+same settings at the foot of the column, and one selection for both lists - and the compartment
+is there only while it holds something. `RowList` is either list; `WornRow` is what the upper
+one shows, and `LayersPanel.addWorn` is how a feature puts its own rows there. The dropdown
+above them only puts an accessory on.
 
 **The wave and the T-pose are the two the game does not have.** Its item poses were looked
 at first: throwing a trident lifts an arm but cannot wave it, and nothing spreads both. So

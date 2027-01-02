@@ -28,6 +28,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 //?} else {
 /*import net.minecraft.client.renderer.RenderType;
 *///?}
+import net.minecraft.resources.Identifier;
 
 /**
  * The accessories as the game draws them: a {@link ModelPart} for each bone, and a texture
@@ -49,6 +50,7 @@ public final class AccessoryModels {
 
     private static final Map<Accessories.Bone, ModelPart> PARTS = new IdentityHashMap<>();
     private static final Map<WornAccessory, ManagedTexture> PAINTED = new LinkedHashMap<>(16, 0.75F, true);
+    private static final Map<WornAccessory, ManagedTexture> PICTURES = new LinkedHashMap<>(16, 0.75F, true);
 
     private AccessoryModels() {
     }
@@ -135,13 +137,31 @@ public final class AccessoryModels {
         }
         ManagedTexture texture = new ManagedTexture("accessory");
         texture.refresh(AccessoryPaint.rgba(accessory, worn.colors()), AccessoryPaint.SIZE, AccessoryPaint.SIZE);
-        PAINTED.put(worn, texture);
-        if (PAINTED.size() > TEXTURES) {
-            Iterator<ManagedTexture> oldest = PAINTED.values().iterator();
+        keep(PAINTED, worn, texture);
+        return texture;
+    }
+
+    /** The accessory alone, as its row shows it. Client thread only: it may upload a texture. */
+    public static Identifier picture(WornAccessory worn) {
+        WornAccessory shown = new WornAccessory(worn.id(), true, worn.colors());
+        ManagedTexture known = PICTURES.get(shown);
+        if (known == null) {
+            known = new ManagedTexture("accessory_picture");
+            known.refresh(AccessoryPicture.rgba(Accessories.byId(worn.id()), worn.colors()),
+                    AccessoryPicture.SIZE, AccessoryPicture.SIZE);
+            keep(PICTURES, shown, known);
+        }
+        return known.id();
+    }
+
+    /** Keeps a texture, and lets go of the one drawn the longest ago when there are too many. */
+    private static void keep(Map<WornAccessory, ManagedTexture> textures, WornAccessory worn, ManagedTexture texture) {
+        textures.put(worn, texture);
+        if (textures.size() > TEXTURES) {
+            Iterator<ManagedTexture> oldest = textures.values().iterator();
             oldest.next().close();
             oldest.remove();
         }
-        return texture;
     }
 
     private static ModelPart bake(Accessories.Bone bone) {

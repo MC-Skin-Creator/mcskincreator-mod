@@ -178,9 +178,9 @@ public class ColorWindow extends SideWindow<Void> {
         }, recent, true);
     }
 
-    /** What a 3D accessory is called; null is the choice of none. */
+    /** What a 3D accessory is called. */
     public static Component accessoryName(String id) {
-        return Component.translatable("accessory.mcskincreator." + (id == null ? "none" : id.replace('-', '_')));
+        return Component.translatable("accessory.mcskincreator." + id.replace('-', '_'));
     }
 
     /** The colour of the brush, which is no part of the project: nothing to undo. */
