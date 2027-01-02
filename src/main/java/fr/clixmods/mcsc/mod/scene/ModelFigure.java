@@ -15,6 +15,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import fr.clixmods.mcsc.mod.accessory.AccessoryModels;
+import fr.clixmods.mcsc.mod.companion.CompanionRender;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -91,7 +92,12 @@ public final class ModelFigure {
             part.render(stack, buffer, FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
         if (state instanceof PosedState posed) {
-            // The player renderer's layer does this on the targets that draw the figure with it.
+            // The player renderer's layers do this on the targets that draw the figure with it.
+            CompanionRender.figure(posed.companion, !posed.accessories.isEmpty(), state.ageInTicks,
+                    state.walkAnimationSpeed, state.hasPose(Pose.SLEEPING), state.swimAmount > 0.5F,
+                    state.isFallFlying, model, state.skin.model() == SkinModel.SLIM, stack,
+                    (part, material) -> part.render(stack, graphics.bufferSource().getBuffer(material),
+                            FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
             model.head.translateAndRotate(stack);
             AccessoryModels.each(posed.accessories, (part, material) -> part.render(stack,
                     graphics.bufferSource().getBuffer(material), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));

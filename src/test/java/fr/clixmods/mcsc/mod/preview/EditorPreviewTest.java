@@ -19,11 +19,16 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 
+import fr.clixmods.mcsc.mod.accessory.Accessories;
+import fr.clixmods.mcsc.mod.accessory.WornAccessory;
+import fr.clixmods.mcsc.mod.companion.Companion;
+import fr.clixmods.mcsc.mod.companion.CompanionModels;
 import fr.clixmods.mcsc.mod.paint.SheetView;
 import fr.clixmods.mcsc.mod.ui.EditorScale;
 import fr.clixmods.mcsc.mod.ui.Element;
@@ -206,6 +211,21 @@ class EditorPreviewTest {
             ImageIO.write(preview.render(960, 540, 2), "png", OUTPUT.resolve(
                     asked == 1 ? "960x540-narrow-columns.png" : "960x540-wide-columns.png").toFile());
         }
+    }
+
+    /** The hat and the companion with their shoulder and their colours, in the narrowest column. */
+    @Test
+    void theHatAndTheCompanionHaveTheirLines() throws IOException {
+        Files.createDirectories(OUTPUT);
+        EditorPreview preview = new EditorPreview()
+                .withCatalog(EditorPreview.sampleCatalog())
+                .withLayers(5);
+        preview.project().setHat(WornAccessory.of(Accessories.byId("santa-hat")));
+        preview.project().setCompanion(Companion.of(CompanionModels.byId("squirrel")));
+        preview.layers().companion().colors(() -> preview.project().companion().dressed(
+                Map.of("main", 0x3A7AB0, "belly", 0xF0E2C8, "accent", 0xB03A5C, "eye", 0)).colors());
+        preview.widths().choose(PanelWidths.Side.LAYERS, 1);
+        ImageIO.write(preview.render(960, 540, 2), "png", OUTPUT.resolve("960x540-companion.png").toFile());
     }
 
     /** The texture drawn on, alone and beside the character, at the sizes that matter. */

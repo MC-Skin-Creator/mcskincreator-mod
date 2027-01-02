@@ -8,6 +8,7 @@
 package fr.clixmods.mcsc.mod.mixin;
 
 import fr.clixmods.mcsc.mod.accessory.AccessoryLayer;
+import fr.clixmods.mcsc.mod.companion.CompanionLayer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -18,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Gives the player renderer one layer more: the 3D accessories.
+ * Gives the player renderer two layers more: the 3D accessories, and the companion.
  *
  * <p>The game adds its own layers - armour, cape, held items - at the end of this
  * constructor, through a protected method, and lets nobody else in. Fabric, NeoForge and
@@ -43,5 +44,6 @@ public abstract class PlayerLayersMixin extends LivingEntityRenderer {
     private void mcskincreator$addAccessories(EntityRendererProvider.Context context, boolean slim,
                                               CallbackInfo info) {
         super.addLayer(new AccessoryLayer((RenderLayerParent) this));
+        super.addLayer(new CompanionLayer((RenderLayerParent) this, slim));
     }
 }

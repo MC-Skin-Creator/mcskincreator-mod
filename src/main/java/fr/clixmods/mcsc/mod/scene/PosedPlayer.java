@@ -104,6 +104,7 @@ public final class PosedPlayer {
                                            boolean playing) {
         PosedState state = new PosedState();
         state.accessories = skin.accessories();
+        state.companion = skin.companion();
         state.skin = GameSkins.figureSkin(skin);
         state.boundingBoxHeight = BOX_HEIGHT;
         state.boundingBoxWidth = BOX_WIDTH;

@@ -12,6 +12,7 @@ import java.util.List;
 
 import fr.clixmods.mcsc.mod.accessory.Accessories;
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
+import fr.clixmods.mcsc.mod.companion.Companion;
 import fr.clixmods.mcsc.mod.catalog.PickedColor;
 import fr.clixmods.mcsc.mod.catalog.Rgb;
 import fr.clixmods.mcsc.mod.paint.Brush;
@@ -175,6 +176,66 @@ public class ColorWindow extends SideWindow<Void> {
                 return accessoryName(opened.id()).getString();
             }
         }, recent, true);
+    }
+
+    /**
+     * One key of the companion. Its original colour is the skin's, and going back to it makes
+     * the companion follow the skin again.
+     *
+     * @param skin the colours the skin in progress gives
+     */
+    public static ColorWindow ofCompanion(SkinProject project, History history, String key,
+                                          java.util.function.Supplier<java.util.Map<String, Integer>> skin,
+                                          RecentColors recent) {
+        int original = skin.get().get(key);
+        Companion opened = project.companion();
+        return new ColorWindow(new Target() {
+            private boolean recorded;
+
+            @Override
+            public int color() {
+                Companion companion = project.companion();
+                return (companion == null ? opened : companion).colors().getOrDefault(key, original);
+            }
+
+            @Override
+            public void set(int rgb) {
+                Companion companion = project.companion();
+                if (companion == null) {
+                    return;
+                }
+                if (!this.recorded) {
+                    this.recorded = true;
+                    history.record();
+                }
+                project.setCompanion(companion.withColor(key, rgb == original ? null : Integer.valueOf(rgb)));
+            }
+
+            @Override
+            public Integer original() {
+                return original;
+            }
+
+            @Override
+            public String originalKey() {
+                return "companion.mcskincreator.color_of_skin";
+            }
+
+            @Override
+            public Component name() {
+                return keyName(key);
+            }
+
+            @Override
+            public String owner() {
+                return companionName(opened.id()).getString();
+            }
+        }, recent, true);
+    }
+
+    /** What a companion is called; null is the choice of none. */
+    public static Component companionName(String id) {
+        return Component.translatable("companion.mcskincreator." + (id == null ? "none" : id));
     }
 
     /** What a 3D accessory is called; null is the choice of none. */
