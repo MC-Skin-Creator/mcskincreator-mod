@@ -533,7 +533,7 @@ embers around the player of this client. They are not the game's particles, whic
 in the world and would need a registry entry on four loaders: `ParticleMotion` works out
 where each one is from the time alone, a port of the site's `engine/particles.ts`, and
 `ParticleCloud` draws them as one batch of cut-out squares facing the camera. It is also
-where they stay quiet: the game's particle setting, first person; `PlayerParticles` adds
+where they stay quiet: the game's particle setting, the distance, first person; `PlayerParticles` adds
 invisible, spectating and asleep. `ParticleMotionTest` reads `site-particles.json`, a copy of
 the site's `engine/particles.reference.json`: take it again when an effect changes there.
 

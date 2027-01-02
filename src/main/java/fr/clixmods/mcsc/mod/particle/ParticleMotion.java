@@ -24,6 +24,10 @@ public final class ParticleMotion {
     private static final double GOLDEN = 0.618034;
     private static final int[][] COUNT = {{9, 18, 32}, {6, 12, 22}, {8, 14, 24}};
 
+    /** In blocks: past the first, half of them are enough; past the second, nobody would see them. */
+    private static final double FEWER = 16;
+    private static final double NONE = 32;
+
     /** @param art which of the effect's two drawings */
     public record Point(double x, double y, double z, double size, double angle, int art) {
     }
@@ -33,6 +37,21 @@ public final class ParticleMotion {
 
     public static int count(Particles particles) {
         return COUNT[particles.shape().ordinal()][particles.density() - 1];
+    }
+
+    /**
+     * How many are worth drawing in the world.
+     *
+     * @param setting  the game's own, 0 for all of its particles, 1 for fewer, 2 for the least
+     * @param distance from the camera, in blocks
+     */
+    public static int count(Particles particles, int setting, double distance) {
+        int count = count(particles);
+        if (setting > 1 || distance > NONE) {
+            return 0;
+        }
+        count = setting == 1 ? (count + 1) / 2 : count;
+        return distance > FEWER ? (count + 1) / 2 : count;
     }
 
     /**

@@ -91,6 +91,16 @@ class ParticleMotionTest {
     }
 
     @Test
+    void thereAreFewerWithTheSettingAndWithTheDistance() {
+        Particles snow = Particles.of(ParticleEffects.byId("snow"));
+        assertEquals(18, ParticleMotion.count(snow, 0, 5));
+        assertEquals(9, ParticleMotion.count(snow, 1, 5));
+        assertEquals(0, ParticleMotion.count(snow, 2, 5));
+        assertEquals(9, ParticleMotion.count(snow, 0, 20));
+        assertEquals(0, ParticleMotion.count(snow, 0, 40));
+    }
+
+    @Test
     void aProjectKeepsWhatTheModDoesNotKnow() {
         JsonObject unknown = JsonParser.parseString(
                 "{\"other\":1,\"particles\":{\"id\":\"bubbles\",\"color\":\"#ffffff\"}}").getAsJsonObject();

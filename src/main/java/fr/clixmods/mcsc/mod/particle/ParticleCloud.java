@@ -68,12 +68,11 @@ public record ParticleCloud(RenderType material, float[] corners, Vector3f norma
         boolean onScreen = figure || scale > SCREEN_SCALE;
 
         Minecraft game = Minecraft.getInstance();
-        int count = ParticleMotion.count(particles);
-        if (!figure) {
-            // All, decreased, minimal: the three values have not moved since the game has them.
-            int setting = game.options.particles().get().ordinal();
-            count = setting == 0 ? count : setting == 1 ? (count + 1) / 2 : 0;
-        }
+        // The world is drawn from the camera: where the stack stands is how far the player is.
+        // The three values of the setting have kept their order since the game has them.
+        double distance = onScreen ? 0 : pose.getTranslation(new Vector3f()).length();
+        int count = figure ? ParticleMotion.count(particles)
+                : ParticleMotion.count(particles, game.options.particles().get().ordinal(), distance);
         // Seen from their own eyes, the player has nothing in the way, even with a mod
         // that draws their body there. Their portrait on a screen is another matter.
         if (count == 0 || !onScreen && game.options.getCameraType().isFirstPerson()) {
