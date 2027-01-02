@@ -35,7 +35,8 @@ public final class ExpressionPlayer {
         }
         FacePose target = this.current == null ? FacePose.REST
                 : this.current.pose(Math.max(0, now - this.since));
-        double step = this.current != null && target.lids() > this.lids ? this.current.lidIn : this.out;
+        double step = this.current == null ? this.out
+                : target.lids() > this.lids ? this.current.lidIn : this.current.lidOut;
         while (this.lids != target.lids() && now - this.moved >= step) {
             this.lids += Integer.signum(target.lids() - this.lids);
             this.moved += step;

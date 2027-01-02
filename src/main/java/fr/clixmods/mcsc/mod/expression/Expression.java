@@ -66,10 +66,19 @@ public enum Expression {
             // Panic: the eyes dart from one side to the other.
             case BURN -> new FacePose(0, 1, beat(t, 0.5, 0.25) ? -1 : 1, 0);
             // Out of breath.
-            case WEAK -> FacePose.of(1, beat(t, 1.6, 0.6) ? 1 : 0);
+            case WEAK -> FacePose.of(heavy(t, 3.2, 0.6), beat(t, 1.6, 0.6) ? 1 : 0);
             case JOY -> FacePose.of(0, 2);
-            case HUNGRY -> new FacePose(1, 0, 0, 1);
+            case HUNGRY -> new FacePose(heavy(t, 4, 0.9), 0, 0, beat(t, 4, 2) ? 1 : 0);
         };
+    }
+
+    /**
+     * Eyelids that weigh: half shut, and shut for {@code shut} seconds at the end of each
+     * period. Most eyes are one texel high and have no half shut: on them, only the long
+     * blink tells.
+     */
+    private static int heavy(double t, double period, double shut) {
+        return beat(t, period, period - shut) ? 1 : 2;
     }
 
     private static boolean beat(double t, double period, double on) {
