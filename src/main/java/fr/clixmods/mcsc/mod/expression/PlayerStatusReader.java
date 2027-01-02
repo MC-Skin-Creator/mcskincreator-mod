@@ -16,11 +16,13 @@ final class PlayerStatusReader {
     }
 
     static PlayerStatus of(AbstractClientPlayer player, boolean bouncing) {
+        // A player who cannot be hurt has neither hearts nor drumsticks on screen to look tired of.
+        boolean carefree = player.getAbilities().invulnerable;
         return new PlayerStatus(player.isSleeping() || player.isDeadOrDying(), player.hurtTime > 0,
                 player.isUnderWater(), share(player.getAirSupply(), player.getMaxAirSupply()),
-                player.isOnFire(), share(player.getHealth(), player.getMaxHealth()),
+                player.isOnFire(), carefree ? 1 : share(player.getHealth(), player.getMaxHealth()),
                 // The server sends a player their own hunger and nobody else's.
-                player instanceof LocalPlayer ? player.getFoodData().getFoodLevel() : PlayerStatus.UNKNOWN_FOOD,
+                player instanceof LocalPlayer && !carefree ? player.getFoodData().getFoodLevel() : PlayerStatus.UNKNOWN_FOOD,
                 bouncing);
     }
 

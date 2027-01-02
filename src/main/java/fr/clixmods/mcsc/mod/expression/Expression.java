@@ -9,6 +9,8 @@ package fr.clixmods.mcsc.mod.expression;
 
 import java.util.function.Predicate;
 
+import fr.clixmods.mcsc.mod.face.FaceClock.State;
+
 /**
  * The expressions the game puts on a face, in order of priority: the first whose cause
  * holds is the one that shows. What is brief and violent comes before what lasts, or a
@@ -57,18 +59,18 @@ public enum Expression {
     }
 
     /** The face, {@code t} seconds after the expression began. */
-    FacePose pose(double t) {
+    State pose(double t) {
         return switch (this) {
-            case SLEEP -> FacePose.of(2, 0);
-            case HURT -> FacePose.of(2, 1);
+            case SLEEP -> new State(0, 0, 2, 0);
+            case HURT -> new State(0, 0, 2, 1);
             // Bubbles: the mouth opens and shuts, the eyes look for the surface.
-            case DROWN -> new FacePose(0, beat(t, 0.7, 0.35) ? 1 : 0, 0, -1);
+            case DROWN -> new State(0, -1, 0, beat(t, 0.7, 0.35) ? 1 : 0);
             // Panic: the eyes dart from one side to the other.
-            case BURN -> new FacePose(0, 1, beat(t, 0.5, 0.25) ? -1 : 1, 0);
+            case BURN -> new State(beat(t, 0.5, 0.25) ? -1 : 1, 0, 0, 1);
             // Out of breath.
-            case WEAK -> FacePose.of(heavy(t, 3.2, 0.6), beat(t, 1.6, 0.6) ? 1 : 0);
-            case JOY -> FacePose.of(0, 2);
-            case HUNGRY -> new FacePose(heavy(t, 4, 0.9), 0, 0, beat(t, 4, 2) ? 1 : 0);
+            case WEAK -> new State(0, 0, heavy(t, 3.2, 0.6), beat(t, 1.6, 0.6) ? 1 : 0);
+            case JOY -> new State(0, 0, 0, 2);
+            case HUNGRY -> new State(0, beat(t, 4, 2) ? 1 : 0, heavy(t, 4, 0.9), 0);
         };
     }
 

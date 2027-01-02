@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
+import fr.clixmods.mcsc.mod.expression.Reactions;
 import fr.clixmods.mcsc.mod.face.AnimatedFace;
 import fr.clixmods.mcsc.mod.face.SavedFace;
 import net.minecraft.client.Minecraft;
@@ -182,7 +183,8 @@ public final class AppliedSkin {
     public static SkinLook worn(UUID id) {
         UUID editor = previewId;
         if (editor != null && editor.equals(id) && PREVIEW.isUploaded()) {
-            move(PREVIEW, previewFace);
+            // The editor's own preview keeps its calm: it is the skin that is being looked at.
+            move(PREVIEW, previewFace, null);
             return new SkinLook(PREVIEW.id(), null, previewModel);
         }
         UUID wearer = profileId;
@@ -192,7 +194,7 @@ public final class AppliedSkin {
         if (wearer == null || !wearer.equals(id) || !TEXTURE.isUploaded()) {
             return null;
         }
-        move(TEXTURE, face);
+        move(TEXTURE, face, id);
         return new SkinLook(TEXTURE.id(), null, model);
     }
 
@@ -211,10 +213,13 @@ public final class AppliedSkin {
     /**
      * Brings a face up to date as it is about to be drawn: a few uploads a second, and none
      * while nobody looks at the player.
+     *
+     * @param id whose state in the game shows on the face, or null for nobody's
      */
-    private static void move(ManagedTexture texture, AnimatedFace face) {
+    private static void move(ManagedTexture texture, AnimatedFace face, UUID id) {
         if (face != null && Minecraft.getInstance().isSameThread()
-                && face.advance(System.currentTimeMillis() - STARTED)) {
+                && face.advance(System.currentTimeMillis() - STARTED,
+                        id != null && face.reacts() ? Reactions.of(id) : null)) {
             texture.refresh(face.sheet(), FrontSprite.SKIN_SIZE, FrontSprite.SKIN_SIZE);
         }
     }

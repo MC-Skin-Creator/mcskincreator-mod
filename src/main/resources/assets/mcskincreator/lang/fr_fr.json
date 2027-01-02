@@ -365,6 +365,8 @@
   "face.mcskincreator.eyes": "Animer les yeux",
   "face.mcskincreator.mouth": "Animer la bouche",
   "face.mcskincreator.tooltip": "Les yeux regardent et clignent, la bouche bouge. Vous seul le voyez, dans un jeu avec ce mod : le skin envoyé à Minecraft reste immobile.",
+  "expression.mcskincreator.react": "Réagir au jeu",
+  "expression.mcskincreator.tooltip": "Le visage grimace quand vous prenez un coup, dort dans un lit, fatigue quand vous avez faim ou êtes blessé, et sourit quand vous sautez de joie. Vaut pour tout le skin. Vous seul le voyez, dans un jeu avec ce mod.",
   "color.mcskincreator.main": "Principale",
   "color.mcskincreator.accent": "Accent",
   "color.mcskincreator.accent2": "Accent 2",

@@ -350,6 +350,9 @@ mouths; the finer settings (which texels, how far, how often) are the website's 
 as they are. The figure only blinks while it is alone: with the texture beside it, the skin shown
 is the one that is saved.
 
+A third box, *React to the game*, is one for the whole skin, shown wherever one of the other two is
+on. The editor's figure does not react: what it shows is the skin, not how its player feels.
+
 **The wave and the T-pose are the two the game does not have.** Its item poses were looked
 at first: throwing a trident lifts an arm but cannot wave it, and nothing spreads both. So
 those two are arm angles, the site's own, in `scene/ArmBend`, put on the model once the

@@ -12,6 +12,7 @@ import java.util.Collections;
 import java.util.List;
 
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import fr.clixmods.mcsc.mod.accessory.Accessories;
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
@@ -37,6 +38,9 @@ import fr.clixmods.mcsc.mod.skin.SkinModel;
 public final class SkinProject {
     /** The server refuses a project past 300 layers, so the mod never builds one. */
     public static final int MAX_LAYERS = 300;
+
+    /** The site's own field: false when the face must not react to the game. Absent otherwise. */
+    public static final String EXPRESSIONS = "expressions";
 
     /** The skin a new project starts from: plain, shade A. */
     public static final String DEFAULT_SKIN = "skin-uni";
@@ -96,6 +100,27 @@ public final class SkinProject {
     /** @param hat null takes off the one there is */
     public void setHat(WornAccessory hat) {
         this.extras = WornAccessory.put(this.extras, Accessories.HAT, hat);
+        touch();
+    }
+
+    /** Whether the face winces, sleeps and tires with the player. It does unless told not to. */
+    public boolean reactsToGame() {
+        return reactsToGame(this.extras);
+    }
+
+    /** The same, in any document that carries the field. */
+    public static boolean reactsToGame(JsonObject document) {
+        return !(document.get(EXPRESSIONS) instanceof JsonPrimitive value && value.isBoolean()
+                && !value.getAsBoolean());
+    }
+
+    public void setReactsToGame(boolean reacts) {
+        JsonObject copy = this.extras.deepCopy();
+        copy.remove(EXPRESSIONS);
+        if (!reacts) {
+            copy.addProperty(EXPRESSIONS, false);
+        }
+        this.extras = copy;
         touch();
     }
 

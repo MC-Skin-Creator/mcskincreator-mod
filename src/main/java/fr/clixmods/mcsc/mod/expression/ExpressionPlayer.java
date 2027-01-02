@@ -7,6 +7,8 @@
  */
 package fr.clixmods.mcsc.mod.expression;
 
+import fr.clixmods.mcsc.mod.face.FaceClock.State;
+
 /**
  * Plays the expressions one after the other: how long each one stays, and eyelids that
  * close and open one step at a time. The time is given, never read.
@@ -25,7 +27,7 @@ public final class ExpressionPlayer {
     }
 
     /** The face at {@code now}, in seconds, or null once it is back at rest. */
-    public FacePose update(Expression wanted, double now) {
+    public State update(Expression wanted, double now) {
         if (wanted != this.current) {
             boolean overruled = this.current != null && wanted != null
                     && wanted.ordinal() < this.current.ordinal();
@@ -33,18 +35,19 @@ public final class ExpressionPlayer {
                 begin(wanted, now);
             }
         }
-        FacePose target = this.current == null ? FacePose.REST
+        State target = this.current == null ? State.REST
                 : this.current.pose(Math.max(0, now - this.since));
         double step = this.current == null ? this.out
-                : target.lids() > this.lids ? this.current.lidIn : this.current.lidOut;
-        while (this.lids != target.lids() && now - this.moved >= step) {
-            this.lids += Integer.signum(target.lids() - this.lids);
+                : target.lid() > this.lids ? this.current.lidIn : this.current.lidOut;
+        while (this.lids != target.lid() && now - this.moved >= step) {
+            this.lids += Integer.signum(target.lid() - this.lids);
             this.moved += step;
         }
-        if (this.lids == target.lids()) {
+        if (this.lids == target.lid()) {
             this.moved = now;
         }
-        return this.current == null && this.lids == 0 ? null : target.withLids(this.lids);
+        return this.current == null && this.lids == 0 ? null
+                : new State(target.dx(), target.dy(), this.lids, target.mouth());
     }
 
     private void begin(Expression expression, double now) {

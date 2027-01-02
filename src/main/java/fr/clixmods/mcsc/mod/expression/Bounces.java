@@ -18,18 +18,26 @@ final class Bounces {
 
     private int count;
     private double last = Double.NEGATIVE_INFINITY;
-    private boolean grounded = true;
+    private boolean grounded;
+    private double ground;
 
-    /** Called on every look at the player, in any rhythm. */
-    boolean update(boolean onGround, boolean rising, boolean running, double now) {
+    /**
+     * Called on every look at the player, in any rhythm.
+     *
+     * @param y how high they are: leaving the ground upwards is a jump, downwards a step off a ledge
+     */
+    boolean update(boolean onGround, double y, boolean running, double now) {
         if (now - this.last > APART || running) {
             this.count = 0;
         }
-        if (this.grounded && !onGround && rising && !running) {
+        if (this.grounded && !onGround && y > this.ground && !running) {
             this.count++;
             this.last = now;
         }
         this.grounded = onGround;
+        if (onGround) {
+            this.ground = y;
+        }
         return this.count >= ENOUGH;
     }
 }

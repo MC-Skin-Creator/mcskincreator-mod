@@ -73,6 +73,7 @@ src/main/java/fr/clixmods/mcsc/mod/
 │                               and the ready-made models and outfits it offers
 ├── face/                      the eyes that look around and blink, the mouth that moves:
 │                               the site's calculation, the clock, and what is kept on disk
+├── expression/                what the game puts on that face: a hit, a bed, an empty stomach
 ├── skin/                      pixels: front sprites, category and model sheets, the previewed
 │                               skin, the stack composed through mcsc-engine, textures, and
 │                               reading a skin from a PNG file, or a project from a .json, by
@@ -539,6 +540,15 @@ Java, integers only, and `FaceVectorsTest` holds the two together through
 either side goes to the other. The account only has the still skin, so `SavedFace` keeps the
 layers' heads in `face.json` and puts the face back in a later session, once Mojang has said
 the account still wears that very skin.
+
+**The face reacts to the game, and needs no mixin either** (`expression/`). As the player's
+sheet is brought up to date, `Reactions` reads what the client knows of them and hands
+`AnimatedFace` a state that takes over from the clock. `Expression` is the site's
+`engine/expressions.ts`: the order of its constants is their priority, and a number changed
+there is changed here. Nothing in it is about the player of this client: a hit, sleep, fire,
+air and life are read on anybody in sight, and only hunger, which the server tells nobody
+else, would have to be sent. `Expression`, `PlayerStatus` and `ExpressionPlayer` touch no class
+of the game.
 
 **`mixin/GuiMixin`** leaves the game's HUD undrawn while a world view is open. The game
 has a flag for exactly this and it cannot be used: both targets guard the

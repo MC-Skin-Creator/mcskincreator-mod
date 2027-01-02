@@ -344,7 +344,8 @@ public class LayersPanel extends Panel {
         }
         return heading + (Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP) * 4 + Metrics.PAD_TIGHT
                 + swatchesHeight(colorKeys(this.project.selected()).size())
-                + faceRoles(this.project.selected()).size() * (Metrics.CHECKBOX + Metrics.PAD_TIGHT)
+                + (faceRoles(this.project.selected()).size() + (canReact(this.project.selected()) ? 1 : 0))
+                * (Metrics.CHECKBOX + Metrics.PAD_TIGHT)
                 + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
     }
 
@@ -356,6 +357,11 @@ public class LayersPanel extends Panel {
         FaceAnim set = FaceAnim.of(categoryOf(layer), layer.extras());
         return Stream.of(FaceAnim.EYES, FaceAnim.MOUTH).filter(role -> layer instanceof PaintLayer
                 || role.equals(categoryOf(layer)) || animated(set, role)).toList();
+    }
+
+    /** Whether the layer has eyes or a mouth for the game to play with. */
+    private static boolean canReact(Layer layer) {
+        return !FaceAnim.of(categoryOf(layer), layer.extras()).isStill();
     }
 
     private static boolean animated(FaceAnim set, String role) {
@@ -441,6 +447,22 @@ public class LayersPanel extends Panel {
             moving.setBounds(left, cursorY, Math.min(width, moving.width()), Metrics.CHECKBOX);
             this.settings.add(addChild(moving));
             this.fixed.add(moving);
+            cursorY += Metrics.CHECKBOX + Metrics.PAD_TIGHT;
+        }
+
+        // One for the whole skin, whichever of its eyes or mouth is selected.
+        if (canReact(layer)) {
+            Checkbox reacting = new Checkbox(Component.translatable("expression.mcskincreator.react"),
+                    this.project::reactsToGame,
+                    on -> {
+                        this.history.record();
+                        this.project.setReactsToGame(on);
+                        this.relayout.run();
+                    });
+            reacting.fit(canvas).withTooltip(Component.translatable("expression.mcskincreator.tooltip"));
+            reacting.setBounds(left, cursorY, Math.min(width, reacting.width()), Metrics.CHECKBOX);
+            this.settings.add(addChild(reacting));
+            this.fixed.add(reacting);
             cursorY += Metrics.CHECKBOX + Metrics.PAD_TIGHT;
         }
 
