@@ -22,7 +22,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
+import org.slf4j.LoggerFactory;
 
 /**
  * The companions: small creatures that sit on the character's shoulder.
@@ -96,7 +96,8 @@ public final class CompanionModels {
             return List.copyOf(models);
         } catch (IOException | RuntimeException cause) {
             // A broken jar costs the companions, not the game.
-            MCSkinCreatorClient.LOGGER.error("Could not read the companions", cause);
+            // A logger of its own: this class is not to need a client.
+            LoggerFactory.getLogger(CompanionModels.class).error("Could not read the companions", cause);
             return List.of();
         }
     }

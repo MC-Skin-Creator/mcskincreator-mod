@@ -9,7 +9,7 @@ package fr.clixmods.mcsc.mod.companion;
 
 import fr.clixmods.mcsc.mod.accessory.PlayerAccessories;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -36,8 +36,8 @@ record CompanionWearer(int entity, Companion companion, boolean hat, boolean arm
 
     /** @return null for an entity with no companion, or one that must not be given away by it */
     static CompanionWearer entity(int entity) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || player.getId() != entity) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null || !(client.level.getEntity(entity) instanceof AbstractClientPlayer player)) {
             return null;
         }
         Companion companion = PlayerCompanion.of(player.getUUID());
