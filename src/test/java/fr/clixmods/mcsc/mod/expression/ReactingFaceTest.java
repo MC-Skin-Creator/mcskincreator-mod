@@ -68,6 +68,7 @@ class ReactingFaceTest {
         assertTrue(face.advance(20, ASLEEP));
         assertFalse(face.advance(40, ASLEEP));
         assertEquals(100, face.sheet()[777 * 4] & 0xFF, "the lid is the skin, darker");
+        assertArrayEquals(face.still(), face.at(ASLEEP), "asked for outside the game, the settings hold");
         assertTrue(face.advance(60, new State(1, 0, 0, 0)), "and the gaze moves too");
         assertTrue(face.advance(80));
         assertArrayEquals(face.still(), face.sheet());

@@ -162,7 +162,7 @@ public final class AnimatedFace {
         this.shown = states;
         this.imposed = expression != null;
         byte[] before = this.sheet;
-        this.sheet = draw(states);
+        this.sheet = draw(states, this.imposed);
         return !Arrays.equals(before, this.sheet);
     }
 
@@ -182,7 +182,7 @@ public final class AnimatedFace {
      * {@link #sheet} shows.
      */
     public byte[] at(FaceClock.State state) {
-        return draw(this.parts.stream().map(part -> part.moves() ? state : FaceClock.State.REST).toList());
+        return draw(this.parts.stream().map(part -> part.moves() ? state : FaceClock.State.REST).toList(), false);
     }
 
     /**
@@ -197,7 +197,8 @@ public final class AnimatedFace {
         }
     }
 
-    private byte[] draw(List<FaceClock.State> states) {
+    /** @param imposed the states are an expression, which goes past the settings of the layers */
+    private byte[] draw(List<FaceClock.State> states, boolean imposed) {
         List<Composition.ComposedLayer> stack = new ArrayList<>(this.parts.size());
         boolean moved = false;
         for (int index = 0; index < this.parts.size(); index++) {
@@ -207,12 +208,12 @@ public final class AnimatedFace {
             if (part.moves() && !state.equals(FaceClock.State.REST)) {
                 if (part.eyes() != null) {
                     rgba = FaceArtist.eyes(rgba, Composition.composite(stack), part.eyes(),
-                            this.imposed ? Math.max(1, part.anim().eyes().look()) : part.anim().eyes().look(),
-                            this.imposed || part.anim().eyes().blink(), state);
+                            imposed ? Math.max(1, part.anim().eyes().look()) : part.anim().eyes().look(),
+                            imposed || part.anim().eyes().blink(), state);
                 }
                 if (part.mouth() != null) {
                     // A mouth that cannot smile opens for joy instead.
-                    boolean gape = this.imposed && state.mouth() == 2 && part.mouth().smile().isEmpty();
+                    boolean gape = imposed && state.mouth() == 2 && part.mouth().smile().isEmpty();
                     rgba = FaceArtist.mouth(rgba, part.mouth(), gape
                             ? new FaceClock.State(state.dx(), state.dy(), state.lid(), 1) : state);
                 }
