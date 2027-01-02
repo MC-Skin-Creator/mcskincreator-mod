@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.Platform;
@@ -29,15 +30,20 @@ import fr.clixmods.mcsc.mod.Platform;
 public final class InterfaceSettings {
     private static final String FILE_NAME = "interface.json";
     private static final String SCALE = "scale";
+    private static final String OTHERS = "others";
 
     private static InterfaceSettings current;
 
     private final Path file;
     private int scale;
+    private boolean others;
 
     InterfaceSettings(Path file) {
         this.file = file;
-        this.scale = read(file);
+        JsonObject stored = read(file);
+        this.scale = scale(stored.get(SCALE));
+        // Shown unless the file says no in so many words.
+        this.others = !(stored.get(OTHERS) instanceof JsonPrimitive shown && shown.isBoolean() && !shown.getAsBoolean());
     }
 
     public static synchronized InterfaceSettings get() {
@@ -60,8 +66,25 @@ public final class InterfaceSettings {
             return;
         }
         this.scale = chosen;
+        write();
+    }
+
+    /** Whether to draw what the other players of a server wear on top of their skin. */
+    public boolean showsOthers() {
+        return this.others;
+    }
+
+    public void setShowsOthers(boolean others) {
+        if (others != this.others) {
+            this.others = others;
+            write();
+        }
+    }
+
+    private void write() {
         JsonObject json = new JsonObject();
-        json.addProperty(SCALE, chosen);
+        json.addProperty(SCALE, this.scale);
+        json.addProperty(OTHERS, this.others);
         try {
             Files.createDirectories(this.file.getParent());
             Files.writeString(this.file, json.toString(), StandardCharsets.UTF_8);
@@ -71,19 +94,25 @@ public final class InterfaceSettings {
         }
     }
 
-    private static int read(Path file) {
-        if (!Files.isRegularFile(file)) {
-            return EditorScale.AUTOMATIC;
-        }
+    private static int scale(JsonElement stored) {
         try {
-            JsonElement stored = JsonParser.parseString(
-                    Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject().get(SCALE);
             return stored == null ? EditorScale.AUTOMATIC
                     : Math.max(EditorScale.AUTOMATIC, stored.getAsInt());
+        } catch (RuntimeException notANumber) {
+            return EditorScale.AUTOMATIC;
+        }
+    }
+
+    private static JsonObject read(Path file) {
+        if (!Files.isRegularFile(file)) {
+            return new JsonObject();
+        }
+        try {
+            return JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
         } catch (IOException | RuntimeException cause) {
             MCSkinCreatorClient.LOGGER.warn("Could not read the interface settings from {}",
                     file, cause);
-            return EditorScale.AUTOMATIC;
+            return new JsonObject();
         }
     }
 }

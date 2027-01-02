@@ -12,12 +12,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.regex.Pattern;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import fr.clixmods.mcsc.mod.catalog.Rgb;
+import fr.clixmods.mcsc.mod.sharing.SharedJson;
 
 /**
  * An accessory as a character wears it, and how a project's document says so:
@@ -28,6 +30,13 @@ import fr.clixmods.mcsc.mod.catalog.Rgb;
 public record WornAccessory(String id, boolean visible, Map<String, Integer> colors) {
     /** The field of a project, beside its layers. */
     public static final String FIELD = "accessories";
+
+    // What another player may send: more than is worn today, and far less than would weigh.
+    private static final int MAX_SHARED = 8;
+    private static final int MAX_SHARED_COLORS = 8;
+    private static final Pattern SHARED_ID = Pattern.compile("[a-z0-9-]{1,48}");
+    private static final Pattern SHARED_KEY = Pattern.compile("[a-zA-Z0-9_-]{1,32}");
+    private static final Pattern SHARED_COLOR = Pattern.compile("#[0-9a-fA-F]{6}");
 
     public WornAccessory {
         colors = Map.copyOf(colors);
@@ -96,6 +105,52 @@ public record WornAccessory(String id, boolean visible, Map<String, Integer> col
             copy.add(FIELD, entries);
         }
         return copy;
+    }
+
+    /** What to tell the other players of a server, or null when there is nothing to. */
+    static JsonArray share(List<WornAccessory> worn) {
+        JsonArray entries = new JsonArray();
+        visible(worn).forEach(one -> entries.add(one.json()));
+        return entries.size() == 0 ? null : entries;
+    }
+
+    /**
+     * What another player sent, rebuilt from its identifiers and its colours. A hat this
+     * version does not know stays, for the players who have a later one.
+     */
+    public static JsonElement checkShared(JsonElement sent) {
+        if (!(sent instanceof JsonArray array)) {
+            return null;
+        }
+        JsonArray entries = new JsonArray();
+        for (JsonElement element : array) {
+            String id = element instanceof JsonObject entry ? SharedJson.text(entry.get("id"), SHARED_ID) : null;
+            if (id == null || entries.size() == MAX_SHARED) {
+                continue;
+            }
+            JsonObject clean = new JsonObject();
+            clean.addProperty("id", id);
+            JsonObject colors = new JsonObject();
+            if (element.getAsJsonObject().get("colors") instanceof JsonObject chosen) {
+                for (Map.Entry<String, JsonElement> color : chosen.entrySet()) {
+                    String rgb = SharedJson.text(color.getValue(), SHARED_COLOR);
+                    if (rgb != null && SHARED_KEY.matcher(color.getKey()).matches()
+                            && colors.size() < MAX_SHARED_COLORS) {
+                        colors.addProperty(color.getKey(), rgb);
+                    }
+                }
+            }
+            clean.add("colors", colors);
+            entries.add(clean);
+        }
+        return entries.size() == 0 ? null : entries;
+    }
+
+    /** Those of a checked field that this version can draw. */
+    public static List<WornAccessory> readShared(JsonElement checked) {
+        JsonObject document = new JsonObject();
+        document.add(FIELD, checked);
+        return read(document);
     }
 
     private JsonObject json() {

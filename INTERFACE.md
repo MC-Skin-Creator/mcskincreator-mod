@@ -342,7 +342,9 @@ player model already reads.
 **The 3D hat sits under the player model, not in the stack.** It is no layer: nothing can go
 over or under it, and it is not in the file a skin is exported to. So it is one dropdown in
 the fixed part of the layers panel, with a swatch per colour on the same line, and its
-tooltip says who can see it.
+tooltip says who can see it. That depends on the server: one that has the mod shows the hat
+to the players who have it too. Only there, a checkbox under the hat hides the others'; anywhere
+else there are none to hide.
 
 **The wave and the T-pose are the two the game does not have.** Its item poses were looked
 at first: throwing a trident lifts an arm but cannot wave it, and nothing spreads both. So

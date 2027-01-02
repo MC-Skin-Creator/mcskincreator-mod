@@ -33,6 +33,7 @@ import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.ScrollPane;
 import fr.clixmods.mcsc.mod.ui.window.ColorWindow;
+import fr.clixmods.mcsc.mod.ui.widget.Checkbox;
 import fr.clixmods.mcsc.mod.ui.widget.ColorSwatch;
 import fr.clixmods.mcsc.mod.ui.widget.LayerRow;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
@@ -89,6 +90,9 @@ public class LayersPanel extends Panel {
     private Layer dragged;
     private java.util.function.Consumer<Layer> onChosen = layer -> { };
     private java.util.function.Consumer<String> onHatColor = key -> { };
+    private BooleanSupplier sharing = () -> false;
+    private BooleanSupplier showsOthers = () -> true;
+    private java.util.function.Consumer<Boolean> onShowOthers = show -> { };
 
     private record PlacedRow(LayerRow row, int contentY) {
     }
@@ -115,6 +119,18 @@ public class LayersPanel extends Panel {
     /** Told of a layer chosen in the list by hand, once it is the selected one. */
     public void onChosen(java.util.function.Consumer<Layer> onChosen) {
         this.onChosen = onChosen;
+    }
+
+    /**
+     * The other players of the server.
+     *
+     * @param sharing whether the server shows them what this player wears, and the reverse;
+     *                without it there is nobody to see or not to see
+     */
+    public void others(BooleanSupplier sharing, BooleanSupplier shown, java.util.function.Consumer<Boolean> show) {
+        this.sharing = sharing;
+        this.showsOthers = shown;
+        this.onShowOthers = show;
     }
 
     /** Told of the colour key of the 3D hat whose swatch was pressed. */
@@ -206,6 +222,13 @@ public class LayersPanel extends Panel {
 
         layoutHat(left, cursorY, right);
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+        if (this.sharing.getAsBoolean()) {
+            Checkbox others = new Checkbox(Component.translatable("accessory.mcskincreator.others"),
+                    this.showsOthers, this.onShowOthers).fit(canvas);
+            others.setBounds(left, cursorY, Math.min(others.width(), right - left), Metrics.CHECKBOX);
+            this.fixed.add(addChild(others));
+            cursorY += Metrics.CHECKBOX + Metrics.PAD_TIGHT;
+        }
 
         PixelButton importing = new PixelButton(Component.translatable("gui.mcskincreator.import"),
                 PixelButton.Style.NORMAL, this.onImportRequested);
@@ -258,7 +281,8 @@ public class LayersPanel extends Panel {
                     this.relayout.run();
                 },
                 choice -> true);
-        hat.withTooltip(Component.translatable("accessory.mcskincreator.tooltip"));
+        hat.withTooltip(Component.translatable(this.sharing.getAsBoolean()
+                ? "accessory.mcskincreator.tooltip.shared" : "accessory.mcskincreator.tooltip"));
         hat.setBounds(left, top, right - left - keys.size() * step, Metrics.BUTTON_HEIGHT_COMPACT);
         hat.inScreen(this.y + this.height);
         this.fixed.add(addChild(hat));

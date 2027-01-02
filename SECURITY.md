@@ -65,6 +65,14 @@ You can check the first ones yourself: search the repository for `getAccessToken
 | `https://api.mojang.com/users/profiles/minecraft/` | finding the UUID of a player you look up | the name you typed, nothing of the session |
 | an image's address you type in the import window | reading a skin from it | nothing. **Only when you press Find**, over https, and never to an address of your own machine or network, a redirect included |
 
+The Minecraft server you are playing on is not in that table, because the mod opens no
+connection to it: on a server that has the mod too, and on no other, it sends the 3D hat you
+wear and its colours over the game's own connection, and receives the other players'. The
+server hands them to the players who have the mod, keeps them until you leave and writes
+nothing down. Both ends treat what arrives as hostile: see
+[`SharingMessages`](src/main/java/fr/clixmods/mcsc/mod/sharing/SharingMessages.java) and
+[`SharingRoom`](src/main/java/fr/clixmods/mcsc/mod/sharing/SharingRoom.java).
+
 The back-end address can be replaced with `-Dmcskincreator.api=…` or the
 `MCSKINCREATOR_API` environment variable, which is a developer setting; nothing in
 the mod sets it. The token goes to the Mojang endpoint above whatever that address is.

@@ -38,8 +38,11 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
  * rotation; the order of the three rotations is the same.
  */
 public final class AccessoryModels {
-    /** Colours being dragged make a texture each, so only the last few are kept. */
-    private static final int TEXTURES = 16;
+    /**
+     * Colours being dragged make a texture each, so only the last ones are kept: enough for
+     * a crowd where nobody wears the same. Sixteen kilobytes a piece.
+     */
+    private static final int TEXTURES = 256;
 
     private static final Map<String, ModelPart> PARTS = new HashMap<>();
     private static final Map<WornAccessory, ManagedTexture> PAINTED = new LinkedHashMap<>(16, 0.75F, true);

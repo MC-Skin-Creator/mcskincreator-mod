@@ -12,7 +12,7 @@ Three levels were on the table:
 |---|---|---|---|
 | 1. Fitting room | the mod replaces the skin texture locally | you only | not built, issue #11 |
 | 2. Mojang upload | upload to the account through the official API | everyone, everywhere | **built** |
-| 3. Server mod | rewriting the `textures` property server-side | everyone on that server | out of scope, another repository |
+| 3. Server mod | rewriting the `textures` property server-side | everyone on that server | out of scope, another repository. What goes *on top* of the skin is shared from here: see §5 |
 
 **Level 2 shipped before level 1**, which reverses the order this file first set out.
 The reason is worth recording, because the original order was not wrong so much as
@@ -219,9 +219,26 @@ Artifacts are named `mcskincreator-<mod version>+mc<minecraft version>.jar`: the
 mod version and the Minecraft version are different things and a compatibility
 update is not a version bump.
 
-The entry point is **client only** (`"environment": "client"` in `fabric.mod.json`):
-there is no server side to this mod, and declaring one would only make it refuse to
-load on servers for no reason.
+The same jar runs on a client and on a dedicated server (`"environment": "*"`). It was
+client only until the 3D accessories: a skin reaches the other players through Mojang, and
+what is worn on top of it reaches nobody. The author decided that a server with the mod
+passes it on between the players who have the mod, and that without one nothing changes.
+Nothing goes through the site or any other service.
+
+- **Optional on both sides.** A player without the mod joins a server that has it, and the
+  other way round. Each loader's "required" switches are all off, and
+  `DedicatedServerTest` loads what a server loads with the client's classes taken away.
+- **The server speaks first.** It greets a player whose game listens to the channel, and the
+  player answers with what they wear. So nothing is ever sent to a server without the mod,
+  and being greeted is what lets the interface say that others see the hat.
+- **JSON, a field per feature**, rather than a packet per feature: a field the other side
+  does not know is passed over, and adding one changes neither the protocol nor the code of
+  any loader. The price is that an older server does not pass on a newer field.
+- **One list of players, looked at every tick**, rather than an event for joining and one for
+  leaving: the four loaders agree on the tick and on little else.
+- **Nothing is kept.** Who wears what lasts as long as the connection.
+
+Rewriting the `textures` property stays out: that is the skin, and the account has it.
 
 ## 6. Versioning, branches and releases
 

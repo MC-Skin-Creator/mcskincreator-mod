@@ -3,7 +3,8 @@
 ## Próxima versión
 
 ### Novedades
-- Añadidos los sombreros en 3D: un gorro navideño, un sombrero de duende y unos cuernos de reno, puestos encima de la skin. Elige uno y sus colores encima de las capas; cuando aplicas la skin lo ves en ti dentro del juego, pero los demás jugadores no.
+- Añadidos los sombreros en 3D: un gorro navideño, un sombrero de duende y unos cuernos de reno, puestos encima de la skin. Elige uno y sus colores encima de las capas; cuando aplicas la skin lo ves en ti dentro del juego.
+- Añadidos los sombreros 3D de los demás jugadores en multijugador, en un servidor que también tenga el mod instalado. Puedes desactivar *Sombreros 3D de otros* encima de las capas. Los jugadores sin el mod pueden seguir entrando en ese servidor, y en un servidor que no lo tiene solo tú ves tu sombrero.
 - Añadidos los cuatro estilos del sitio encima de la biblioteca y en *Modelos*: *Clásico*, *Bare Bones*, *Degradado* y *Degradado +*. Los elementos, los conjuntos, los modelos y la búsqueda siguen el que elijas.
 - Añadida la importación de una skin desde un archivo PNG: suéltalo sobre la ventana del juego con el editor abierto, o ponlo en la carpeta de importación. Se abre como una skin nueva en *Mis skins*, o se coloca como capa encima de la actual.
 - Las skins importadas pueden medir 64 por 64, el formato antiguo de 64 por 32, o ser una versión ampliada de cualquiera de los dos. El editor deduce si los brazos son clásicos o finos, y puedes cambiarlo.

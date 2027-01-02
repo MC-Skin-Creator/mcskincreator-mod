@@ -58,6 +58,7 @@ import fr.clixmods.mcsc.mod.remote.SearchResults;
 import fr.clixmods.mcsc.mod.scene.BackdropSettings;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
 import fr.clixmods.mcsc.mod.scene.ScenePose;
+import fr.clixmods.mcsc.mod.sharing.ClientSharing;
 import fr.clixmods.mcsc.mod.skin.AppliedSkin;
 import fr.clixmods.mcsc.mod.skin.CategorySprites;
 import fr.clixmods.mcsc.mod.skin.Composite;
@@ -384,6 +385,8 @@ public class SkinCreatorScreen extends Screen {
             this.layers.onChosen(this::layerChosen);
             this.layers.onHatColor(key ->
                     open(ColorWindow.ofHat(this.project, this.history, key, this.painting.recent())));
+            this.layers.others(ClientSharing::available, () -> InterfaceSettings.get().showsOthers(),
+                    show -> InterfaceSettings.get().setShowsOthers(show));
             this.pictures = new PictureExports(this.minecraft, pictureHost(), this.toasts);
             this.previewLayers = new LayersPanel(this.stackPreview.stack(),
                     layer -> picture(layer, this.stackPreview.stack(), this.previewPaintSprites),

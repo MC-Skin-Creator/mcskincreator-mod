@@ -14,6 +14,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
@@ -21,16 +22,19 @@ import com.google.gson.JsonParser;
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.Platform;
 import fr.clixmods.mcsc.mod.scene.PosedState;
+import fr.clixmods.mcsc.mod.sharing.ClientSharing;
+import fr.clixmods.mcsc.mod.sharing.LookFields;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 
 /**
- * What the player of this client wears on top of their skin.
+ * What the players wear on top of their skin.
  *
  * <p>The skin goes to Mojang and comes back on its own. An accessory has nowhere to go: it
- * lives on this computer, in one small file, and only this client draws it. It is put on
- * when a skin is applied, so a skin applied without one takes the last one off.
+ * lives on this computer, in one small file. It is put on when a skin is applied, so a skin
+ * applied without one takes the last one off. On a server that has the mod the other players
+ * are told of it, and what they wear comes the same way: see {@link ClientSharing}.
  */
 public final class PlayerAccessories {
     private static final String FILE_NAME = "accessories.json";
@@ -81,13 +85,30 @@ public final class PlayerAccessories {
      * floating hat would give away, nor over a helmet or a pumpkin, which is there instead.
      */
     public static List<WornAccessory> onEntity(int entity) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || player.getId() != entity) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null || !(client.level.getEntity(entity) instanceof Player player)) {
             return List.of();
         }
-        List<WornAccessory> worn = of(player.getUUID());
+        List<WornAccessory> worn = player == client.player ? own()
+                : ClientSharing.look(player.getUUID()).get(LookFields.ACCESSORIES);
         return worn.isEmpty() || player.isInvisible()
                 || !player.getItemBySlot(EquipmentSlot.HEAD).isEmpty() ? List.of() : worn;
+    }
+
+    /**
+     * What the player of this client wears in the world. By their account and not by their
+     * entity, whose identifier is another on a server that does not check accounts.
+     */
+    private static List<WornAccessory> own() {
+        return editor != null ? edited : of(Minecraft.getInstance().getUser().getProfileId());
+    }
+
+    /** What to tell the other players of a server, or null for nothing. Never the edit in progress. */
+    public static JsonElement shared() {
+        load();
+        UUID owner = wearer;
+        return owner != null && owner.equals(Minecraft.getInstance().getUser().getProfileId())
+                ? WornAccessory.share(applied) : null;
     }
 
     /** Puts these on for good, in place of whatever was worn, and remembers it. */
@@ -96,6 +117,7 @@ public final class PlayerAccessories {
         applied = WornAccessory.visible(worn);
         wearer = id;
         write(file(), id, applied);
+        ClientSharing.changed();
     }
 
     /** Shows these on {@code id} until {@link #stopPreviewing()}. */

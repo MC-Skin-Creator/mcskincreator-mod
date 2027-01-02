@@ -33,8 +33,9 @@ on your account in one click.
   You see it on your own character right away, no restart. Other players see it a little
   later, once Minecraft's servers catch up.
 
-It is available in English, French and Spanish, and it only runs on your own game:
-nothing to install on a server, nothing changed for other players.
+It is available in English, French and Spanish, and it runs on your own game: no server
+needs it. On a server that does have it - the same jar, in its `mods/` folder - the players
+who have the mod also see each other's 3D hats. Players without it can still join.
 
 ## Your Minecraft session
 

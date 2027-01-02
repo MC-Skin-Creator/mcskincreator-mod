@@ -47,8 +47,10 @@ restating the diff line by line — a couple of sentences on the why is enough.
 
 ## What this is
 
-A Fabric, Quilt, NeoForge and Forge **client-side** mod that brings the MC Skin Creator skin editor into
-Minecraft. There is no server side and no server entry point.
+A Fabric, Quilt, NeoForge and Forge mod that brings the MC Skin Creator skin editor into
+Minecraft. Nearly all of it runs on the client; the same jar on a server does one thing, which
+is to show the players who have the mod what the others wear on top of their skin. See
+**Sharing between players**.
 
 | | |
 |---|---|
@@ -66,7 +68,8 @@ why the whole project is on Mojang mappings.
 
 ```
 src/main/java/fr/clixmods/mcsc/mod/
-├── MCSkinCreatorClient.java   the entry point on every loader: logs on load, registers the menu buttons
+├── MCSkinCreator.java         the entry point common to a client and a server: the sharing, and nothing else
+├── MCSkinCreatorClient.java   the client's entry point: logs on load, registers the menu buttons
 ├── Platform.java              the config folder, the game folder and the mod version, per loader
 ├── remote/                    the HTTP side of the site's /api/v1 contract
 ├── catalog/                   what the catalogue says: regions, categories, elements, crops,
@@ -90,7 +93,9 @@ src/main/java/fr/clixmods/mcsc/mod/
 │                               also reads, without it, which skin the account wears
 ├── player/                    finding a skin from a player's name, a UUID or an image's address:
 │                               public requests to Mojang, never the session's token
-├── mixin/                     the six mixins: the skin worn before Mojang propagates it,
+├── sharing/                   what players wear on top of their skin, from one to another through
+│                               a server that has the mod
+├── mixin/                     the mixins: the skin worn before Mojang propagates it,
 │                               the character posed in the world for the in-game view,
 │                               the arms of the two poses the game does not have,
 │                               the HUD left undrawn while a world view is open,
@@ -243,12 +248,12 @@ sources branch with `//? if fabric {` … `//?} elif quilt {` … `//?} elif neo
 `//?} else {` the same way they branch on a version. Forge and NeoForge share most
 names, in different packages, so where they agree one `//?} else {` serves both.
 
-The loader is named in exactly three places, because they are the three places a
+The loader is named in exactly four places, because they are the four places a
 loader hands the mod control or answers it:
 
 | Concern | Fabric | Quilt | NeoForge | Forge | Where |
 |---|---|---|---|---|---|
-| Entry point | `ClientModInitializer`, listed in `fabric.mod.json` | the same interface, Quilt Loader's own, listed in `quilt.mod.json` | `@Mod(dist = Dist.CLIENT)` constructor | `@Mod` constructor, `clientSideOnly` in `mods.toml` | `MCSkinCreatorClient` |
+| Entry points | `ModInitializer` and `ClientModInitializer`, listed in `fabric.mod.json` | the same interfaces, Quilt Loader's own, listed in `quilt.mod.json` | two `@Mod` constructors, one of them `dist = Dist.CLIENT` | one `@Mod` constructor, which starts the client's side itself | `MCSkinCreator`, `MCSkinCreatorClient` |
 | Folders and mod version | `FabricLoader` | `QuiltLoader` | `FMLPaths`, `ModList` | the same names, `net.minecraftforge`; `ModList` static from 26.1 | `Platform` |
 | Add the menu entry | `ScreenEvents.AFTER_INIT`, a live widget list | `mixin/ScreenMixin` calling `MenuButtons.afterInit` | `ScreenEvent.Init.Post` on `NeoForge.EVENT_BUS`, a read-only list plus `addListener` | the same event, on its own `ScreenEvent.Init.Post.BUS` (EventBus 7) | `ui/MenuButtons` |
 
@@ -271,7 +276,7 @@ that treats every game after 25 as unobfuscated. `quilt.mod.json` names
 included: without the field Quilt Loader assumes its own hashed names and refuses the mod.
 
 Anything else that reaches for a loader API goes through `Platform` rather than
-growing a fourth place. The mixins are the same on every loader: NeoForge and Forge run
+growing a fifth place. The mixins are the same on every loader: NeoForge and Forge run
 the game under Mojang's names, which are the names the sources are written in. NeoForge
 loads the mixin config from `META-INF/neoforge.mods.toml`; Forge reads it from the jar
 manifest's `MixinConfigs`, which `build.forge.gradle.kts` writes. The three targets
@@ -465,9 +470,9 @@ the entity route".
 
 ## Mixins
 
-There are **seven**, and the bar for an eighth is the same one they cleared: there
+The bar for another is the one they all cleared: there
 is no public way in, and the alternative is worse. Five apply on every loader; the
-other two, `ScreenMixin` and `ResourceManagerMixin`, on Quilt alone. Everything else the mod does, it does
+others, `ScreenMixin`, `ResourceManagerMixin` and the five of the sharing, on Quilt alone. Everything else the mod does, it does
 through public API. Before 1.21.2 the in-game view's posing takes two classes instead
 of `AvatarRendererMixin` and `HumanoidModelMixin`, and from 1.21.2 to 1.21.5 an accessor joins it — see below —
 and which of them a target lists is written into `mcskincreator.mixins.json` by the
@@ -601,6 +606,38 @@ is worth being uneasy about one: it means a target can be broken by an injection
 still compiles. It is accepted here only because the class targeted is the same on both
 and the whole difference is a method name.
 
+**The sharing mixins, on Quilt alone.** `CustomPayloadMixin` lets the game read and write the
+mod's two channels, `ServerPayloadMixin` and `ClientPayloadMixin` receive them,
+`ServerTickMixin` is the server's tick and `ClientJoinMixin` announces the channel. The other
+loaders have an API for all of it. They are whole-file versioned blocks that only exist on
+Quilt, and the first has nothing to do on 1.20.1, where `build.quilt.gradle.kts` leaves it out.
+
+## Sharing between players
+
+On a server that has the mod, the players who have it see what the others wear on top of their
+skin. `sharing/` is all of it, and [`DECISIONS.md`](DECISIONS.md) §5 says why it is that way.
+
+- **The same jar has to start on a dedicated server.** `MCSkinCreator`, `SharingNetwork`,
+  `ServerSharing`, `LookFields` and everything a `LookField` names run there: no class of
+  `net.minecraft.client`, `com.mojang.blaze3d` or `ui/`. `DedicatedServerTest` loads them
+  without the client; a class a server comes to load is added to its list.
+- **Nobody needs the mod.** A player without it joins a server with it, and the reverse.
+  The channels are optional on every loader; never make one required, and never change the
+  version NeoForge and Forge register them under. The protocol's own number is in the
+  messages (`SharingMessages`), and changes only when an older side would misread them.
+- **Everything received is hostile**, on both ends: sizes, depth, numbers, identifiers and
+  colours are checked, whose look it is comes from the connection, and a player has a few
+  messages in hand and then one every five seconds (`SharingRoom`).
+- **To share something more**, follow the javadoc of `LookFields`: a `LookField`, a line in
+  `OwnLook`, and `ClientSharing.look(uuid).get(…)` where the other player is drawn. Nothing
+  else changes, no loader code included.
+
+| Concern | Changed at | Where |
+|---|---|---|
+| A custom payload | 1.20.1: a name and a buffer; 1.20.2: a class that writes itself; 1.20.5: a type and a codec | `sharing/SharingPayload`, `sharing/SharingNetwork` |
+| Fabric's payload registry | 26.1: `serverboundPlay`; before: `playC2S` | `sharing/SharingNetwork` |
+| Forge's event channel | 1.20.2: `ChannelBuilder`; 1.20.1: `NetworkRegistry.newEventChannel` | `sharing/SharingNetwork` |
+
 ## Dependencies
 
 Per-version dependency versions live in `stonecutter.properties.toml`, never
@@ -608,7 +645,7 @@ hardcoded in the build scripts. Before adding a dependency, check it exists for
 every target and give each target its own version if they differ. Do not downgrade
 a dependency globally to satisfy the oldest target.
 
-The Fabric API is pulled per module (`fapi("fabric-screen-api-v1")` in
+The Fabric API is pulled per module (`fapi("fabric-screen-api-v1", …)` in
 `build.gradle.kts`) rather than whole, so each target only fetches what the mod
 uses. Add modules there as they become necessary. The whole API is there too, as
 `modLocalRuntime`: `runClient` needs the `fabric-api` mod that `fabric.mod.json` asks for,

@@ -8,6 +8,8 @@
 package fr.clixmods.mcsc.mod.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -41,6 +43,17 @@ class InterfaceSettingsTest {
             Files.writeString(file(), broken);
             assertEquals(EditorScale.AUTOMATIC, settings().scale(), "reading " + broken);
         }
+    }
+
+    @Test
+    void theOtherPlayersAreShownUnlessToldNotTo() {
+        assertTrue(settings().showsOthers());
+        settings().setScale(2);
+        settings().setShowsOthers(false);
+        assertFalse(settings().showsOthers());
+        assertEquals(2, settings().scale(), "one choice does not undo another");
+        settings().setScale(3);
+        assertFalse(settings().showsOthers());
     }
 
     private Path file() {
