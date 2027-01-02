@@ -10,6 +10,7 @@ package fr.clixmods.mcsc.mod.project;
 import com.google.gson.JsonObject;
 
 import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
+import fr.clixmods.mcsc.mod.motion.Motion;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -118,6 +119,18 @@ public abstract sealed class Layer permits ElementLayer, PaintLayer {
 
     public void setExtras(JsonObject extras) {
         this.extras = extras;
+    }
+
+    /**
+     * The effect that runs over the layer, or null for a still one. It stays in the document's
+     * own field among the extras, where one this version does not know is carried along.
+     */
+    public Motion motion() {
+        return Motion.read(this.extras);
+    }
+
+    public void setMotion(Motion motion) {
+        this.extras = Motion.put(this.extras, motion);
     }
 
     /** True while nothing has been adjusted, which is what lets the JSON stay short. */

@@ -8,12 +8,16 @@
 package fr.clixmods.mcsc.mod.skin;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
 import fr.clixmods.mcsc.mod.accessory.PlayerAccessories;
+import fr.clixmods.mcsc.mod.motion.WornMotion;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 
 /**
  * The skin this client wears for the player who just applied one, until the game is
@@ -44,6 +48,8 @@ import fr.clixmods.mcsc.mod.accessory.PlayerAccessories;
 public final class AppliedSkin {
     /** One texture for the session: applying again replaces its pixels in place. */
     private static final ManagedTexture TEXTURE = new ManagedTexture("applied");
+    /** The same skin, for one that moves. */
+    private static final LiveSkin LIVE = new LiveSkin("applied_live");
 
     /** Whose skin this is. Null until something is applied, and the switch for the lot. */
     private static volatile UUID profileId;
@@ -65,6 +71,7 @@ public final class AppliedSkin {
      * closed by the game rather than by the player.
      */
     private static final ManagedTexture PREVIEW = new ManagedTexture("editing");
+    private static final LiveSkin LIVE_PREVIEW = new LiveSkin("editing_live");
 
     private static volatile UUID previewId;
     private static volatile SkinModel previewModel = SkinModel.WIDE;
@@ -77,9 +84,11 @@ public final class AppliedSkin {
      *
      * <p>{@code sheet} is what went to Mojang, in either of the two shapes the composer
      * answers with. Must run on the client thread: it uploads a texture.
+     *
+     * @param painters what moves the skin, none for a still one
      */
-    public static void wear(UUID profileId, byte[] sheet, SkinModel model)
-            throws IOException {
+    public static void wear(UUID profileId, byte[] sheet, SkinModel model,
+                            List<LiveSkin.Painter> painters) throws IOException {
         NativeImage image = PreviewSkin.decode(sheet);
         try {
             TEXTURE.upload(image);
@@ -87,6 +96,7 @@ public final class AppliedSkin {
             image.close();
             throw failure;
         }
+        LIVE.set(painters.isEmpty() ? null : SkinPixels.rgba(sheet), painters);
         AppliedSkin.model = model;
         // Set last: it is what makes the override live, and it must not go live over a
         // texture that is not there yet.
@@ -124,9 +134,11 @@ public final class AppliedSkin {
      * than the last upload and is the thing the player is looking at.
      *
      * <p>Must run on the client thread: it uploads a texture.
+     *
+     * @param painters what moves the skin, none for a still one
      */
-    public static void preview(UUID profileId, byte[] sheet, SkinModel model)
-            throws IOException {
+    public static void preview(UUID profileId, byte[] sheet, SkinModel model,
+                               List<LiveSkin.Painter> painters) throws IOException {
         NativeImage image = PreviewSkin.decode(sheet);
         try {
             PREVIEW.upload(image);
@@ -134,8 +146,14 @@ public final class AppliedSkin {
             image.close();
             throw failure;
         }
+        LIVE_PREVIEW.set(painters.isEmpty() ? null : SkinPixels.rgba(sheet), painters);
         AppliedSkin.previewModel = model;
         AppliedSkin.previewId = profileId;
+    }
+
+    /** Whether a skin was put on the player since the game started. */
+    public static boolean isWorn() {
+        return profileId != null;
     }
 
     /** Takes the edit back off. Idempotent, and cheap when nothing was being previewed. */
@@ -145,6 +163,7 @@ public final class AppliedSkin {
         }
         AppliedSkin.previewId = null;
         PREVIEW.close();
+        LIVE_PREVIEW.close();
     }
 
     /**
@@ -159,14 +178,25 @@ public final class AppliedSkin {
      * skin. The skin mixin is where the two are put together.
      */
     public static SkinLook worn(UUID id) {
+        WornMotion.restore(id);
         UUID editor = previewId;
         if (editor != null && editor.equals(id) && PREVIEW.isUploaded()) {
-            return new SkinLook(PREVIEW.id(), null, previewModel);
+            return new SkinLook(texture(PREVIEW, LIVE_PREVIEW), null, previewModel);
         }
         UUID wearer = profileId;
         if (wearer == null || !wearer.equals(id) || !TEXTURE.isUploaded()) {
             return null;
         }
-        return new SkinLook(TEXTURE.id(), null, model);
+        return new SkinLook(texture(TEXTURE, LIVE), null, model);
+    }
+
+    /**
+     * The texture to draw now. A moving skin is painted here, as it is asked for, so one
+     * nobody is looking at is not painted at all. Off the client thread, where no texture
+     * may be written, the skin is shown at rest.
+     */
+    private static Identifier texture(ManagedTexture still, LiveSkin live) {
+        return live.moves() && Minecraft.getInstance().isSameThread()
+                ? live.texture(System.currentTimeMillis()) : still.id();
     }
 }
