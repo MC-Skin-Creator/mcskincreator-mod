@@ -16,6 +16,9 @@ import java.util.function.Function;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import fr.clixmods.mcsc.mod.accessory.Accessories;
+import fr.clixmods.mcsc.mod.accessory.WornAccessory;
+import fr.clixmods.mcsc.mod.motion.Motion;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.Layer;
@@ -86,6 +89,7 @@ public class LayersPanel extends Panel {
     private int settingsTop;
     private Layer dragged;
     private java.util.function.Consumer<Layer> onChosen = layer -> { };
+    private java.util.function.Consumer<String> onHatColor = key -> { };
 
     private record PlacedRow(LayerRow row, int contentY) {
     }
@@ -112,6 +116,11 @@ public class LayersPanel extends Panel {
     /** Told of a layer chosen in the list by hand, once it is the selected one. */
     public void onChosen(java.util.function.Consumer<Layer> onChosen) {
         this.onChosen = onChosen;
+    }
+
+    /** Told of the colour key of the 3D hat whose swatch was pressed. */
+    public void onHatColor(java.util.function.Consumer<String> onHatColor) {
+        this.onHatColor = onHatColor;
     }
 
     @Override
@@ -196,6 +205,9 @@ public class LayersPanel extends Panel {
         this.fixed.add(addChild(model));
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
 
+        layoutHat(left, cursorY, right);
+        cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+
         PixelButton importing = new PixelButton(Component.translatable("gui.mcskincreator.import"),
                 PixelButton.Style.NORMAL, this.onImportRequested);
         importing.withTooltip(Component.translatable("gui.mcskincreator.import.tooltip"));
@@ -221,6 +233,47 @@ public class LayersPanel extends Panel {
         // bottom are out of reach rather than merely invisible.
         for (Element control : this.settings) {
             control.clipTo(this.x, this.settingsTop, this.width, band);
+        }
+    }
+
+    /**
+     * The 3D hat, and a swatch for each of its colours on the same line. It is beside the
+     * player model and not in the stack: it is no layer, and nothing in the stack can go
+     * over or under it.
+     */
+    private void layoutHat(int left, int top, int right) {
+        WornAccessory worn = this.project.hat();
+        List<String> keys = worn == null ? List.of()
+                : List.copyOf(Accessories.byId(worn.id()).colors().keySet());
+        int step = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
+
+        List<Accessories.Accessory> choices = new ArrayList<>();
+        choices.add(null);
+        choices.addAll(Accessories.ALL);
+        Dropdown<Accessories.Accessory> hat = new Dropdown<>(choices,
+                choice -> ColorWindow.accessoryName(choice == null ? null : choice.id()),
+                () -> this.project.hat() == null ? null : Accessories.byId(this.project.hat().id()),
+                choice -> {
+                    this.history.record();
+                    this.project.setHat(choice == null ? null : WornAccessory.of(choice));
+                    this.relayout.run();
+                },
+                choice -> true);
+        hat.withTooltip(Component.translatable("accessory.mcskincreator.tooltip"));
+        hat.setBounds(left, top, right - left - keys.size() * step, Metrics.BUTTON_HEIGHT_COMPACT);
+        hat.inScreen(this.y + this.height);
+        this.fixed.add(addChild(hat));
+
+        for (int index = 0; index < keys.size(); index++) {
+            String key = keys.get(index);
+            ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName(key), () -> {
+                WornAccessory hatNow = this.project.hat();
+                Integer rgb = hatNow == null ? null : hatNow.colors().get(key);
+                return rgb == null ? 0 : rgb;
+            }, () -> this.onHatColor.accept(key));
+            swatch.setBounds(right - (keys.size() - index) * step + Metrics.SEGMENT_GAP, top,
+                    Metrics.BUTTON_HEIGHT_COMPACT, Metrics.BUTTON_HEIGHT_COMPACT);
+            this.fixed.add(addChild(swatch));
         }
     }
 
@@ -272,7 +325,7 @@ public class LayersPanel extends Panel {
 
     /**
      * How tall the settings band wants to be: its heading, four sliders, the colour
-     * swatches when the element has any, and a button.
+     * swatches when the element has any, the effect, and a button.
      */
     private int settingsHeight(Canvas canvas) {
         if (this.project.isEmpty()) {
@@ -287,6 +340,7 @@ public class LayersPanel extends Panel {
             return heading + canvas.lineHeight() + Metrics.PAD;
         }
         return heading + (Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP) * 4 + Metrics.PAD_TIGHT
+                + motionHeight(this.project.selected())
                 + swatchesHeight(colorKeys(this.project.selected()).size())
                 + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
     }
@@ -353,6 +407,8 @@ public class LayersPanel extends Panel {
         }
         cursorY += swatchesHeight(keys.size());
 
+        cursorY = layoutMotion(layer, left, cursorY, width);
+
         PixelButton reset = new PixelButton(Component.translatable("gui.mcskincreator.reset_colors"),
                 PixelButton.Style.NORMAL, () -> {
                     this.history.record();
@@ -364,6 +420,55 @@ public class LayersPanel extends Panel {
         reset.setBounds(left, cursorY, width, Metrics.BUTTON_HEIGHT_COMPACT);
         this.settings.add(addChild(reset));
         this.fixed.add(reset);
+    }
+
+    private static int motionHeight(Layer layer) {
+        return Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP + Metrics.PAD_TIGHT
+                + (layer.motion() == null ? 0 : (Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP) * 2);
+    }
+
+    /** The effect that runs over the layer, and its two settings once there is one. */
+    private int layoutMotion(Layer layer, int left, int top, int width) {
+        List<Motion.Effect> choices = new ArrayList<>();
+        choices.add(null);
+        choices.addAll(List.of(Motion.Effect.values()));
+        Dropdown<Motion.Effect> effect = new Dropdown<>(choices,
+                choice -> Component.translatable("motion.mcskincreator." + (choice == null ? "none" : choice.id())),
+                () -> layer.motion() == null ? null : layer.motion().effect(),
+                choice -> {
+                    this.history.record();
+                    Motion motion = layer.motion();
+                    layer.setMotion(choice == null ? null : motion == null ? Motion.of(choice)
+                            : new Motion(choice, motion.speed(), motion.strength()));
+                    this.project.touch();
+                    this.relayout.run();
+                },
+                choice -> true);
+        effect.withTooltip(Component.translatable("motion.mcskincreator.tooltip"));
+        effect.setBounds(left, top, width, Metrics.BUTTON_HEIGHT_COMPACT);
+        effect.inScreen(this.y + this.height);
+        this.settings.add(addChild(effect));
+        this.fixed.add(effect);
+        int below = top + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
+
+        if (layer.motion() != null) {
+            // The slider counts in whole steps, and a step of speed is a quarter.
+            below = addSlider(left, below, width, "motion_speed", (int) (Motion.MIN_SPEED * 4), (int) (Motion.MAX_SPEED * 4), 4,
+                    () -> (int) Math.round(motionOf(layer).speed() * 4),
+                    value -> layer.setMotion(new Motion(motionOf(layer).effect(), value / 4.0, motionOf(layer).strength())),
+                    value -> Component.literal("×" + (value % 4 == 0 ? String.valueOf(value / 4) : String.valueOf(value / 4.0))));
+            below = addSlider(left, below, width, "motion_strength", 10, 100, 80,
+                    () -> (int) Math.round(motionOf(layer).strength() * 100),
+                    value -> layer.setMotion(new Motion(motionOf(layer).effect(), motionOf(layer).speed(), value / 100.0)),
+                    value -> Component.literal(value + "%"));
+        }
+        return below + Metrics.PAD_TIGHT;
+    }
+
+    /** The layer's effect, or a plain one for the frame where an undo has just taken it away. */
+    private static Motion motionOf(Layer layer) {
+        Motion motion = layer.motion();
+        return motion == null ? Motion.of(Motion.Effect.FLAMES) : motion;
     }
 
     private int addSlider(int left, int top, int width, String id,

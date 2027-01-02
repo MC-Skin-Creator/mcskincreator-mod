@@ -11,6 +11,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+import fr.clixmods.mcsc.mod.motion.MovingSheet;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.Layer;
 import fr.clixmods.mcsc.mod.project.SkinProject;
@@ -40,6 +41,7 @@ public final class StackPreview {
     private Object shown;
     private Component title;
     private byte[] sheet;
+    private MovingSheet moving;
 
     /**
      * @param pixels where an element's pixels come from
@@ -86,6 +88,7 @@ public final class StackPreview {
         this.shown = null;
         this.title = null;
         this.sheet = null;
+        this.moving = null;
         if (this.wanted == null) {
             return showed;
         }
@@ -97,6 +100,7 @@ public final class StackPreview {
         this.shown = this.wanted;
         this.title = this.wantedTitle;
         this.sheet = Composite.of(this.stack, this.pixels);
+        this.moving = Composite.moving(this.stack, this.pixels);
         return true;
     }
 
@@ -123,6 +127,11 @@ public final class StackPreview {
     /** The composed skin, or null while there is none. */
     public byte[] sheet() {
         return this.sheet;
+    }
+
+    /** The same skin with its effects, or null when it has none. */
+    public MovingSheet moving() {
+        return this.moving;
     }
 
     /** The project the skin is stacked in: always the same one, never the one being edited. */

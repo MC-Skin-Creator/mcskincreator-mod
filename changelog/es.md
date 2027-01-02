@@ -3,6 +3,8 @@
 ## Próxima versión
 
 ### Novedades
+- Añadidos los sombreros en 3D: un gorro navideño, un sombrero de duende y unos cuernos de reno, puestos encima de la skin. Elige uno y sus colores encima de las capas; cuando aplicas la skin lo ves en ti dentro del juego, pero los demás jugadores no.
+- Añadidas las capas animadas: *Llamas*, *Arcoíris*, *Estrellas*, *Brillo* o *Pulsación*, a elegir debajo de los ajustes de una capa, con una velocidad y una intensidad. Cuando aplicas la skin la ves moverse en ti dentro del juego; la skin de tu cuenta sigue siendo una imagen fija, y los demás jugadores no ven el efecto.
 - Añadidos los cuatro estilos del sitio encima de la biblioteca y en *Modelos*: *Clásico*, *Bare Bones*, *Degradado* y *Degradado +*. Los elementos, los conjuntos, los modelos y la búsqueda siguen el que elijas.
 - Añadida la importación de una skin desde un archivo PNG: suéltalo sobre la ventana del juego con el editor abierto, o ponlo en la carpeta de importación. Se abre como una skin nueva en *Mis skins*, o se coloca como capa encima de la actual.
 - Las skins importadas pueden medir 64 por 64, el formato antiguo de 64 por 32, o ser una versión ampliada de cualquiera de los dos. El editor deduce si los brazos son clásicos o finos, y puedes cambiarlo.

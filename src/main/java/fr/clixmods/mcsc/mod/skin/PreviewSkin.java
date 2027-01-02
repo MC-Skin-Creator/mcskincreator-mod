@@ -8,8 +8,10 @@
 package fr.clixmods.mcsc.mod.skin;
 
 import java.io.IOException;
+import java.util.List;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -21,8 +23,11 @@ import net.minecraft.resources.Identifier;
  */
 public final class PreviewSkin implements AutoCloseable {
     private final ManagedTexture texture = new ManagedTexture("preview");
+    /** The same skin, for one that moves. The flat view keeps the texture at rest. */
+    private final LiveSkin live = new LiveSkin("preview_live");
 
     private SkinModel model = SkinModel.WIDE;
+    private List<WornAccessory> accessories = List.of();
 
     /** Which of the two player models the preview is drawn on. */
     public SkinModel model() {
@@ -31,6 +36,11 @@ public final class PreviewSkin implements AutoCloseable {
 
     public void model(SkinModel model) {
         this.model = model;
+    }
+
+    /** What the figure wears on top of its skin. */
+    public void accessories(List<WornAccessory> accessories) {
+        this.accessories = accessories;
     }
 
     public boolean isSlim() {
@@ -49,6 +59,7 @@ public final class PreviewSkin implements AutoCloseable {
      * <p>Must run on the client thread: it uploads a texture.
      */
     public void show(byte[] payload) throws IOException {
+        this.live.set(null, List.of());
         NativeImage image = decode(payload);
         try {
             this.texture.upload(image);
@@ -65,12 +76,23 @@ public final class PreviewSkin implements AutoCloseable {
      * thing that ever does this is a blend made for one frame of a highlight.
      */
     public void show(NativeImage image) {
+        this.live.set(null, List.of());
         try {
             this.texture.upload(image);
         } catch (RuntimeException | Error failure) {
             image.close();
             throw failure;
         }
+    }
+
+    /**
+     * Makes the skin just shown move, until another one is.
+     *
+     * @param rest     its pixels, 64 by 64 RGBA
+     * @param painters what moves it, none for a still one
+     */
+    public void animate(byte[] rest, List<LiveSkin.Painter> painters) {
+        this.live.set(rest, painters);
     }
 
     /** Reads either shape the API answers with: a PNG, or a raw RGBA buffer. */
@@ -94,12 +116,14 @@ public final class PreviewSkin implements AutoCloseable {
      * @param rgba a whole 64 by 64 straight-alpha RGBA sheet
      */
     public void refresh(byte[] rgba) {
+        this.live.set(null, List.of());
         this.texture.refresh(rgba, FrontSprite.SKIN_SIZE, FrontSprite.SKIN_SIZE);
     }
 
     /** Back to the default skin: what starting over leaves on the model. */
     public void clear() {
         this.texture.close();
+        this.live.close();
     }
 
     /** Whether anything has been composed yet, and so whether the sheet can be shown. */
@@ -116,14 +140,19 @@ public final class PreviewSkin implements AutoCloseable {
      * What the figure wears. Falls back to the default skin until something has
      * been composed, so the model is on screen from the moment the editor opens rather
      * than appearing once the first request lands.
+     *
+     * @param playing false for the skin at rest, whatever moves it
      */
-    public SkinLook look() {
-        Identifier body = this.texture.isUploaded() ? this.texture.id() : GameSkins.defaultTexture();
-        return new SkinLook(body, null, this.model);
+    public SkinLook look(boolean playing) {
+        Identifier body = !this.texture.isUploaded() ? GameSkins.defaultTexture()
+                : playing && this.live.moves() ? this.live.texture(System.currentTimeMillis())
+                : this.texture.id();
+        return new SkinLook(body, null, this.model, this.accessories);
     }
 
     @Override
     public void close() {
         this.texture.close();
+        this.live.close();
     }
 }

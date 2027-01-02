@@ -20,6 +20,7 @@ import fr.clixmods.mcsc.engine.PresetSource;
 import fr.clixmods.mcsc.engine.TextureEngine;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
 import fr.clixmods.mcsc.mod.catalog.Rgb;
+import fr.clixmods.mcsc.mod.motion.MovingSheet;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.Layer;
 import fr.clixmods.mcsc.mod.project.PaintLayer;
@@ -110,6 +111,28 @@ public final class Composite {
             }
         }
         return toBytes(Composition.composite(stack));
+    }
+
+    /**
+     * The same project with its effects, or null when none of its visible layers has one.
+     * {@link #of(SkinProject, Pixels)} never shows them: that is the skin itself.
+     */
+    public static MovingSheet moving(SkinProject project, Pixels pixels) {
+        List<MovingSheet.Part> parts = new ArrayList<>(project.layers().size());
+        boolean moves = false;
+        for (Layer layer : project.layers()) {
+            moves |= layer.visible() && layer.motion() != null;
+        }
+        if (!moves) {
+            return null;
+        }
+        for (Layer layer : project.layers()) {
+            Composition.ComposedLayer ready = ready(layer, project.isSlim(), pixels);
+            if (ready != null) {
+                parts.add(new MovingSheet.Part(ready.buffer(), ready.opacity(), layer.motion()));
+            }
+        }
+        return MovingSheet.of(parts, project.isSlim());
     }
 
     /** A layer as it is stacked, or null when it is hidden or its pixels are not here yet. */
