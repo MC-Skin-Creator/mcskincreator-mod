@@ -34,7 +34,7 @@ public record Outfit(List<WornAccessory> worn, Drive drive, float behind) {
 
     /** A figure the mod builds carries its own, and nothing but its pose moves it. */
     public static Outfit of(PosedState figure) {
-        return new Outfit(WornAccessory.visible(figure.accessories), drive(figure, 0, 0), 0);
+        return new Outfit(WornAccessory.shown(figure.accessories), drive(figure, 0, 0), 0);
     }
 
     //? if >=1.21.2 {

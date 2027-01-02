@@ -130,7 +130,13 @@ public final class AccessoryModels {
         *///?}
     }
 
-    private static ManagedTexture texture(Accessories.Accessory accessory, WornAccessory worn) {
+    /** What a texture depends on: neither which copy it is nor whether it is seen. */
+    private static WornAccessory look(WornAccessory worn) {
+        return new WornAccessory(worn.id(), worn.id(), true, worn.colors());
+    }
+
+    private static ManagedTexture texture(Accessories.Accessory accessory, WornAccessory one) {
+        WornAccessory worn = look(one);
         ManagedTexture known = PAINTED.get(worn);
         if (known != null) {
             return known;
@@ -143,7 +149,7 @@ public final class AccessoryModels {
 
     /** The accessory alone, as its row shows it. Client thread only: it may upload a texture. */
     public static Identifier picture(WornAccessory worn) {
-        WornAccessory shown = new WornAccessory(worn.id(), true, worn.colors());
+        WornAccessory shown = look(worn);
         ManagedTexture known = PICTURES.get(shown);
         if (known == null) {
             known = new ManagedTexture("accessory_picture");

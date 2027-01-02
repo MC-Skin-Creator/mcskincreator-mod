@@ -137,7 +137,7 @@ public class LayersPanel extends Panel {
         this.onChosen = onChosen;
     }
 
-    /** Told of the slot and the colour key of the 3D accessory whose swatch was pressed. */
+    /** Told of the key and the colour key of the 3D accessory whose swatch was pressed. */
     public void onAccessoryColor(java.util.function.BiConsumer<String, String> onAccessoryColor) {
         this.onAccessoryColor = onAccessoryColor;
     }
@@ -271,8 +271,8 @@ public class LayersPanel extends Panel {
     }
 
     /**
-     * Puts a 3D accessory on. Only that: once worn it has a row of its own above the layers,
-     * and its colours are in the settings. Choosing another one of the same place replaces it.
+     * Puts a 3D accessory on, above the others as a layer goes above the selected one. Only
+     * that: once worn it has a row of its own, and its colours are in the settings.
      */
     private int layoutAccessories(int left, int top, int right) {
         Dropdown<Accessories.Accessory> add = new Dropdown<>(
@@ -283,11 +283,10 @@ public class LayersPanel extends Panel {
                 () -> null,
                 one -> {
                     this.history.record();
-                    this.project.setAccessory(one.slot(), WornAccessory.of(one));
-                    this.project.selectWorn(one.id());
+                    addAccessory(WornAccessory.of(one), this.project.selectedWorn());
                     this.relayout.run();
                 },
-                one -> true);
+                one -> !full());
         add.withTooltip(Component.translatable("accessory.mcskincreator.tooltip"));
         add.setBounds(left, top, right - left, Metrics.BUTTON_HEIGHT_COMPACT);
         add.inScreen(this.y + this.height);
@@ -304,26 +303,57 @@ public class LayersPanel extends Panel {
         return this.project.accessories().stream().map(this::accessoryRow).toList();
     }
 
+    private boolean full() {
+        return this.project.accessories().size() >= WornAccessory.MAX;
+    }
+
+    private void addAccessory(WornAccessory worn, String above) {
+        WornAccessory added = worn.among(this.project.accessories());
+        this.project.putAccessory(added, above);
+        placeWorn(added.key(), above);
+    }
+
     private WornRow accessoryRow(WornAccessory worn) {
         Accessories.Accessory accessory = Accessories.byId(worn.id());
-        String slot = accessory.slot();
-        return new WornRow(worn.id(), ColorWindow.accessoryName(worn.id()), placeName(slot), worn.visible(),
+        Component place = placeName(accessory.slot());
+        boolean covered = worn.visible() && !WornAccessory.shown(this.project.accessories()).contains(worn);
+        return new WornRow(worn.key(), ColorWindow.accessoryName(worn.id()),
+                covered ? Component.translatable("accessory.mcskincreator.covered", place) : place,
+                worn.visible(),
                 () -> AccessoryModels.picture(worn),
-                () -> this.project.setAccessory(slot, worn.withVisible(!worn.visible())),
-                () -> this.project.setAccessory(slot, null),
-                worn.colors(), key -> this.onAccessoryColor.accept(slot, key),
-                () -> this.project.setAccessory(slot,
-                        new WornAccessory(worn.id(), worn.visible(), accessory.colors())));
+                () -> this.project.putAccessory(worn.withVisible(!worn.visible()), null),
+                () -> this.project.removeAccessory(worn.key()),
+                full() ? null : () -> addAccessory(worn, worn.key()),
+                worn.colors(), key -> this.onAccessoryColor.accept(worn.key(), key),
+                () -> this.project.putAccessory(worn.withColors(accessory.colors()), null));
+    }
+
+    /**
+     * Puts a new row, which its source already gives, just above another, or on top of all when
+     * that one is not in the compartment; and selects it.
+     */
+    public void placeWorn(String id, String above) {
+        List<String> order = new ArrayList<>(wornRows().stream().map(WornRow::id).toList());
+        order.remove(id);
+        order.add(Math.max(0, order.indexOf(above)), id);
+        orderWorn(order);
+        this.project.selectWorn(id);
+    }
+
+    /** The accessories follow the screen; the order is written down only when that is not enough. */
+    private void orderWorn(List<String> order) {
+        this.project.setWornOrder(null);
+        this.project.sortAccessories(order);
+        if (!order.equals(plainRows().stream().map(WornRow::id).toList())) {
+            this.project.setWornOrder(order);
+        }
     }
 
     /** What is worn outside the skin, in the order that was chosen. */
     private List<WornRow> wornRows() {
         List<String> order = this.project.wornOrder();
         List<WornRow> rows = new ArrayList<>(plainRows());
-        rows.sort(Comparator.comparingInt(row -> {
-            int at = order.indexOf(row.id());
-            return at < 0 ? order.size() : at;
-        }));
+        rows.sort(Comparator.comparingInt(row -> WornAccessory.rank(order, row.id())));
         return rows;
     }
 
@@ -354,9 +384,7 @@ public class LayersPanel extends Panel {
             return false;
         }
         Collections.swap(order, from, to);
-        // Written down only when it says something: the plain order needs no field.
-        boolean plain = order.equals(plainRows().stream().map(WornRow::id).toList());
-        this.project.setWornOrder(plain ? null : order);
+        orderWorn(order);
         return true;
     }
 
@@ -495,6 +523,12 @@ public class LayersPanel extends Panel {
             @Override
             public void grab() {
                 LayersPanel.this.grab(worn.id());
+            }
+
+            @Override
+            public Runnable duplicate() {
+                Runnable duplicate = now().duplicate();
+                return duplicate == null ? null : () -> change(duplicate);
             }
         }));
     }

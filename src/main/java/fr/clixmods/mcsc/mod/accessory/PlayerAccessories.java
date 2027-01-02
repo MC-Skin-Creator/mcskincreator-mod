@@ -110,14 +110,14 @@ public final class PlayerAccessories {
     /** Puts these on for good, in place of whatever was worn, and remembers it. */
     public static void wear(UUID id, List<WornAccessory> worn) {
         load();
-        applied = WornAccessory.visible(worn);
+        applied = WornAccessory.shown(worn);
         wearer = id;
         write(file(), id, applied);
     }
 
     /** Shows these on {@code id} until {@link #stopPreviewing()}. */
     public static void preview(UUID id, List<WornAccessory> worn) {
-        edited = WornAccessory.visible(worn);
+        edited = WornAccessory.shown(worn);
         editor = id;
     }
 
@@ -162,8 +162,8 @@ public final class PlayerAccessories {
 
     private static void write(Path file, UUID id, List<WornAccessory> worn) {
         JsonObject json = new JsonObject();
-        for (WornAccessory one : worn) {
-            json = WornAccessory.put(json, Accessories.byId(one.id()).slot(), one);
+        for (int index = worn.size() - 1; index >= 0; index--) {
+            json = WornAccessory.put(json, worn.get(index), null);
         }
         json.addProperty(WEARER, id.toString());
         try {

@@ -382,8 +382,8 @@ public class SkinCreatorScreen extends Screen {
                     this::drawRandom, () -> RandomSkin.available(catalog), this::openImport,
                     this::peekLayer, this::openColor);
             this.layers.onChosen(this::layerChosen);
-            this.layers.onAccessoryColor((slot, key) -> open(ColorWindow.ofAccessory(
-                    this.project, this.history, slot, key, this.painting.recent())));
+            this.layers.onAccessoryColor((worn, key) -> open(ColorWindow.ofAccessory(
+                    this.project, this.history, worn, key, this.painting.recent())));
             this.pictures = new PictureExports(this.minecraft, pictureHost(), this.toasts);
             this.previewLayers = new LayersPanel(this.stackPreview.stack(),
                     layer -> picture(layer, this.stackPreview.stack(), this.previewPaintSprites),

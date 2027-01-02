@@ -130,22 +130,22 @@ public class ColorWindow extends SideWindow<Void> {
         }, recent, true);
     }
 
-    /** One key of the 3D accessory in a slot, which the project keeps beside its layers. */
-    public static ColorWindow ofAccessory(SkinProject project, History history, String slot, String key,
+    /** One colour of a 3D accessory, told by its own key, which the project keeps beside its layers. */
+    public static ColorWindow ofAccessory(SkinProject project, History history, String worn, String key,
                                           RecentColors recent) {
-        WornAccessory opened = project.accessory(slot);
+        WornAccessory opened = project.accessory(worn);
         return new ColorWindow(new Target() {
             private boolean recorded;
 
             @Override
             public int color() {
-                WornAccessory now = project.accessory(slot);
+                WornAccessory now = project.accessory(worn);
                 return (now == null ? opened : now).colors().get(key);
             }
 
             @Override
             public void set(int rgb) {
-                WornAccessory now = project.accessory(slot);
+                WornAccessory now = project.accessory(worn);
                 if (now == null || !now.colors().containsKey(key)) {
                     return;
                 }
@@ -153,7 +153,7 @@ public class ColorWindow extends SideWindow<Void> {
                     this.recorded = true;
                     history.record();
                 }
-                project.setAccessory(slot, now.withColor(key, rgb));
+                project.putAccessory(now.withColor(key, rgb), null);
             }
 
             @Override

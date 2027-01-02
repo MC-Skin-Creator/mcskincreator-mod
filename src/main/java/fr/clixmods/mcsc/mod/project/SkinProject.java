@@ -9,13 +9,13 @@ package fr.clixmods.mcsc.mod.project;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import fr.clixmods.mcsc.mod.accessory.Accessories;
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
@@ -86,28 +86,31 @@ public final class SkinProject {
      * among the extras, where one this version does not know is carried along untouched.
      */
     public List<WornAccessory> accessories() {
-        return WornAccessory.read(this.extras);
-    }
-
-    /** What is worn in {@code slot}, seen or hidden, or null. */
-    public WornAccessory accessory(String slot) {
-        for (WornAccessory worn : accessories()) {
-            if (slot.equals(Accessories.byId(worn.id()).slot())) {
-                return worn;
-            }
-        }
-        return null;
-    }
-
-    /** @param worn null takes off the one there is in {@code slot} */
-    public void setAccessory(String slot, WornAccessory worn) {
-        WornAccessory before = accessory(slot);
-        this.extras = WornAccessory.put(this.extras, slot, worn);
         List<String> order = wornOrder();
-        if (before != null && worn != null && order.contains(before.id()) && !before.id().equals(worn.id())) {
-            order.replaceAll(id -> id.equals(before.id()) ? worn.id() : id);
-            setWornOrder(order);
-        }
+        List<WornAccessory> worn = WornAccessory.read(this.extras);
+        return order.isEmpty() ? worn : worn.stream()
+                .sorted(Comparator.comparingInt(one -> WornAccessory.rank(order, one.key()))).toList();
+    }
+
+    /** The accessory that has this key, seen or hidden, or null. */
+    public WornAccessory accessory(String key) {
+        return accessories().stream().filter(one -> one.key().equals(key)).findFirst().orElse(null);
+    }
+
+    /** Changes the accessory that has the same key, or adds it just above another, or on top. */
+    public void putAccessory(WornAccessory worn, String above) {
+        this.extras = WornAccessory.put(this.extras, worn, above);
+        touch();
+    }
+
+    public void removeAccessory(String key) {
+        this.extras = WornAccessory.remove(this.extras, key);
+        touch();
+    }
+
+    /** Puts the accessories in the order of the screen, which says which one is seen. */
+    public void sortAccessories(List<String> order) {
+        this.extras = WornAccessory.sort(this.extras, order);
         touch();
     }
 
