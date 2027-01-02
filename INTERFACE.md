@@ -344,6 +344,11 @@ over or under it, and it is not in the file a skin is exported to. So it is one 
 the fixed part of the layers panel, with a swatch per colour on the same line, and its
 tooltip says who can see it.
 
+**The effect of a layer is one dropdown under its sliders**, and its speed and strength share
+one line once there is one: the settings band is already the tallest thing in the column. The
+flat view of the texture never moves, since that is the skin as it is exported, and neither
+does the figure while the animation is stopped.
+
 **The wave and the T-pose are the two the game does not have.** Its item poses were looked
 at first: throwing a trident lifts an arm but cannot wave it, and nothing spreads both. So
 those two are arm angles, the site's own, in `scene/ArmBend`, put on the model once the

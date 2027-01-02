@@ -41,6 +41,8 @@ import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.CatalogWork;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
+import fr.clixmods.mcsc.mod.motion.MovingSheet;
+import fr.clixmods.mcsc.mod.motion.WornMotion;
 import fr.clixmods.mcsc.mod.paint.RecentColors;
 import fr.clixmods.mcsc.mod.project.CurrentProject;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
@@ -321,6 +323,9 @@ public class SkinCreatorScreen extends Screen {
 
     /** The composed sheet on the model, which is also what an export writes out. */
     private byte[] composed;
+
+    /** The same stack with its effects, null when no layer has one. Made with {@link #composed}. */
+    private MovingSheet moving;
     /** The composed stack decoded, so a blend does not decode a PNG twenty times a second. */
     private NativeImage baseImage;
     private byte[] baseOf;
@@ -713,6 +718,7 @@ public class SkinCreatorScreen extends Screen {
         this.preview.accessories((showing ? this.stackPreview.stack() : this.project).accessories());
         if (showing) {
             show(this.stackPreview.sheet());
+            this.preview.animate(this.stackPreview.sheet(), MovingSheet.painters(this.stackPreview.moving()));
         } else if (this.composed == null) {
             this.preview.clear();
         } else {
@@ -734,6 +740,7 @@ public class SkinCreatorScreen extends Screen {
     private void showComposed() {
         if (this.composed != null) {
             show(this.composed);
+            this.preview.animate(this.composed, MovingSheet.painters(this.moving));
         }
     }
 
@@ -848,7 +855,8 @@ public class SkinCreatorScreen extends Screen {
                 (previewing ? this.stackPreview.stack() : this.project).accessories());
         try {
             AppliedSkin.preview(this.minecraft.player.getUUID(), worn,
-                    previewing ? this.stackPreview.stack().model() : this.project.model());
+                    previewing ? this.stackPreview.stack().model() : this.project.model(),
+                    MovingSheet.painters(previewing ? this.stackPreview.moving() : this.moving));
             this.previewWorn = worn;
         } catch (IOException | RuntimeException cause) {
             // The scene still shows the skin; only the character in the world does not.
@@ -869,12 +877,14 @@ public class SkinCreatorScreen extends Screen {
     private void compose() {
         if (this.project.isEmpty()) {
             this.composed = null;
+            this.moving = null;
             this.preview.clear();
             return;
         }
         requestStackAtlases();
         this.composed = Composite.of(this.project, this::atlasBuffer);
-        show(this.composed);
+        this.moving = Composite.moving(this.project, this::atlasBuffer);
+        showComposed();
     }
 
     /**
@@ -2497,7 +2507,8 @@ public class SkinCreatorScreen extends Screen {
         }
         PlayerAccessories.wear(user.getProfileId(), this.project.accessories());
         try {
-            AppliedSkin.wear(user.getProfileId(), sheet, model);
+            AppliedSkin.wear(user.getProfileId(), sheet, model, MovingSheet.painters(this.moving));
+            WornMotion.remember(user.getProfileId(), this.moving);
         } catch (IOException | RuntimeException cause) {
             MCSkinCreatorClient.LOGGER.warn("Wearing the applied skin locally failed", cause);
         }

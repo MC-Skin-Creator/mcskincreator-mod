@@ -65,7 +65,7 @@ public final class PlayerFigure implements Figure {
         if (shot.drawnByTheGame() || this.width <= 0 || this.height <= 0) {
             return;
         }
-        PosedPlayer.draw(canvas, this.preview.look(), shot.pose(), shot.playing(),
+        PosedPlayer.draw(canvas, this.preview.look(shot.playing()), shot.pose(), shot.playing(),
                 shot.seconds(), shot.eye(), this.x, this.y, this.width, this.height,
                 this.stageX, this.stageY, this.stageWidth, this.stageHeight);
     }
@@ -75,7 +75,7 @@ public final class PlayerFigure implements Figure {
         if (shot.drawnByTheGame()) {
             return null;
         }
-        return PosedPlayer.aim(this.preview.look(), shot.pose(), shot.playing(),
+        return PosedPlayer.aim(this.preview.look(false), shot.pose(), shot.playing(),
                 shot.seconds(), shot.eye(), this.x, this.y, this.width, this.height,
                 this.stageX, this.stageY, this.stageWidth, this.stageHeight, x, y, seen);
     }

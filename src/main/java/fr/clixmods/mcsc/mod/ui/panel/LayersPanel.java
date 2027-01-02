@@ -18,6 +18,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.clixmods.mcsc.mod.accessory.Accessories;
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
+import fr.clixmods.mcsc.mod.motion.Motion;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.Layer;
@@ -324,7 +325,7 @@ public class LayersPanel extends Panel {
 
     /**
      * How tall the settings band wants to be: its heading, four sliders, the colour
-     * swatches when the element has any, and a button.
+     * swatches when the element has any, the effect, and a button.
      */
     private int settingsHeight(Canvas canvas) {
         if (this.project.isEmpty()) {
@@ -339,6 +340,7 @@ public class LayersPanel extends Panel {
             return heading + canvas.lineHeight() + Metrics.PAD;
         }
         return heading + (Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP) * 4 + Metrics.PAD_TIGHT
+                + motionHeight(this.project.selected())
                 + swatchesHeight(colorKeys(this.project.selected()).size())
                 + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
     }
@@ -405,6 +407,8 @@ public class LayersPanel extends Panel {
         }
         cursorY += swatchesHeight(keys.size());
 
+        cursorY = layoutMotion(layer, left, cursorY, width);
+
         PixelButton reset = new PixelButton(Component.translatable("gui.mcskincreator.reset_colors"),
                 PixelButton.Style.NORMAL, () -> {
                     this.history.record();
@@ -416,6 +420,60 @@ public class LayersPanel extends Panel {
         reset.setBounds(left, cursorY, width, Metrics.BUTTON_HEIGHT_COMPACT);
         this.settings.add(addChild(reset));
         this.fixed.add(reset);
+    }
+
+    private static int motionHeight(Layer layer) {
+        return Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP + Metrics.PAD_TIGHT
+                + (layer.motion() == null ? 0 : Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP);
+    }
+
+    /**
+     * The effect that runs over the layer, and its two settings side by side once there is
+     * one: the band is already the tallest thing in the column.
+     */
+    private int layoutMotion(Layer layer, int left, int top, int width) {
+        List<Motion.Effect> choices = new ArrayList<>();
+        choices.add(null);
+        choices.addAll(List.of(Motion.Effect.values()));
+        Dropdown<Motion.Effect> effect = new Dropdown<>(choices,
+                choice -> Component.translatable("motion.mcskincreator." + (choice == null ? "none" : choice.id())),
+                () -> layer.motion() == null ? null : layer.motion().effect(),
+                choice -> {
+                    this.history.record();
+                    Motion motion = layer.motion();
+                    layer.setMotion(choice == null ? null : motion == null ? Motion.of(choice)
+                            : new Motion(choice, motion.speed(), motion.strength()));
+                    this.project.touch();
+                    this.relayout.run();
+                },
+                choice -> true);
+        effect.withTooltip(Component.translatable("motion.mcskincreator.tooltip"));
+        effect.setBounds(left, top, width, Metrics.BUTTON_HEIGHT_COMPACT);
+        effect.inScreen(this.y + this.height);
+        this.settings.add(addChild(effect));
+        this.fixed.add(effect);
+        int below = top + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
+
+        if (layer.motion() != null) {
+            int half = (width - Metrics.SEGMENT_GAP) / 2;
+            // The slider counts in whole steps, and a step of speed is a quarter.
+            addSlider(left, below, half, "motion_speed", (int) (Motion.MIN_SPEED * 4), (int) (Motion.MAX_SPEED * 4), 4,
+                    () -> (int) Math.round(motionOf(layer).speed() * 4),
+                    value -> layer.setMotion(new Motion(motionOf(layer).effect(), value / 4.0, motionOf(layer).strength())),
+                    value -> Component.literal("×" + (value % 4 == 0 ? String.valueOf(value / 4) : String.valueOf(value / 4.0))));
+            below = addSlider(left + half + Metrics.SEGMENT_GAP, below, width - half - Metrics.SEGMENT_GAP,
+                    "motion_strength", 10, 100, 80,
+                    () -> (int) Math.round(motionOf(layer).strength() * 100),
+                    value -> layer.setMotion(new Motion(motionOf(layer).effect(), motionOf(layer).speed(), value / 100.0)),
+                    value -> Component.literal(value + "%"));
+        }
+        return below + Metrics.PAD_TIGHT;
+    }
+
+    /** The layer's effect, or a plain one for the frame where an undo has just taken it away. */
+    private static Motion motionOf(Layer layer) {
+        Motion motion = layer.motion();
+        return motion == null ? Motion.of(Motion.Effect.FLAMES) : motion;
     }
 
     private int addSlider(int left, int top, int width, String id,
