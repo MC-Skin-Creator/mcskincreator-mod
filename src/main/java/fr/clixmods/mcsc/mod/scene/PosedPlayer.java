@@ -8,6 +8,7 @@
 //~ figure
 package fr.clixmods.mcsc.mod.scene;
 
+import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import fr.clixmods.mcsc.mod.skin.GameSkins;
 import fr.clixmods.mcsc.mod.skin.SkinLook;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
@@ -65,6 +66,11 @@ public final class PosedPlayer {
     /** Room the figure is fitted into, in blocks: tall enough to leave air over the head. */
     private static final float FIT_HEIGHT = 2.1F;
 
+    /** The same under a hat, the tallest of which ends 2.5 blocks up; and how far down the
+     * figure then goes, so that the room is shared between its feet and its hat. */
+    private static final float FIT_HEIGHT_HAT = 2.8F;
+    private static final float HAT_SHIFT = 0.3F;
+
     private static final float DEGREES = (float) (180 / Math.PI);
 
     private PosedPlayer() {
@@ -96,7 +102,8 @@ public final class PosedPlayer {
 
     private static AvatarRenderState state(SkinLook skin, ScenePose pose, float seconds,
                                            boolean playing) {
-        AvatarRenderState state = new PosedState();
+        PosedState state = new PosedState();
+        state.accessories = skin.accessories();
         state.skin = GameSkins.figureSkin(skin);
         state.boundingBoxHeight = BOX_HEIGHT;
         state.boundingBoxWidth = BOX_WIDTH;
@@ -158,7 +165,10 @@ public final class PosedPlayer {
                                 boolean watch, int mouseX, int mouseY,
                                 int x, int y, int width, int height,
                                 int stageX, int stageY, int stageWidth, int stageHeight) {
-        float scale = Math.max(1.0F, Math.min(width / spread, height / FIT_HEIGHT)
+        boolean hat = state instanceof PosedState posed
+                && !WornAccessory.visible(posed.accessories).isEmpty();
+        float shift = hat ? HAT_SHIFT : 0;
+        float scale = Math.max(1.0F, Math.min(width / spread, height / (hat ? FIT_HEIGHT_HAT : FIT_HEIGHT))
                 * camera.zoom());
 
         // A body at 180 degrees faces you; the game rotates by bodyRot - 180.
@@ -176,7 +186,8 @@ public final class PosedPlayer {
             // a box below the centre, both moved by the pan, and the scale is pixels
             // per block — so the eyes stay on the face at every zoom.
             float centreX = x + width / 2.0F + camera.panX();
-            float feetY = y + height / 2.0F + camera.panY() + state.boundingBoxHeight / 2 * scale;
+            float feetY = y + height / 2.0F + camera.panY()
+                    + (state.boundingBoxHeight / 2 + shift) * scale;
             Gaze gaze = Gaze.towards(mouseX, mouseY, centreX, feetY, scale);
             state.yRot = gaze.headTurn(bodyTurn);
             nod = gaze.headNod();
@@ -206,7 +217,7 @@ public final class PosedPlayer {
         // divided by the scale — which is pixels per block — and a drag of ten pixels
         // moves the figure ten pixels whatever the zoom.
         Vector3f translation = new Vector3f((camera.panX() + offsetX) / scale,
-                state.boundingBoxHeight / 2 + (camera.panY() + offsetY) / scale, 0);
+                state.boundingBoxHeight / 2 + shift + (camera.panY() + offsetY) / scale, 0);
 
         return new Placed(scale, translation, rotation, tilt);
     }

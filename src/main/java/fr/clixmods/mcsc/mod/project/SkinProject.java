@@ -13,6 +13,8 @@ import java.util.List;
 
 import com.google.gson.JsonObject;
 
+import fr.clixmods.mcsc.mod.accessory.Accessories;
+import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
@@ -71,6 +73,30 @@ public final class SkinProject {
 
     public void setExtras(JsonObject extras) {
         this.extras = extras;
+    }
+
+    /**
+     * The 3D accessories worn on top of the skin. They stay in the document's own field
+     * among the extras, where one this version does not know is carried along untouched.
+     */
+    public List<WornAccessory> accessories() {
+        return WornAccessory.read(this.extras);
+    }
+
+    /** The hat the character can be seen wearing, or null. */
+    public WornAccessory hat() {
+        for (WornAccessory worn : accessories()) {
+            if (worn.visible() && Accessories.HAT.equals(Accessories.byId(worn.id()).slot())) {
+                return worn;
+            }
+        }
+        return null;
+    }
+
+    /** @param hat null takes off the one there is */
+    public void setHat(WornAccessory hat) {
+        this.extras = WornAccessory.put(this.extras, Accessories.HAT, hat);
+        touch();
     }
 
     public Layer selected() {

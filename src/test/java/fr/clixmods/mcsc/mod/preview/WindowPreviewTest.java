@@ -13,12 +13,14 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
-import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogModel;
@@ -29,11 +31,15 @@ import fr.clixmods.mcsc.mod.export.SkinSheet;
 import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.project.SavedSkin;
 import fr.clixmods.mcsc.mod.project.SkinProject;
+import fr.clixmods.mcsc.mod.rules.Condition;
+import fr.clixmods.mcsc.mod.rules.SkinRule;
+import fr.clixmods.mcsc.mod.rules.SkinRules;
 import fr.clixmods.mcsc.mod.skin.SkinImport;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
 import fr.clixmods.mcsc.mod.skin.SkinThumbnails;
 import fr.clixmods.mcsc.mod.ui.EditorScale;
 import fr.clixmods.mcsc.mod.ui.window.AboutWindow;
+import fr.clixmods.mcsc.mod.ui.window.AutomaticSkinsWindow;
 import fr.clixmods.mcsc.mod.ui.window.AvatarWindow;
 import fr.clixmods.mcsc.mod.ui.window.CardWindow;
 import fr.clixmods.mcsc.mod.ui.window.ConfirmWindow;
@@ -42,6 +48,7 @@ import fr.clixmods.mcsc.mod.ui.window.ModalWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModelsWindow;
 import fr.clixmods.mcsc.mod.ui.window.NameWindow;
 import fr.clixmods.mcsc.mod.ui.window.NewWindow;
+import fr.clixmods.mcsc.mod.ui.window.SkinRuleWindow;
 import fr.clixmods.mcsc.mod.ui.window.SkinsWindow;
 import fr.clixmods.mcsc.mod.ui.window.TextWindow;
 import fr.clixmods.mcsc.mod.ui.window.TurntableWindow;
@@ -61,6 +68,10 @@ import net.minecraft.network.chat.Component;
 class WindowPreviewTest {
     private static final Path OUTPUT = Paths.get("build", "ui-preview", "windows");
 
+    /** Where the rules shown are written down, since every change to them is. */
+    @TempDir
+    static Path kept;
+
     @Test
     void everyWindowRenders() throws IOException {
         Files.createDirectories(OUTPUT);
@@ -78,6 +89,12 @@ class WindowPreviewTest {
         write("about", new AboutWindow("0.3.0", "clixmods", uri -> { }), -1, -1);
         write("models", modelsWindow(), -1, -1);
         write("skins", skinsWindow(), -1, -1);
+        write("automatic", automaticWindow(rules(true)), -1, -1);
+        write("automatic-empty", automaticWindow(rules(false)), -1, -1);
+        write("rule-new", ruleWindow(null), -1, -1);
+        write("rule-health", ruleWindow(new SkinRule("1", Condition.of(Condition.Kind.HEALTH), "skin1")), -1, -1);
+        write("rule-wearing", ruleWindow(new SkinRule("1", Condition.of(Condition.Kind.WEARING)
+                .withPiece(Condition.Piece.HEAD).withMaterial(Condition.Material.TURTLE), "skin1")), -1, -1);
         write("new", newWindow(List.of("Notch", "jeb_", "Dinnerbone", "xX_Creeper_Xx", "Alex"), false, null), -1, -1);
         write("new-first-time", newWindow(List.of(), false, null), -1, -1);
         write("new-unknown-player", newWindow(List.of("Notch"), false,
@@ -117,13 +134,15 @@ class WindowPreviewTest {
         }
         pointed.select(null);
         for (int[] size : new int[][] {{960, 540}, {854, 480}, {640, 360}, {427, 240}, {320, 240}, {360, 640}}) {
-            for (String name : List.of("models", "skins", "new")) {
+            for (String name : List.of("models", "skins", "automatic", "rule", "new")) {
                 EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog())
                         .withLayers(5).showing(pointed).pointingAt(60, size[1] * 3 / 4)
                         .withWindow(switch (name) {
                             case "models" -> modelsWindow();
                             case "new" -> newWindow(List.of("Notch", "jeb_", "Dinnerbone"), false, null);
-                            default -> skinsWindow();
+                            case "skins" -> skinsWindow();
+                            case "automatic" -> automaticWindow(rules(true));
+                            default -> ruleWindow(new SkinRule("1", Condition.of(Condition.Kind.WEARING), "skin1"));
                         });
                 ImageIO.write(preview.render(size[0], size[1], 2), "png",
                         OUTPUT.resolve(name + "-" + size[0] + "x" + size[1] + ".png").toFile());
@@ -237,18 +256,44 @@ class WindowPreviewTest {
                 () -> SkinStyle.CLASSIC, style -> { }, null);
     }
 
+    /** Rules of every kind of row: worn now, ordinary, and one whose skin was deleted. */
+    private static SkinRules rules(boolean some) {
+        SkinRules rules = SkinRules.at(kept.resolve(UUID.randomUUID() + ".json"));
+        if (some) {
+            rules.put(new SkinRule("1", Condition.of(Condition.Kind.HEALTH), "skin1"));
+            rules.put(new SkinRule("2", Condition.of(Condition.Kind.NIGHT), "skin2"));
+            rules.put(new SkinRule("3", Condition.of(Condition.Kind.RAIN), "deleted"));
+        }
+        return rules;
+    }
+
+    private static ModalWindow automaticWindow(SkinRules rules) {
+        return new AutomaticSkinsWindow(rules, WindowPreviewTest::library, new SkinThumbnails(),
+                () -> rules.rules().isEmpty() ? null : rules.rules().get(1), id -> false, true,
+                new AutomaticSkinsWindow.Actions(() -> { }, rule -> { }, rule -> { }, () -> { }), skin -> { }, null);
+    }
+
+    private static ModalWindow ruleWindow(SkinRule rule) {
+        return new SkinRuleWindow(rule, WindowPreviewTest::library, new SkinThumbnails(), material -> true,
+                () -> { }, saved -> { }, skin -> { }, null);
+    }
+
     private static ModalWindow skinsWindow() {
+        // The first entry is the project in progress, so the preview shows both kinds of row.
+        return new SkinsWindow(WindowPreviewTest::library, () -> "skin0", new SkinThumbnails(),
+                new SkinsWindow.Actions(skin -> { }, skin -> { }, skin -> { }, skin -> { },
+                        () -> { }, () -> { }, () -> { }, () -> { }), skin -> { });
+    }
+
+    private static SkinsWindow.Library library() {
         List<SavedSkin> skins = new ArrayList<>();
         String[] names = {"Mon skin du dimanche", "Chevalier", "Test couleurs", "Hiver"};
         long now = 1_790_000_000_000L;
         for (int index = 0; index < names.length; index++) {
             skins.add(new SavedSkin("skin" + index, names[index], now - index * 86_400_000L,
-                    new JsonObject()));
+                    JsonParser.parseString("{\"layers\":[{}]}").getAsJsonObject()));
         }
-        // The first entry is the project in progress, so the preview shows both kinds of row.
-        return new SkinsWindow(() -> new SkinsWindow.Library(skins, false, Component.empty()),
-                () -> "skin0", new SkinThumbnails(), new SkinsWindow.Actions(
-                        skin -> { }, skin -> { }, skin -> { }, skin -> { }, () -> { }, () -> { }, () -> { }), skin -> { });
+        return new SkinsWindow.Library(skins, false, Component.empty());
     }
 
     private static void write(String name, ModalWindow window, int pointerX, int pointerY,

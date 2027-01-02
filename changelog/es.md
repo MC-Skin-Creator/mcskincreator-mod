@@ -3,6 +3,8 @@
 ## Próxima versión
 
 ### Novedades
+- Añadidos los sombreros en 3D: un gorro navideño, un sombrero de duende y unos cuernos de reno, puestos encima de la skin. Elige uno y sus colores encima de las capas; cuando aplicas la skin lo ves en ti dentro del juego.
+- Añadidos los sombreros 3D de los demás jugadores en multijugador, en un servidor que también tenga el mod instalado. Puedes desactivar *Sombreros 3D de otros* encima de las capas. Los jugadores sin el mod pueden seguir entrando en ese servidor, y en un servidor que no lo tiene solo tú ves tu sombrero.
 - Añadidos los cuatro estilos del sitio encima de la biblioteca y en *Modelos*: *Clásico*, *Bare Bones*, *Degradado* y *Degradado +*. Los elementos, los conjuntos, los modelos y la búsqueda siguen el que elijas.
 - Añadida la importación de una skin desde un archivo PNG: suéltalo sobre la ventana del juego con el editor abierto, o ponlo en la carpeta de importación. Se abre como una skin nueva en *Mis skins*, o se coloca como capa encima de la actual.
 - Las skins importadas pueden medir 64 por 64, el formato antiguo de 64 por 32, o ser una versión ampliada de cualquiera de los dos. El editor deduce si los brazos son clásicos o finos, y puedes cambiarlo.
@@ -22,6 +24,10 @@
 - Añadida la pintura directamente sobre el personaje en 3D, en la vista *Ambos*. *Solo externa* y *Solo interna* limitan el pincel a la ropa o a la piel de debajo.
 - Añadido un selector de color para los elementos, el pincel y el *Fondo*: un cuadro para elegir el tono a ojo, una barra para cambiar de matiz y tus últimos colores. Se abre junto al personaje: ves cómo cambia el color en tu skin mientras lo eliges.
 - Añadido un menú *Tamaño* en la barra superior, para agrandar o reducir el editor sin tocar el Tamaño de interfaz del juego. *Auto* sigue a tu ventana.
+- Añadido que los demás jugadores vean tu nueva skin al momento, sin que vuelvas a conectarte, en un servidor que también tenga el mod. Es opcional: los jugadores sin el mod pueden seguir entrando en ese servidor, y también ven las nuevas skins.
+- Añadido el comando `/mcskincreator refresh` en esos servidores, para cuando cambias de skin en otro sitio.
+- Añadidas las *Skins automáticas* en *Mis skins*: tu skin cambia sola de noche, con armadura, cuando estás herido o hambriento, cuando llueve, bajo el agua, en llamas, en el Nether o en el End. Solo tú ves los cambios, salvo que elijas mostrarlos.
+- Añadido *Mostrar mis skins automáticas a los demás* en las *Skins automáticas*: en un servidor que tenga MC Skin Creator, los jugadores que también lo tengan ven cambiar tu skin. *Ver las skins automáticas de los demás* permite ocultar las suyas.
 - Añadido un botón *Volver* a la izquierda de la barra superior, que sale del editor igual que Esc.
 - Añadido un panel *Skin nueva*, que se abre con *Nuevo*: parte de un cuerpo vacío, de la skin de un jugador escribiendo su nombre, su UUID o la dirección de una imagen de skin, o de uno de los *Modelos*. Apuntar a una opción la muestra en el personaje, y los jugadores cargados se quedan en la lista. La skin que estabas editando se queda en *Mis skins*.
 

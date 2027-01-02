@@ -47,8 +47,11 @@ restating the diff line by line — a couple of sentences on the why is enough.
 
 ## What this is
 
-A Fabric, Quilt, NeoForge and Forge **client-side** mod that brings the MC Skin Creator skin editor into
-Minecraft. There is no server side and no server entry point.
+A Fabric, Quilt, NeoForge and Forge mod that brings the MC Skin Creator skin editor into
+Minecraft. It is a **client-side** mod with one small, optional server half: on a server that
+has the jar too, a player who applies a skin is seen with it by the others at once, without
+reconnecting, and the players who have the mod see what the others wear on top of their skin.
+Neither side needs the other: see **The server half** and **Sharing between players**.
 
 | | |
 |---|---|
@@ -66,7 +69,10 @@ why the whole project is on Mojang mappings.
 
 ```
 src/main/java/fr/clixmods/mcsc/mod/
-├── MCSkinCreatorClient.java   the entry point on every loader: logs on load, registers the menu buttons
+├── MCSkinCreator.java         the entry point of both sides: registers the server's command
+├── MCSkinCreatorClient.java   the client's entry point: logs on load, registers the menu buttons
+├── server/                    the server half, and the message the client sends it. Never a class
+│                               of the game's client in here: a dedicated server loads it
 ├── Platform.java              the config folder, the game folder and the mod version, per loader
 ├── remote/                    the HTTP side of the site's /api/v1 contract
 ├── catalog/                   what the catalogue says: regions, categories, elements, crops,
@@ -81,22 +87,30 @@ src/main/java/fr/clixmods/mcsc/mod/
 ├── project/                   what is being edited: the layer stack (catalogue elements and drawing
 │                               layers that carry their own pixels), its history, and the
 │                               project in progress that outlives the editor
+├── looks/                     the automatic skins of the other players: what the server says
+│                               they wear, and the pictures it takes
+├── rules/                     the automatic skins: the player's rules, which one holds, and the
+│                               skins they wear, composed ahead of time
 ├── scene/                     how the character is looked at: the camera, the backdrop and
 │                               the file that remembers it,
 │                               the animations in the game's own terms, the render state
 │                               the game draws from, which texel of the figure is under the
 │                               pointer, and the game camera the two world views borrow
 ├── account/                   the Mojang upload, and the only code that holds the session token;
-│                               also reads, without it, which skin the account wears
+│                               also reads, without it, which skin the account wears, and tells
+│                               the server that it has changed
 ├── player/                    finding a skin from a player's name, a UUID or an image's address:
 │                               public requests to Mojang, never the session's token; and the
 │                               list of the players "New" offers to start from
-├── mixin/                     the six mixins: the skin worn before Mojang propagates it,
+├── sharing/                   what players wear on top of their skin, from one to another through
+│                               a server that has the mod: both sides of it
+├── mixin/                     the mixins: the skin worn before Mojang propagates it,
 │                               the character posed in the world for the in-game view,
 │                               the arms of the two poses the game does not have,
 │                               the HUD left undrawn while a world view is open,
-│                               and, on Quilt alone, the screen event and the mod's own
-│                               resources, which the other loaders provide
+│                               when the server lists its commands, the server's three
+│                               accessors, and, on Quilt alone, the screen event, the command
+│                               event and the mod's own resources, which the other loaders provide
 ├── style/                     the design system: palette, metrics, the four materials, the grain
 └── ui/
     ├── Canvas.java            the drawing surface, as an interface: everything paints through it
@@ -244,12 +258,14 @@ sources branch with `//? if fabric {` … `//?} elif quilt {` … `//?} elif neo
 `//?} else {` the same way they branch on a version. Forge and NeoForge share most
 names, in different packages, so where they agree one `//?} else {` serves both.
 
-The loader is named in exactly three places, because they are the three places a
+The loader is named in exactly four places, because they are the four places a
 loader hands the mod control or answers it:
 
 | Concern | Fabric | Quilt | NeoForge | Forge | Where |
 |---|---|---|---|---|---|
-| Entry point | `ClientModInitializer`, listed in `fabric.mod.json` | the same interface, Quilt Loader's own, listed in `quilt.mod.json` | `@Mod(dist = Dist.CLIENT)` constructor | `@Mod` constructor, `clientSideOnly` in `mods.toml` | `MCSkinCreatorClient` |
+| Entry point, both sides | `ModInitializer`, listed in `fabric.mod.json` | the same interface, Quilt Loader's own, listed in `quilt.mod.json` | `@Mod` constructor, given the `Dist` | `@Mod` constructor, asks `FMLEnvironment.dist` | `MCSkinCreator` |
+| Entry point, client | `ClientModInitializer`, listed the same way | the same | called by `MCSkinCreator` | called by `MCSkinCreator` | `MCSkinCreatorClient` |
+| Register the command | `CommandRegistrationCallback` | `mixin/CommandsMixin` | `RegisterCommandsEvent` on `NeoForge.EVENT_BUS` | the same event, on its own `BUS` from 1.21.6 | `MCSkinCreator` |
 | Folders and mod version | `FabricLoader` | `QuiltLoader` | `FMLPaths`, `ModList` | the same names, `net.minecraftforge`; `ModList` static from 26.1 | `Platform` |
 | Add the menu entry | `ScreenEvents.AFTER_INIT`, a live widget list | `mixin/ScreenMixin` calling `MenuButtons.afterInit` | `ScreenEvent.Init.Post` on `NeoForge.EVENT_BUS`, a read-only list plus `addListener` | the same event, on its own `ScreenEvent.Init.Post.BUS` (EventBus 7) | `ui/MenuButtons` |
 
@@ -258,8 +274,9 @@ following game versions at 1.21.1, and not the Fabric API. That is the whole poi
 building it separately: never pull a Fabric API module or a QSL module into
 `build.quilt.gradle.kts`. The two things the Fabric API gave the mod, the screen event
 and the loading of the mod's own resources, are `ScreenMixin` and `ResourceManagerMixin`
-on Quilt. The entry point is not an exception: `ClientModInitializer`
-and the `client` entrypoint ship inside Quilt Loader, which calls them itself.
+on Quilt, and the command event is `CommandsMixin`. The entry points are not an exception:
+`ModInitializer`, `ClientModInitializer` and the `main` and `client` entrypoints ship inside
+Quilt Loader, which calls them itself.
 
 Quilt Loom is not applied through loom-back-compat's project plugin, which only knows
 Fabric Loom's ids. loom-back-compat still puts a Loom on every node's classpath before
@@ -272,7 +289,7 @@ that treats every game after 25 as unobfuscated. `quilt.mod.json` names
 included: without the field Quilt Loader assumes its own hashed names and refuses the mod.
 
 Anything else that reaches for a loader API goes through `Platform` rather than
-growing a fourth place. The mixins are the same on every loader: NeoForge and Forge run
+growing a fifth place. The mixins are the same on every loader: NeoForge and Forge run
 the game under Mojang's names, which are the names the sources are written in. NeoForge
 loads the mixin config from `META-INF/neoforge.mods.toml`; Forge reads it from the jar
 manifest's `MixinConfigs`, which `build.forge.gradle.kts` writes. The three targets
@@ -467,10 +484,12 @@ the entity route".
 
 ## Mixins
 
-There are **six**, and the bar for a seventh is the same one all six cleared: there
-is no public way in, and the alternative is worse. Four apply on every loader; the
-other two, `ScreenMixin` and `ResourceManagerMixin`, on Quilt alone. Everything else the mod does, it does
-through public API. Before 1.21.2 the in-game view's posing takes two classes instead
+There are **ten and three accessors**, and the bar for the next is the same one all of them
+cleared: there is no public way in, and the alternative is worse. Seven apply on every
+loader's client; the accessors on both sides, for the server half; and three, `ScreenMixin`,
+`ResourceManagerMixin` and `CommandsMixin`, on Quilt alone. Everything else the mod does, it does
+through public API. **A dedicated server applies the `mixins` list of the config and never the
+`client` one**: a mixin on a client class goes in the second, or no server starts. Before 1.21.2 the in-game view's posing takes two classes instead
 of `AvatarRendererMixin` and `HumanoidModelMixin`, and from 1.21.2 to 1.21.5 an accessor joins it — see below —
 and which of them a target lists is written into `mcskincreator.mixins.json` by the
 build scripts (`poseMixins`).
@@ -480,6 +499,16 @@ so the player wears the skin they just applied without restarting the game. Ever
 way in is private on at least one target — `SkinManager#registerTextures` is
 package-private on 1.21.11 and private on 26.2, `PlayerInfo#skinLookup` is private on
 both, all checked with `javap`.
+
+The same class calls `rules/RuleWardrobe` at the end of the player's own `tick`, which has
+the same signature on every target: that is what makes the automatic skins follow the game
+without a tick event, which Quilt does not have.
+
+**`mixin/CommandSuggestionsMixin`** hands `looks/SkinExchange` the answers to its questions.
+Showing the automatic skins to the others goes through the completions of a command
+(`server/LookExchange`, `server/SharedLooks`): a question and an answer of up to 32500
+characters on every version and loader, without a packet of the mod's own. The public way to ask,
+`customSuggestion`, holds one question at a time and would drop those of a player who is typing.
 
 **`mixin/AvatarRendererMixin`** takes the return of
 `AvatarRenderer#extractRenderState` and poses the local player for the editor's in-game
@@ -518,6 +547,16 @@ which has no render state to pose: the first bends the model at the end of
 `PlayerModel#setupAnim`, the second replaces `PlayerRenderer#setupRotations` and the
 crouch offset of `getRenderOffset` for the one player `WorldPose` names. Both read the
 pose through `scene/ModelFigure`, the same code the editor's own figure is drawn with.
+
+**`mixin/PlayerLayersMixin`** adds one render layer to the game's player renderer at the end
+of its constructor: the 3D accessories (`accessory/`), objects worn on the head that no skin
+can hold. `addLayer` is protected; Fabric, NeoForge and Forge each have an event for it and
+Quilt has none left, and the constructor's arguments are the same from 1.20.1 to 26.4.1. The
+layer asks `PlayerAccessories` what the render state wears: a `PosedState` carries its own,
+and the only entity that has any is the player of this client. Before 1.21.2 the editor's
+figure goes through no renderer, so `ModelFigure` draws them there itself. The hats are the
+site's (`engine/accessories.ts`), and `AccessoriesTest` holds the two together: when a hat
+changes there, `src/test/resources/site-accessories.json` is exported again.
 
 **`mixin/GuiMixin`** leaves the game's HUD undrawn while a world view is open. The game
 has a flag for exactly this and it cannot be used: both targets guard the
@@ -568,6 +607,20 @@ which `Platform.unregisteredResources` reads from Quilt Loader, right after the 
 own pack. Building that pack is its one versioned line, at 1.20.5. It is in the Quilt
 mixin config for the same reason as `ScreenMixin`: elsewhere the files would load twice.
 
+**`mixin/ClientPacketListenerMixin`** tells `account/ServerNotice` when a server has listed its
+commands. The list is how the client knows the server has the mod, and it comes after every
+event a loader has for joining. From 26.4 the handler is in the parent class,
+`ClientCommonPacketListenerImpl`, and the list itself is a `SuggestionBox`.
+
+**`mixin/PlayerAccessor`, `mixin/ChunkMapAccessor` and `mixin/TrackedEntityAccessor`** are the
+server half's: the profile a player joined with, which is final, and the game's own tracking of
+who is shown which entity, which is private. Sending the packets by hand instead would mean
+writing again everything the game sends for a player who comes into view, per version, and
+would start the others' copy from a position the server does not have.
+
+**`mixin/CommandsMixin`** adds the mod's command, on Quilt and nowhere else, for the reason
+`ScreenMixin` exists: the event was in QSL. It is in the Quilt mixin config.
+
 Two things about the setup are worth knowing before touching it:
 
 - **No refmap, and none is needed.** Loom rewrites the annotation itself when it remaps
@@ -593,6 +646,51 @@ is worth being uneasy about one: it means a target can be broken by an injection
 still compiles. It is accepted here only because the class targeted is the same on both
 and the whole difference is a method name.
 
+## The server half
+
+`server/` puts a player's new skin in front of the others without a reconnection. What to
+know before touching it, and `DECISIONS.md`, "The server half", has the reasons:
+
+- **The message is a command**, `/mcskincreator refresh <texture> <model>`, and not a custom
+  packet. No loader has anything to negotiate when a player joins, so the mod cannot refuse a
+  connection, and the commands a server lists tell the client whether the mod is there. A
+  player can type `/mcskincreator refresh` with nothing after it.
+- **The server believes nothing it is told.** It reads the profile from Mojang itself, for the
+  UUID the player is connected with, and `SignedSkin.verified` is the only way a property
+  reaches a player: signed by Mojang, for that UUID. The arguments only say which answer to
+  wait for. The session token never goes near this.
+- **`LookupPlan` bounds the cost**: one look every 5 seconds and 60 an hour for a player,
+  whatever they send.
+- **The player's own client is sent nothing**, see `SkinChange`.
+- **Never load a client class on a server**: nothing in `server/`, `MCSkinCreator` or the
+  accessors may name one, and `ProfilesTest` reads their bytecode to check. The game's classes
+  that differ between versions are in `Profiles` and `SkinChange` (the profile library changed
+  at 1.20.2, 1.21.9 and 26.3), plus the command's arguments in `SkinRefresh`.
+- **A green build does not say that a server starts.** Twice on 26.4 it did not: the argument
+  types below, and Quilt's mixin. After touching the command or a mixin of the server, start
+  one with the jar.
+- **26.4 refuses Brigadier's own argument types**: `StringArgumentType.word()` compiles there
+  and the server does not start. Use `net.minecraft.commands.arguments.StringArgument`.
+
+## Sharing between players
+
+On a server that has the mod, the players who have it see what the others wear on top of their
+skin. `sharing/` is all of it; `DECISIONS.md`, "What is worn on top of the skin", has the reasons.
+
+- **It travels as the automatic skins do**, by the completions of a command:
+  `/mcskincreator extras` beside `/mcskincreator look`. No packet of the mod's own, no loader
+  code. `ServerSharing` answers through `SharingRoom`, `ClientSharing` asks. Each asks its
+  questions under numbers of its own, so an answer is never taken by the other: a third
+  exchange needs a third range, and a line in `CommandSuggestionsMixin`.
+- **A dedicated server loads `ServerSharing`, `SharingRoom`, `LookFields` and everything a
+  `LookField` names**: no class of the game's client. `DedicatedServerTest` loads them with the
+  client taken away; a class a server comes to load is added to its list.
+- **Everything received is hostile**, on both ends: size, depth, numbers, identifiers and
+  colours are checked, whose look it is comes from who is asking, and a player who asks too
+  often is told to wait.
+- **To share something more**, follow the javadoc of `LookFields`: a `LookField`, a line in
+  `OwnLook`, and `ClientSharing.look(uuid).get(…)` where the other player is drawn.
+
 ## Dependencies
 
 Per-version dependency versions live in `stonecutter.properties.toml`, never
@@ -600,7 +698,7 @@ hardcoded in the build scripts. Before adding a dependency, check it exists for
 every target and give each target its own version if they differ. Do not downgrade
 a dependency globally to satisfy the oldest target.
 
-The Fabric API is pulled per module (`fapi("fabric-screen-api-v1")` in
+The Fabric API is pulled per module (`fapi("fabric-screen-api-v1", …)` in
 `build.gradle.kts`) rather than whole, so each target only fetches what the mod
 uses. Add modules there as they become necessary. The whole API is there too, as
 `modLocalRuntime`: `runClient` needs the `fabric-api` mod that `fabric.mod.json` asks for,

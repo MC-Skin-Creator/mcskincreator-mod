@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### New
+- Added 3D hats: a Santa hat, an elf hat and reindeer antlers, worn on top of the skin. Choose one and its colours above the layers; once you apply the skin you see it on yourself in game.
+- Added seeing each other's 3D hats in multiplayer, on a server that has the mod installed too. You can turn off *Others' 3D hats* above the layers. Players without the mod can still join that server, and on a server without it only you see your hat.
 - Added the site's four styles above the library and in *Models*: *Classic*, *Bare Bones*, *Gradient* and *Gradient +*. Items, outfits, models and the search follow the one you choose.
 - Added importing a skin from a PNG file: drop it on the game window while the editor is open, or put it in the import folder. It opens as a new skin in *My skins*, or goes on top of the current one as a layer.
 - Imported skins can be 64 by 64, the old 64 by 32 format, or an enlarged version of either. The editor works out whether the arms are classic or slim, and you can change it.
@@ -22,6 +24,10 @@
 - Added painting straight on the character in 3D, in the *Both* view. *Outer only* and *Inner only* keep the brush to the clothes or to the skin under them.
 - Added a colour picker for the colours of the elements, the brush and the *Backdrop*: a square to pick a shade by eye, a bar to change the hue, and the colours you used lately. It opens beside the character, so you see the colour change on your skin as you choose it.
 - Added a *Size* menu to the top bar, to make the editor bigger or smaller without touching the game's GUI Scale. *Auto* follows your window.
+- Added showing your new skin to the other players right away, without reconnecting, on a server that has the mod too. It is optional: players without the mod can still join that server, and they see the new skins as well.
+- Added the `/mcskincreator refresh` command on such a server, for when you change your skin somewhere else.
+- Added *Automatic skins* in *My skins*: your skin changes by itself at night, in armour, when you are hurt or hungry, when it rains, under water, on fire, in the Nether or in the End. Only you see the changes, unless you choose to show them.
+- Added *Show my automatic skins to the others* in *Automatic skins*: on a server that has MC Skin Creator, the players who have it too see your skin change. *See the other players' automatic skins* turns off theirs.
 - Added a *Back* button at the left of the top bar, which leaves the editor as Esc does.
 - Added a *New skin* panel, opened by *New*: start from a blank body, from a player's skin by typing their name, UUID or the address of a skin image, or from one of the *Models*. Pointing at a start shows it on the character, and the players you load stay in the list. The skin you were editing stays in *My skins*.
 

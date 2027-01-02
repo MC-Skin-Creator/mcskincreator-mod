@@ -293,6 +293,10 @@ portrait and a saved skin has a name, a date and buttons.
   gives, is such a size, so look at the two windows there too:
   `build/ui-preview/windows/skins-427x240.png`.
 
+**Automatic skins** and the window that sets one of its rules stand there too, and open from
+**My skins**. Who sees the change is written over the list, not in a tooltip. *Try* closes the
+editor and wears the skin for ten seconds: the character is in the world, behind it.
+
 **New asks where to start from** (`window/NewWindow`), in the site's order: a plain body, a
 player, a model. It used to start over at once, and a player's skin could only be reached
 through *Import*, where nobody looked for it. Choosing a start opens a new entry of **My
@@ -370,6 +374,13 @@ write its ten out by hand — limb angles, cycle lengths, a coordinate change an
 test measuring which arm ends up inside the skull. Here walking is a walk speed and
 crouching is a boolean, and the game animates it: `scene/ScenePose` sets fields the
 player model already reads.
+
+**The 3D hat sits under the player model, not in the stack.** It is no layer: nothing can go
+over or under it, and it is not in the file a skin is exported to. So it is one dropdown in
+the fixed part of the layers panel, with a swatch per colour on the same line, and its
+tooltip says who can see it. That depends on the server: one that has the mod shows the hat
+to the players who have it too. Only there, a checkbox under the hat hides the others'; anywhere
+else there are none to hide.
 
 **The wave and the T-pose are the two the game does not have.** Its item poses were looked
 at first: throwing a trident lifts an arm but cannot wave it, and nothing spreads both. So

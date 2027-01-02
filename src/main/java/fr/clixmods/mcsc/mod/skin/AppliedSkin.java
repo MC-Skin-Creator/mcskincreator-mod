@@ -13,6 +13,10 @@ import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
+import fr.clixmods.mcsc.mod.accessory.PlayerAccessories;
+import fr.clixmods.mcsc.mod.looks.ReceivedLooks;
+import fr.clixmods.mcsc.mod.rules.RuleWardrobe;
+
 /**
  * The skin this client wears for the player who just applied one, until the game is
  * next started.
@@ -35,9 +39,10 @@ import com.mojang.blaze3d.platform.NativeImage;
  * stands. It cannot drift: the only thing that replaces it is another upload, which
  * replaces the account skin in the same breath.
  *
- * <p>Other players are a different question, and not one a client-side mod can answer:
- * their clients read the profile from the server. They see the change when the profile
- * CDN hands it out, which is what the interface warns about before the upload.
+ * <p>Other players are a different question, and not one this class can answer: their
+ * clients read the profile from the server. A server that has the mod shows them the
+ * change at once, see {@code server/SkinRefresh}; on any other they see it when the player
+ * joins again, which is what the interface says before the upload.
  */
 public final class AppliedSkin {
     /** One texture for the session: applying again replaces its pixels in place. */
@@ -109,8 +114,9 @@ public final class AppliedSkin {
         return () -> {
             SkinLook resolved = lookup.get();
             SkinLook applied = worn(id);
-            return applied == null ? resolved : new SkinLook(applied.texture(),
+            SkinLook look = applied == null ? resolved : new SkinLook(applied.texture(),
                     resolved == null ? null : resolved.cape(), applied.model());
+            return look == null ? null : look.wearing(PlayerAccessories.of(id));
         };
     }
 
@@ -160,9 +166,15 @@ public final class AppliedSkin {
         if (editor != null && editor.equals(id) && PREVIEW.isUploaded()) {
             return new SkinLook(PREVIEW.id(), null, previewModel);
         }
+        // Over the applied skin, which is the usual one: a rule only holds for a while.
+        SkinLook automatic = RuleWardrobe.worn(id);
+        if (automatic != null) {
+            return automatic;
+        }
         UUID wearer = profileId;
         if (wearer == null || !wearer.equals(id) || !TEXTURE.isUploaded()) {
-            return null;
+            // Another player, or this one with nothing applied, of whom the server says nothing.
+            return ReceivedLooks.worn(id);
         }
         return new SkinLook(TEXTURE.id(), null, model);
     }

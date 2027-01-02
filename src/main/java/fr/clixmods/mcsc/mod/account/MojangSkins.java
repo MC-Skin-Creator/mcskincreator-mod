@@ -15,11 +15,18 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
+import fr.clixmods.mcsc.mod.server.SkinRequest;
 
 /**
  * The one place in the mod that sends the player's access token anywhere, and the only
@@ -64,8 +71,9 @@ final class MojangSkins {
      * @param accessToken the session's token, used here and kept nowhere
      * @param png         a 64x64 PNG, already encoded
      * @param variant     {@link #CLASSIC} or {@link #SLIM}
+     * @return the name Mojang gave the texture, or empty when its answer does not say
      */
-    static CompletableFuture<Void> upload(String accessToken, byte[] png, String variant) {
+    static CompletableFuture<Optional<String>> upload(String accessToken, byte[] png, String variant) {
         String boundary = "mcsc" + UUID.randomUUID().toString().replace("-", "");
         HttpRequest request = HttpRequest.newBuilder(ENDPOINT)
                 .timeout(REQUEST_TIMEOUT)
@@ -76,16 +84,35 @@ final class MojangSkins {
                 .POST(HttpRequest.BodyPublishers.ofByteArray(multipart(boundary, variant, png)))
                 .build();
 
-        // The answer is the whole profile, and none of it is needed: what this call
-        // wants to know is whether it was accepted. Discarding it keeps the reply out of
-        // memory while leaving the headers, which is where a 429 says how long to wait.
-        return client().sendAsync(request, HttpResponse.BodyHandlers.discarding())
-                .thenAccept(response -> {
+        // The answer is the whole profile. One thing of it is read, the address of the skin
+        // now worn: it is what a server is told to look for, see ServerNotice.
+        return client().sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8))
+                .thenApply(response -> {
                     if (response.statusCode() / 100 != 2) {
                         throw new CompletionException(new SkinUploadException(
                                 response.statusCode(), retryAfter(response)));
                     }
+                    return wornTexture(response.body());
                 });
+    }
+
+    /**
+     * The texture of the skin a profile wears. The skin was accepted whatever this reads, so
+     * an answer it does not understand is an empty one and never a failure.
+     */
+    static Optional<String> wornTexture(String profile) {
+        try {
+            for (JsonElement entry : JsonParser.parseString(profile).getAsJsonObject().getAsJsonArray("skins")) {
+                JsonObject skin = entry.getAsJsonObject();
+                if ("ACTIVE".equals(skin.get("state").getAsString())) {
+                    return SkinRequest.textureOf(skin.get("url").getAsString());
+                }
+            }
+        } catch (JsonParseException | IllegalStateException | ClassCastException
+                | UnsupportedOperationException | NullPointerException unexpected) {
+            return Optional.empty();
+        }
+        return Optional.empty();
     }
 
     /**
@@ -122,7 +149,7 @@ final class MojangSkins {
      * an unread header falls back to a fixed wait, whereas a clock an hour out would
      * either lock the button for an hour or not at all.
      */
-    private static Duration retryAfter(HttpResponse<Void> response) {
+    private static Duration retryAfter(HttpResponse<?> response) {
         return response.headers().firstValue("Retry-After")
                 .map(String::trim)
                 .filter(value -> value.chars().allMatch(Character::isDigit) && !value.isEmpty())

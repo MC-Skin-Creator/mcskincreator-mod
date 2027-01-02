@@ -63,6 +63,12 @@ public final class SkinLibrary {
         return List.copyOf(skins);
     }
 
+    /** One saved skin, or empty when it was deleted or cannot be read. */
+    public Optional<SavedSkin> find(String id) {
+        Path file = file(id, SKIN);
+        return Files.isRegularFile(file) ? Optional.ofNullable(read(file)) : Optional.empty();
+    }
+
     private static SavedSkin read(Path file) {
         String name = file.getFileName().toString();
         String id = name.substring(0, name.length() - SKIN.length());

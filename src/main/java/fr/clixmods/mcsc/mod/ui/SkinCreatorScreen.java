@@ -30,6 +30,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.Platform;
+import fr.clixmods.mcsc.mod.accessory.PlayerAccessories;
 import fr.clixmods.mcsc.mod.account.AccountSkin;
 import fr.clixmods.mcsc.mod.account.WornSkin;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
@@ -55,9 +56,11 @@ import fr.clixmods.mcsc.mod.remote.ApiException;
 import fr.clixmods.mcsc.mod.remote.ItemCredit;
 import fr.clixmods.mcsc.mod.remote.McscApi;
 import fr.clixmods.mcsc.mod.remote.SearchResults;
+import fr.clixmods.mcsc.mod.rules.RuleWardrobe;
 import fr.clixmods.mcsc.mod.scene.BackdropSettings;
 import fr.clixmods.mcsc.mod.scene.GameCamera;
 import fr.clixmods.mcsc.mod.scene.ScenePose;
+import fr.clixmods.mcsc.mod.sharing.ClientSharing;
 import fr.clixmods.mcsc.mod.skin.AppliedSkin;
 import fr.clixmods.mcsc.mod.skin.CategorySprites;
 import fr.clixmods.mcsc.mod.skin.Composite;
@@ -230,6 +233,7 @@ public class SkinCreatorScreen extends Screen {
     /** Where the four zones go. The screen owns what is in them, not where they are. */
     private EditorChrome chrome;
     private PictureExports pictures;
+    private AutomaticSkins automatic;
     /** The scale this screen draws at, which is its own rather than the player's. */
     private final EditorScale scale = new EditorScale();
 
@@ -389,7 +393,14 @@ public class SkinCreatorScreen extends Screen {
                     this::drawRandom, () -> RandomSkin.available(catalog), this::openImport,
                     this::peekLayer, this::openColor);
             this.layers.onChosen(this::layerChosen);
+            this.layers.onHatColor(key ->
+                    open(ColorWindow.ofHat(this.project, this.history, key, this.painting.recent())));
+            this.layers.others(ClientSharing::available, () -> InterfaceSettings.get().showsOthers(),
+                    show -> InterfaceSettings.get().setShowsOthers(show));
             this.pictures = new PictureExports(this.minecraft, pictureHost(), this.toasts);
+            this.automatic = new AutomaticSkins(this.minecraft, new AutomaticSkins.Host(this::library,
+                    this.skinThumbnails, this::pointAtSkin, () -> this.window, this::open, this::relayout,
+                    this::keepDraw));
             this.previewLayers = new LayersPanel(this.stackPreview.stack(),
                     layer -> picture(layer, this.stackPreview.stack(), this.previewPaintSprites),
                     new History(this.stackPreview.stack()), () -> { }, () -> { }, () -> { },
@@ -710,6 +721,7 @@ public class SkinCreatorScreen extends Screen {
         this.chrome.showStack(new GameCanvas(null, this.font), showing ? this.previewLayers : null);
         this.hoveredLabel = this.stackPreview.title();
         this.preview.model(showing ? this.stackPreview.stack().model() : this.project.model());
+        this.preview.accessories((showing ? this.stackPreview.stack() : this.project).accessories());
         if (showing) {
             show(this.stackPreview.sheet());
         } else if (this.composed == null) {
@@ -810,6 +822,7 @@ public class SkinCreatorScreen extends Screen {
         this.shownRevision = this.project.revision();
         this.composedAtlases = this.atlasRevision;
         this.preview.model(this.project.model());
+        this.preview.accessories(this.project.accessories());
         this.paintSprites.retain(drawings(this.project));
         // What was laid over the old stack no longer fits the new one.
         this.hovered = null;
@@ -835,12 +848,15 @@ public class SkinCreatorScreen extends Screen {
                 && this.minecraft != null && this.minecraft.player != null;
         if (!wanted) {
             AppliedSkin.stopPreviewing();
+            PlayerAccessories.stopPreviewing();
             this.previewWorn = null;
             return;
         }
         if (this.previewWorn == worn) {
             return;
         }
+        PlayerAccessories.preview(this.minecraft.player.getUUID(),
+                (previewing ? this.stackPreview.stack() : this.project).accessories());
         try {
             AppliedSkin.preview(this.minecraft.player.getUUID(), worn,
                     previewing ? this.stackPreview.stack().model() : this.project.model());
@@ -1499,6 +1515,13 @@ public class SkinCreatorScreen extends Screen {
         relayout();
     }
 
+    /** A random skin given to a rule is the player's: the next draw no longer takes its place. */
+    private void keepDraw(String skinId) {
+        if (this.lastDraw != null && this.lastDraw.id().equals(skinId)) {
+            this.lastDraw = null;
+        }
+    }
+
     /** The project in progress with the stack as it is now, written down or not. */
     private SavedSkin inProgress() {
         return new SavedSkin(this.current.id(), this.current.name(), this.current.at(),
@@ -1982,7 +2005,7 @@ public class SkinCreatorScreen extends Screen {
         open(new SkinsWindow(this::library, this::currentId, this.skinThumbnails,
                 new SkinsWindow.Actions(this::openSavedSkin, this::openRename, this::duplicateSkin,
                         this::askDeleteSavedSkin, this::openNew, this::openImport,
-                        this::openProjectName), this::pointAtSkin));
+                        this::openProjectName, this.automatic::open), this::pointAtSkin));
         loadSkins();
     }
 
@@ -2497,10 +2520,14 @@ public class SkinCreatorScreen extends Screen {
      * its time, so other players see the new skin a minute or more after the player does.
      */
     private void openApply() {
-        open(new ConfirmWindow("window.mcskincreator.apply", List.of(
+        List<TextWindow.Line> lines = new ArrayList<>(List.of(
                 TextWindow.Line.of("apply.mcskincreator.what"),
                 TextWindow.Line.of("apply.mcskincreator.model"),
-                TextWindow.Line.warning("apply.mcskincreator.propagation")),
+                TextWindow.Line.warning("apply.mcskincreator.propagation")));
+        if (RuleWardrobe.wornRule() != null) {
+            lines.add(TextWindow.Line.of("apply.mcskincreator.automatic"));
+        }
+        open(new ConfirmWindow("window.mcskincreator.apply", lines,
                 () -> Component.translatable("apply.mcskincreator.confirm"),
                 () -> true, this::applyToAccount, null));
     }
@@ -2549,6 +2576,7 @@ public class SkinCreatorScreen extends Screen {
         if (user == null) {
             return;
         }
+        PlayerAccessories.wear(user.getProfileId(), this.project.accessories());
         try {
             AppliedSkin.wear(user.getProfileId(), sheet, model);
         } catch (IOException | RuntimeException cause) {
@@ -3240,6 +3268,9 @@ public class SkinCreatorScreen extends Screen {
             this.scene.release();
         }
         AppliedSkin.stopPreviewing();
+        PlayerAccessories.stopPreviewing();
+        // A skin worn by a rule may have been edited here.
+        RuleWardrobe.refresh();
         this.preview.close();
         this.modelSheet.close();
         this.outfitSheet.close();

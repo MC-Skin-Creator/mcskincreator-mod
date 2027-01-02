@@ -3,6 +3,8 @@
 ## Prochaine version
 
 ### Nouveautés
+- Ajout des chapeaux en 3D : un bonnet de Noël, un chapeau de lutin et des bois de renne, posés par-dessus le skin. Choisissez-en un et ses couleurs au-dessus des calques ; une fois le skin appliqué, vous le voyez sur vous en jeu.
+- Ajout des chapeaux 3D des autres joueurs en multijoueur, sur un serveur où le mod est installé lui aussi. Vous pouvez désactiver *Chapeaux 3D des autres* au-dessus des calques. Les joueurs sans le mod peuvent toujours rejoindre ce serveur, et sur un serveur qui ne l'a pas, vous seul voyez votre chapeau.
 - Ajout des quatre styles du site au-dessus de la bibliothèque et dans *Modèles* : *Classique*, *Bare Bones*, *Dégradé* et *Dégradé +*. Les éléments, les tenues, les modèles et la recherche suivent celui que vous choisissez.
 - Ajout de l'import d'un skin depuis un fichier PNG : déposez-le sur la fenêtre du jeu quand l'éditeur est ouvert, ou mettez-le dans le dossier d'import. Il s'ouvre comme un nouveau skin dans *Mes skins*, ou se pose en calque par-dessus le skin en cours.
 - Les skins importés peuvent faire 64 sur 64, l'ancien format 64 sur 32, ou être une version agrandie de l'un des deux. L'éditeur devine si les bras sont classiques ou fins, et vous pouvez le changer.
@@ -22,6 +24,10 @@
 - Ajout de la peinture directement sur le personnage en 3D, dans l'affichage *Les deux*. *Externe seul* et *Interne seul* limitent le pinceau aux vêtements ou à la peau dessous.
 - Ajout d'un sélecteur de couleur pour les éléments, le pinceau et le *Fond* : un carré pour choisir la nuance à l'œil, une barre pour changer de teinte, et vos dernières couleurs. Il s'ouvre à côté du personnage : vous voyez la couleur changer sur votre skin pendant que vous la choisissez.
 - Ajout d'un menu *Taille* dans la barre du haut, pour agrandir ou réduire l'éditeur sans toucher à la Taille de l'interface du jeu. *Auto* suit votre fenêtre.
+- Ajout de l'affichage immédiat de votre nouveau skin chez les autres joueurs, sans vous reconnecter, sur un serveur qui a aussi le mod. C'est facultatif : les joueurs sans le mod peuvent toujours rejoindre ce serveur, et ils voient aussi les nouveaux skins.
+- Ajout de la commande `/mcskincreator refresh` sur un tel serveur, pour quand vous changez de skin ailleurs.
+- Ajout des *Skins automatiques* dans *Mes skins* : votre skin change tout seul la nuit, en armure, quand vous êtes blessé ou affamé, quand il pleut, sous l'eau, en feu, dans le Nether ou dans l'End. Vous seul voyez ces changements, sauf si vous choisissez de les montrer.
+- Ajout de *Montrer mes skins automatiques aux autres* dans les *Skins automatiques* : sur un serveur qui a MC Skin Creator, les joueurs qui l'ont aussi voient votre skin changer. *Voir les skins automatiques des autres* permet de couper les leurs.
 - Ajout d'un bouton *Retour* à gauche de la barre du haut, qui quitte l'éditeur comme le fait Échap.
 - Ajout d'un panneau *Nouveau skin*, ouvert par *Nouveau* : partez d'un corps vierge, du skin d'un joueur en tapant son pseudo, son UUID ou l'adresse d'une image de skin, ou de l'un des *Modèles*. Pointer un départ le montre sur le personnage, et les joueurs chargés restent dans la liste. Le skin que vous modifiiez reste dans *Mes skins*.
 
