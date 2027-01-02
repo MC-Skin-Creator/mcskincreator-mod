@@ -70,9 +70,18 @@ repositories {
     maven(fg.minecraftLibsMaven)
     mavenCentral()
 
-    // See build.gradle.kts: the texture engine lives on GitHub Packages.
-    maven("https://maven.pkg.github.com/MC-Skin-Creator/mcskincreator-engine") {
+    // See build.gradle.kts: the texture engine lives on GitHub Packages. Declared as an Ivy
+    // repository with Maven's layout, and not as a Maven one: ForgeGradle hands every Maven
+    // repository to its Mavenizer, without the credentials nor the filter below. That one asks
+    // GitHub for Forge's own libraries, is refused, and keeps an empty file in place of each,
+    // on which the set-up then fails. A cache of Minecraft already set up hides it.
+    ivy("https://maven.pkg.github.com/MC-Skin-Creator/mcskincreator-engine") {
         name = "mcscEngine"
+        patternLayout {
+            artifact("[organisation]/[module]/[revision]/[artifact]-[revision](-[classifier]).[ext]")
+            setM2compatible(true)
+        }
+        metadataSources { artifact() }
         credentials {
             username = providers.gradleProperty("gpr.user")
                     .orElse(providers.environmentVariable("GITHUB_ACTOR")).orNull
@@ -202,7 +211,15 @@ tasks {
             // From format 65 (1.21.9) the game reads the range of formats a pack supports,
             // and a pack_format alone is refused.
             val format = packFormat.toInt()
-            val range = if (format >= 65) "\"min_format\": $format, \"max_format\": $format" else "\"pack_format\": $format"
+            // A server reads the same file as a data pack's, and wants the older fields as well
+            // up to format 81 - which a client refuses in a file that starts after 64. So
+            // between the two (1.21.9 to 1.21.11) the range starts at 64, with both.
+            val range = when {
+                format in 65..81 -> "\"min_format\": 64, \"max_format\": $format, " +
+                        "\"pack_format\": 64, \"supported_formats\": [64, $format]"
+                format > 81 -> "\"min_format\": $format, \"max_format\": $format"
+                else -> "\"pack_format\": $format"
+            }
             output.resolve("pack.mcmeta").writeText(
                 "{\"pack\": {\"description\": \"$description\", $range}}\n")
         }

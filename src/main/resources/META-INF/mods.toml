@@ -9,7 +9,8 @@ version = "${version}"
 displayName = "${name}"
 description = "Build and edit your Minecraft skin from inside the game."
 authors = "clixmods"
-# A server with the mod and a player without it get on, and the other way round.
+# Neither side needs the other to have the mod: a server without it, or a client without it,
+# is not shown as incompatible.
 displayTest = "IGNORE_ALL_VERSION"
 displayURL = "https://github.com/MC-Skin-Creator"
 logoFile = "assets/mcskincreator/icon.png"

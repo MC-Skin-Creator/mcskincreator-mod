@@ -57,10 +57,6 @@ val poseMixins: String = when {
     else -> listOf("PlayerRendererMixin", "PlayerModelMixin")
 }.joinToString(", ") { "\"$it\"" }
 
-// From 1.20.2 the game only reads the payloads on a list of its own, which this one is there
-// to be added to. 1.20.1 hands over the bytes of any.
-val payloadMixin: String = if (sc.current.parsed >= "1.20.2") "\"CustomPayloadMixin\"," else ""
-
 repositories {
     maven("https://maven.quiltmc.org/repository/release/") { name = "Quilt" }
 
@@ -150,7 +146,6 @@ tasks {
             register("loader", "deps.quilt_loader")
             put("java", requiredJava.majorVersion)
             put("poseMixins", poseMixins)
-            put("payloadMixin", payloadMixin)
             // Only the Forge targets that run under obfuscated names need a refmap.
             put("refmap", "")
             // The names the jar was remapped to. An unobfuscated jar has none to name, but
@@ -162,7 +157,6 @@ tasks {
 
         inputs.property("java", requiredJava.majorVersion)
         inputs.property("poseMixins", poseMixins)
-        inputs.property("payloadMixin", payloadMixin)
         inputs.property("intermediate_mappings", props.getValue("intermediate_mappings"))
         filesMatching(listOf("quilt.mod.json", "mcskincreator.mixins.json", "mcskincreator.quilt.mixins.json")) {
             expand(props)

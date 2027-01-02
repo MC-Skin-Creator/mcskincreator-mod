@@ -9,7 +9,6 @@ package fr.clixmods.mcsc.mod.sharing;
 
 import java.io.IOException;
 import java.io.StringReader;
-import java.nio.charset.StandardCharsets;
 import java.util.OptionalInt;
 import java.util.regex.Pattern;
 
@@ -26,14 +25,13 @@ import com.google.gson.stream.JsonReader;
  */
 public final class SharedJson {
     private static final int MAX_DEPTH = 16;
-    private static final Pattern INTEGER = Pattern.compile("-?[0-9]{1,9}");
+    private static final Pattern INTEGER = Pattern.compile("-?[0-9]{1,10}");
 
     private SharedJson() {
     }
 
-    /** @return the object {@code data} holds, or null when it is not one, or nests too deep */
-    static JsonObject object(byte[] data) {
-        String text = new String(data, StandardCharsets.UTF_8);
+    /** @return the object {@code text} holds, or null when it is not one, or nests too deep */
+    static JsonObject object(String text) {
         try {
             if (!isSound(text)) {
                 return null;
@@ -59,8 +57,8 @@ public final class SharedJson {
                 || !INTEGER.matcher(value.getAsString()).matches()) {
             return OptionalInt.empty();
         }
-        int number = Integer.parseInt(value.getAsString());
-        return number < min || number > max ? OptionalInt.empty() : OptionalInt.of(number);
+        long number = Long.parseLong(value.getAsString());
+        return number < min || number > max ? OptionalInt.empty() : OptionalInt.of((int) number);
     }
 
     // Walked token by token before anything is built from it: older versions of Gson build

@@ -7,37 +7,47 @@
  */
 package fr.clixmods.mcsc.mod.sharing;
 
-import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 /**
- * What goes over the wire, in both directions: JSON in UTF-8, and nothing around it.
+ * What a client asks a server and what it is answered. Every exchange is a question and its
+ * answer, both of them words, carried as the completions of a command: see
+ * {@link ServerSharing}.
  *
- * <ul>
- *   <li>server to player, once they are in: {@code {"protocol": 1}}, which says the server
- *       has the mod;</li>
- *   <li>player to server, in answer and each time a skin is applied:
- *       {@code {"protocol": 1, "look": {...}}};</li>
- *   <li>server to player: {@code {"protocol": 1, "player": "<uuid>", "look": {...}}}, where an
- *       empty look takes off whatever that player wore.</li>
- * </ul>
+ * <pre>
+ * wear {"protocol": 1, "look": {...}}     ok, or wait, or no
+ * seen NUMBER                             {"protocol": 1, "number": N, "players": {"UUID": {...}}},
+ *                                         or wait
+ * </pre>
  *
- * <p>The number only changes when a side that does not know of the change would misread the
- * message, and a new {@link LookField} is no such change. The server names the newest it
- * speaks and the player answers in the newest both know, so a newer server has to go on
- * answering in the number it was spoken to.
+ * <p>The second answers what changed since that number, up to the one in the answer: with too
+ * much for one answer, the rest is in the next. An empty look takes off whatever that player
+ * wore.
+ *
+ * <p>The protocol's number only changes when a side that does not know of the change would
+ * misread the message, and a new {@link LookField} is no such change.
  */
 final class SharingMessages {
     static final int PROTOCOL = 1;
 
-    /** A player's message. Vanilla itself refuses more than 32767 bytes that way. */
-    static final int MAX_BYTES = 16 * 1024;
+    static final String WEAR = "wear ";
+    static final String SEEN = "seen ";
 
-    /** A server's: a look, and whose it is. */
-    static final int MAX_BYTES_FROM_SERVER = MAX_BYTES + 1024;
+    static final String OK = "ok";
+    static final String WAIT = "wait";
+    static final String NO = "no";
+
+    /** One player's message, in characters. The game itself carries 32500 in a question. */
+    static final int LONGEST_LOOK = 16 * 1024;
+
+    /** An answer. The game disconnects whoever is sent a completion of more than 32767. */
+    static final int LONGEST_ANSWER = 30_000;
 
     private static final Pattern PLAYER =
             Pattern.compile("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
@@ -45,47 +55,48 @@ final class SharingMessages {
     private SharingMessages() {
     }
 
-    /** What a server said; {@code player} is null for the greeting. */
-    record FromServer(UUID player, SharedLook look) {
+    /** What changed on the server, and the number to ask from next time. */
+    record News(int number, Map<UUID, SharedLook> players) {
     }
 
-    static byte[] greeting() {
-        return bytes(message());
-    }
-
-    static byte[] own(JsonObject look) {
+    /** What follows {@link #WEAR}. */
+    static String wearing(JsonObject look) {
         JsonObject message = message();
         message.add("look", look);
-        return bytes(message);
-    }
-
-    static byte[] of(UUID player, SharedLook look) {
-        JsonObject message = message();
-        message.addProperty("player", player.toString());
-        message.add("look", look.document());
-        return bytes(message);
+        return message.toString();
     }
 
     /** @return the look a player sent, or null when the message is not one */
-    static SharedLook fromPlayer(byte[] data) {
-        JsonObject message = read(data, MAX_BYTES);
-        return message != null && protocol(message) == PROTOCOL ? look(message) : null;
+    static SharedLook worn(String sent) {
+        JsonObject message = read(sent, LONGEST_LOOK);
+        return message != null && message.get("look") instanceof JsonObject look ? SharedLook.read(look) : null;
     }
 
-    /** @return what a server sent, or null when it makes no sense here */
-    static FromServer fromServer(byte[] data) {
-        JsonObject message = read(data, MAX_BYTES_FROM_SERVER);
-        int protocol = message == null ? 0 : protocol(message);
-        if (protocol < 1) {
+    /** An answer to {@link #SEEN}, from the looks as {@link SharedLook#document()} gives them. */
+    static String news(int number, JsonObject players) {
+        JsonObject message = message();
+        message.addProperty("number", number);
+        message.add("players", players);
+        return message.toString();
+    }
+
+    /** @return what a server answered, or null when it makes no sense here */
+    static News news(String answer) {
+        JsonObject message = read(answer, Short.MAX_VALUE);
+        if (message == null || !(message.get("players") instanceof JsonObject said)) {
             return null;
         }
-        if (!message.has("player")) {
-            return new FromServer(null, SharedLook.EMPTY);
+        int number = SharedJson.integer(message.get("number"), 0, Integer.MAX_VALUE).orElse(-1);
+        if (number < 0) {
+            return null;
         }
-        String player = SharedJson.text(message.get("player"), PLAYER);
-        SharedLook look = look(message);
-        return protocol != PROTOCOL || player == null || look == null
-                ? null : new FromServer(UUID.fromString(player), look);
+        Map<UUID, SharedLook> players = new LinkedHashMap<>();
+        for (Map.Entry<String, JsonElement> one : said.entrySet()) {
+            if (PLAYER.matcher(one.getKey()).matches() && one.getValue() instanceof JsonObject look) {
+                players.put(UUID.fromString(one.getKey()), SharedLook.read(look));
+            }
+        }
+        return new News(number, players);
     }
 
     private static JsonObject message() {
@@ -94,19 +105,9 @@ final class SharingMessages {
         return message;
     }
 
-    private static byte[] bytes(JsonObject message) {
-        return message.toString().getBytes(StandardCharsets.UTF_8);
-    }
-
-    private static JsonObject read(byte[] data, int max) {
-        return data.length == 0 || data.length > max ? null : SharedJson.object(data);
-    }
-
-    private static int protocol(JsonObject message) {
-        return SharedJson.integer(message.get("protocol"), 1, 1_000_000).orElse(0);
-    }
-
-    private static SharedLook look(JsonObject message) {
-        return message.get("look") instanceof JsonObject look ? SharedLook.read(look) : null;
+    private static JsonObject read(String text, int longest) {
+        JsonObject message = text.length() > longest ? null : SharedJson.object(text);
+        return message != null && SharedJson.integer(message.get("protocol"), PROTOCOL, PROTOCOL).isPresent()
+                ? message : null;
     }
 }

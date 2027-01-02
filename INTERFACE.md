@@ -287,6 +287,10 @@ portrait and a saved skin has a name, a date and buttons.
   gives, is such a size, so look at the two windows there too:
   `build/ui-preview/windows/skins-427x240.png`.
 
+**Automatic skins** and the window that sets one of its rules stand there too, and open from
+**My skins**. Who sees the change is written over the list, not in a tooltip. *Try* closes the
+editor and wears the skin for ten seconds: the character is in the world, behind it.
+
 **What is pointed at never enters the project.** `skin/StackPreview` stacks it in a project of
 its own, once a tick at most and once per skin, out of the pixels already here. Neither the
 stack, nor the history, nor what is saved can keep a trace of it. A skin whose categories are

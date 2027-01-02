@@ -24,10 +24,7 @@
     ]
   },
   "mixins": [
-    {
-      "config": "mcskincreator.mixins.json",
-      "environment": "client"
-    }
+    "mcskincreator.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=${loader}",

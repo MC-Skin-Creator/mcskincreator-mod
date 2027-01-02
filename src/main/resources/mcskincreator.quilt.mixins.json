@@ -4,13 +4,9 @@
   "package": "fr.clixmods.mcsc.mod.mixin",
   "compatibilityLevel": "JAVA_${java}",
   "mixins": [
-    ${payloadMixin}
-    "ServerPayloadMixin",
-    "ServerTickMixin"
+    "CommandsMixin"
   ],
   "client": [
-    "ClientJoinMixin",
-    "ClientPayloadMixin",
     "ResourceManagerMixin",
     "ScreenMixin"
   ],

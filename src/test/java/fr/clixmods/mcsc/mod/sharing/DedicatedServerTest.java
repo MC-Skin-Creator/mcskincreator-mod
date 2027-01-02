@@ -61,19 +61,11 @@ class DedicatedServerTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"MCSkinCreator", "sharing.SharingNetwork", "sharing.ServerSharing",
+    @ValueSource(strings = {"MCSkinCreator", "server.SkinRefresh", "sharing.ServerSharing",
             "sharing.SharingRoom", "sharing.SharingMessages", "sharing.SharedJson", "sharing.SharedLook",
             "sharing.LookFields", "accessory.WornAccessory", "accessory.Accessories", "catalog.Rgb"})
     void loadsWithoutTheClient(String name) throws ClassNotFoundException {
         load(name);
-    }
-
-    @Test
-    @DisplayName("the payload too, on the targets that have one")
-    void loadsThePayload() throws ClassNotFoundException {
-        if (getClass().getResource("SharingPayload.class") != null) {
-            load("sharing.SharingPayload");
-        }
     }
 
     @Test

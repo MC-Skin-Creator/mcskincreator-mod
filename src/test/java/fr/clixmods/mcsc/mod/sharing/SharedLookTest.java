@@ -12,9 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -23,20 +23,18 @@ class SharedLookTest {
     private static final UUID PLAYER = UUID.fromString("069a79f4-44e9-4726-a5be-fca90e38aaf5");
 
     private static SharedLook sent(String look) {
-        return SharingMessages.fromPlayer(bytes("{\"protocol\": 1, \"look\": " + look + "}"));
-    }
-
-    private static byte[] bytes(String text) {
-        return text.getBytes(StandardCharsets.UTF_8);
+        return SharingMessages.worn("{\"protocol\": 1, \"look\": " + look + "}");
     }
 
     @Test
     @DisplayName("a hat goes from one player to another with its colours")
     void goesThrough() {
         SharedLook look = sent("{\"accessories\": [{\"id\": \"santa-hat\", \"colors\": {\"main\": \"#123456\"}}]}");
-        SharingMessages.FromServer received = SharingMessages.fromServer(SharingMessages.of(PLAYER, look));
-        assertEquals(PLAYER, received.player());
-        var worn = received.look().get(LookFields.ACCESSORIES);
+        JsonObject players = new JsonObject();
+        players.add(PLAYER.toString(), look.document());
+        SharingMessages.News received = SharingMessages.news(SharingMessages.news(7, players));
+        assertEquals(7, received.number());
+        var worn = received.players().get(PLAYER).get(LookFields.ACCESSORIES);
         assertEquals(1, worn.size());
         assertEquals("santa-hat", worn.get(0).id());
         assertEquals(0x123456, worn.get(0).colors().get("main"));
@@ -76,8 +74,8 @@ class SharedLookTest {
                 "{\"protocol\": 1e999999999, \"look\": {}}", "{\"protocol\": \"1\", \"look\": {}}",
                 "{'protocol': 1, 'look': {}}", "{\"protocol\": 1, \"look\": {}} {}",
                 "{\"protocol\": 1, \"look\": {\"a\": " + "[".repeat(6000) + "]".repeat(6000) + "}}",
-                "{\"protocol\": 1, \"look\": {\"a\": \"" + "x".repeat(SharingMessages.MAX_BYTES) + "\"}}"}) {
-            assertNull(SharingMessages.fromPlayer(bytes(wrong)), () -> wrong.substring(0, Math.min(60, wrong.length())));
+                "{\"protocol\": 1, \"look\": {\"a\": \"" + "x".repeat(SharingMessages.LONGEST_LOOK) + "\"}}"}) {
+            assertNull(SharingMessages.worn(wrong), () -> wrong.substring(0, Math.min(60, wrong.length())));
         }
         assertNotNull(sent("{}"));
     }
@@ -85,17 +83,14 @@ class SharedLookTest {
     @Test
     @DisplayName("a client does not take a server's word either")
     void distrustsTheServer() {
-        assertNull(SharingMessages.fromServer(bytes("{\"protocol\": 1, \"player\": \"1-2-3-4-5\", \"look\": {}}")));
-        assertNull(SharingMessages.fromServer(bytes("{\"protocol\": 1, \"player\": \"" + PLAYER + "\"}")));
-        assertNull(SharingMessages.fromServer(bytes("{\"protocol\": 2, \"player\": \"" + PLAYER + "\", \"look\": {}}")));
-        assertNull(SharingMessages.fromServer(bytes("hello")));
-    }
-
-    @Test
-    @DisplayName("a server with a later protocol is still a server with the mod")
-    void laterProtocol() {
-        assertNull(SharingMessages.fromServer(bytes("{\"protocol\": 7}")).player());
-        assertNull(SharingMessages.fromServer(SharingMessages.greeting()).player());
+        for (String wrong : new String[] {"", "hello", "{\"protocol\": 1}", "{\"protocol\": 1, \"number\": 3}",
+                "{\"protocol\": 1, \"number\": -3, \"players\": {}}", "{\"protocol\": 2, \"number\": 3, \"players\": {}}"}) {
+            assertNull(SharingMessages.news(wrong), wrong);
+        }
+        SharingMessages.News news = SharingMessages.news("{\"protocol\": 1, \"number\": 3, \"players\": {\"1-2-3-4-5\": {}, \""
+                + PLAYER + "\": {\"accessories\": [{\"id\": \"elf-hat\", \"note\": 1}, 3]}}}");
+        assertEquals(1, news.players().size());
+        assertEquals(1, news.players().get(PLAYER).get(LookFields.ACCESSORIES).size());
     }
 
     @Test
@@ -105,5 +100,7 @@ class SharedLookTest {
         assertTrue(SharedJson.integer(new JsonPrimitive(1.5), 0, 20).isEmpty());
         assertTrue(SharedJson.integer(new JsonPrimitive("12"), 0, 20).isEmpty());
         assertTrue(SharedJson.integer(null, 0, 20).isEmpty());
+        assertEquals(Integer.MAX_VALUE, SharedJson.integer(new JsonPrimitive(Integer.MAX_VALUE), 0, Integer.MAX_VALUE).getAsInt());
+        assertTrue(SharedJson.integer(new JsonPrimitive(9_999_999_999L), 0, Integer.MAX_VALUE).isEmpty());
     }
 }

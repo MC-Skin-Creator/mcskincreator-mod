@@ -24,6 +24,10 @@
 - Added painting straight on the character in 3D, in the *Both* view. *Outer only* and *Inner only* keep the brush to the clothes or to the skin under them.
 - Added a colour picker for the colours of the elements, the brush and the *Backdrop*: a square to pick a shade by eye, a bar to change the hue, and the colours you used lately. It opens beside the character, so you see the colour change on your skin as you choose it.
 - Added a *Size* menu to the top bar, to make the editor bigger or smaller without touching the game's GUI Scale. *Auto* follows your window.
+- Added showing your new skin to the other players right away, without reconnecting, on a server that has the mod too. It is optional: players without the mod can still join that server, and they see the new skins as well.
+- Added the `/mcskincreator refresh` command on such a server, for when you change your skin somewhere else.
+- Added *Automatic skins* in *My skins*: your skin changes by itself at night, in armour, when you are hurt or hungry, when it rains, under water, on fire, in the Nether or in the End. Only you see the changes, unless you choose to show them.
+- Added *Show my automatic skins to the others* in *Automatic skins*: on a server that has MC Skin Creator, the players who have it too see your skin change. *See the other players' automatic skins* turns off theirs.
 
 ### Improved
 - Layers can now go in any order, a hat under the hair for instance: they are no longer grouped by body part. Your saved skins look exactly the same.
