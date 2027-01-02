@@ -344,8 +344,8 @@ over or under it, and it is not in the file a skin is exported to. So it is one 
 the fixed part of the layers panel, with a swatch per colour on the same line, and its
 tooltip says who can see it.
 
-**The effect of a layer is one dropdown under its sliders**, and its speed and strength share
-one line once there is one: the settings band is already the tallest thing in the column. The
+**The effect of a layer is one dropdown under its swatches**, and its speed and strength only
+appear once there is one: the settings band is already the tallest thing in the column. The
 flat view of the texture never moves, since that is the skin as it is exported, and neither
 does the figure while the animation is stopped.
 

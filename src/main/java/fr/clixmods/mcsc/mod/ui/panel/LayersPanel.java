@@ -424,13 +424,10 @@ public class LayersPanel extends Panel {
 
     private static int motionHeight(Layer layer) {
         return Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP + Metrics.PAD_TIGHT
-                + (layer.motion() == null ? 0 : Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP);
+                + (layer.motion() == null ? 0 : (Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP) * 2);
     }
 
-    /**
-     * The effect that runs over the layer, and its two settings side by side once there is
-     * one: the band is already the tallest thing in the column.
-     */
+    /** The effect that runs over the layer, and its two settings once there is one. */
     private int layoutMotion(Layer layer, int left, int top, int width) {
         List<Motion.Effect> choices = new ArrayList<>();
         choices.add(null);
@@ -455,14 +452,12 @@ public class LayersPanel extends Panel {
         int below = top + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
 
         if (layer.motion() != null) {
-            int half = (width - Metrics.SEGMENT_GAP) / 2;
             // The slider counts in whole steps, and a step of speed is a quarter.
-            addSlider(left, below, half, "motion_speed", (int) (Motion.MIN_SPEED * 4), (int) (Motion.MAX_SPEED * 4), 4,
+            below = addSlider(left, below, width, "motion_speed", (int) (Motion.MIN_SPEED * 4), (int) (Motion.MAX_SPEED * 4), 4,
                     () -> (int) Math.round(motionOf(layer).speed() * 4),
                     value -> layer.setMotion(new Motion(motionOf(layer).effect(), value / 4.0, motionOf(layer).strength())),
                     value -> Component.literal("×" + (value % 4 == 0 ? String.valueOf(value / 4) : String.valueOf(value / 4.0))));
-            below = addSlider(left + half + Metrics.SEGMENT_GAP, below, width - half - Metrics.SEGMENT_GAP,
-                    "motion_strength", 10, 100, 80,
+            below = addSlider(left, below, width, "motion_strength", 10, 100, 80,
                     () -> (int) Math.round(motionOf(layer).strength() * 100),
                     value -> layer.setMotion(new Motion(motionOf(layer).effect(), motionOf(layer).speed(), value / 100.0)),
                     value -> Component.literal(value + "%"));
