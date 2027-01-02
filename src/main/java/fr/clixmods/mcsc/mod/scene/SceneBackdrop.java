@@ -80,4 +80,9 @@ public enum SceneBackdrop {
         }
         return "backdrops/" + id() + ".jpg";
     }
+
+    /** Where its sketch sits: 32 by 18 pixels, to show while the picture is being read. */
+    public String sketchPath() {
+        return picturePath().replace(".jpg", "_small.png");
+    }
 }

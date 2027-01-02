@@ -32,7 +32,7 @@
 - A folded panel now shows its name down a thin bar. Click anywhere on the bar to open it again.
 - The library shows each item once instead of four times, and the editor uses much less memory once *Models* is open.
 - Pointing at a skin in *Models* or *My skins* now shows it on the character, with its layers beside it. Both now open on the left instead of over the character, which you can still turn and zoom.
-- Text fields now accept pasted text.
+- Text fields now accept pasted text, and Ctrl+A selects everything in one, to replace, copy, cut or delete it.
 - The editor now remembers your *Backdrop*, and lets you choose it from the title screen too.
 - The editor is easier to read: names, categories and settings are now written up to twice as large, and the editor grows with your window.
 - Every category of the library is now in one list beside the elements, one click away, instead of two menus.
@@ -43,6 +43,7 @@
 - Fixed the editor's text fields ignoring everything you type: the library search, the name of a skin or of an export, and the colour code. (Minecraft 26.3 and later.)
 - Fixed the library search missing names with accents until the server answered: typing `chatains` finds "Châtains" right away.
 - Fixed *Undo* and *Redo* leaving the *Layers* panel as it was: settings or colours changed right after could be lost.
+- Fixed Ctrl+Z not undoing on AZERTY and QWERTZ keyboards.
 - Fixed *Undo* staying greyed out after hiding a layer or moving a slider.
 - Fixed nine colours showing an internal name such as `icing` or `web` instead of a label in the colour settings, on the pieces of the Halloween, Christmas and Deep freeze collections.
 - Fixed the credits of Minecraft's default skins, such as Steve and Alex, saying they are not published here.

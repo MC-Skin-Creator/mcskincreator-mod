@@ -70,9 +70,18 @@ repositories {
     maven(fg.minecraftLibsMaven)
     mavenCentral()
 
-    // See build.gradle.kts: the texture engine lives on GitHub Packages.
-    maven("https://maven.pkg.github.com/MC-Skin-Creator/mcskincreator-engine") {
+    // See build.gradle.kts: the texture engine lives on GitHub Packages. Declared as an Ivy
+    // repository with Maven's layout, and not as a Maven one: ForgeGradle hands every Maven
+    // repository to its Mavenizer, without the credentials nor the filter below. That one asks
+    // GitHub for Forge's own libraries, is refused, and keeps an empty file in place of each,
+    // on which the set-up then fails. A cache of Minecraft already set up hides it.
+    ivy("https://maven.pkg.github.com/MC-Skin-Creator/mcskincreator-engine") {
         name = "mcscEngine"
+        patternLayout {
+            artifact("[organisation]/[module]/[revision]/[artifact]-[revision](-[classifier]).[ext]")
+            setM2compatible(true)
+        }
+        metadataSources { artifact() }
         credentials {
             username = providers.gradleProperty("gpr.user")
                     .orElse(providers.environmentVariable("GITHUB_ACTOR")).orNull

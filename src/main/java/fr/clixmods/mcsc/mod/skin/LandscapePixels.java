@@ -47,6 +47,12 @@ public record LandscapePixels(int width, int height, int[] argb) {
                 resample(source, crop.width(), crop.height(), width, height));
     }
 
+    /** The same pixels at another size, smoothly. */
+    public LandscapePixels resized(int width, int height) {
+        return new LandscapePixels(width, height,
+                resample(this.argb, this.width, this.height, width, height));
+    }
+
     /** One direction at a time, which is the same result for far fewer reads. */
     private static int[] resample(int[] source, int sourceWidth, int sourceHeight, int width, int height) {
         float[] rows = new float[width * sourceHeight * 3];

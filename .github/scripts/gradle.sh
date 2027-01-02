@@ -22,6 +22,10 @@
 # it ("zip END header not found"). Before trying again, any jar or zip of its folders
 # that does not open is deleted, so that it is downloaded again.
 #
+# The Mavenizer also gives a server five seconds to answer, and Forge's takes longer when it
+# is busy. Such an attempt ends within seconds and keeps what it did download, so the next
+# one goes further: those have a count of their own, ten at most, with a shorter wait.
+#
 # The overall limit stays well above a slow but healthy build: Loom setting up Minecraft
 # from nothing has taken up to 17 minutes when the repositories were slow.
 set -uo pipefail
@@ -30,6 +34,9 @@ limit=${GRADLE_ATTEMPT_LIMIT:-25m}
 stall_limit=${GRADLE_STALL_LIMIT:-300}
 log="${RUNNER_TEMP:-/tmp}/gradle.log"
 attempts=3
+timeout_attempts=${GRADLE_TIMEOUT_ATTEMPTS:-10}
+wait_unit=${GRADLE_WAIT_UNIT:-30}
+poll=${GRADLE_POLL:-10}
 gradle_home="${GRADLE_USER_HOME:-$HOME/.gradle}"
 # Maven Central read from Google's mirror, which answers fifty-odd runners at once without the
 # "429 Too Many Requests" Central gives them (central-mirror.gradle).
@@ -69,7 +76,7 @@ run_attempt() {
     local ref_lines ref_bytes ref_ticks
     ref_lines=$(wc -l < "$log"); ref_bytes=$(written); ref_ticks=$(java_ticks)
     while kill -0 "$pid" 2>/dev/null; do
-        sleep 10
+        sleep "$poll"
         lines=$(wc -l < "$log"); bytes=$(written); ticks=$(java_ticks)
         quiet=$((SECONDS - since))
         # Idle JVMs use a little CPU (the collector, the compiler): under a tenth of a core
@@ -117,35 +124,51 @@ for root in map(Path, sys.argv[1:]):
 PY
 }
 
-for attempt in $(seq 1 "$attempts"); do
+failures=0
+timeouts=0
+while true; do
     run_attempt "$@"
     status=$?
     [ "$status" -eq 0 ] && exit 0
 
+    unanswered=false
     if [ "$stalled" = true ]; then
-        echo "::warning::Gradle did nothing for ${stall_limit} s on attempt ${attempt} of ${attempts}, most likely on a stalled download."
+        reason="Gradle did nothing for ${stall_limit} s, most likely on a stalled download"
         stop_gradle
     elif [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
-        echo "::warning::Gradle ran past ${limit} on attempt ${attempt} of ${attempts}, most likely on a stalled download."
+        reason="Gradle ran past ${limit}, most likely on a stalled download"
         stop_gradle
-    elif grep -qE "Could not (resolve|GET|HEAD|download)|could not resolve plugin artifact|Connection (reset|refused|timed out)|Read timed out|Remote host terminated|status code 5[0-9][0-9]|Returned 5[0-9][0-9]|RST_STREAM|IOException: closed|HttpTimeoutException|request timed out|zip END header not found" "$log"; then
-        echo "::warning::A download failed on attempt ${attempt} of ${attempts}."
+    elif grep -qE "HttpTimeoutException|request timed out" "$log"; then
+        reason="A server took too long to answer"
+        unanswered=true
+    elif grep -qE "Could not (resolve|GET|HEAD|download)|could not resolve plugin artifact|Connection (reset|refused|timed out)|Read timed out|Remote host terminated|status code 5[0-9][0-9]|Returned 5[0-9][0-9]|RST_STREAM|IOException: closed|zip END header not found" "$log"; then
+        reason="A download failed"
     else
         exit "$status"
     fi
 
     drop_partial
-    if [ "$attempt" -lt "$attempts" ]; then
-        # Maven Central says "429 Too Many Requests" while the other runners still ask: a
-        # longer wait, apart from theirs, before the next attempt.
-        if grep -q "status code 429" "$log"; then
-            echo "::warning::Maven Central asked to slow down (429): waiting before attempt $((attempt + 1))."
-            sleep $((attempt * 90 + RANDOM % 60))
-        else
-            sleep $((attempt * 30))
-        fi
+    if [ "$unanswered" = true ]; then
+        timeouts=$((timeouts + 1))
+        echo "::warning::${reason} (${timeouts} of ${timeout_attempts})."
+        [ "$timeouts" -ge "$timeout_attempts" ] && break
+        # Apart from the other runners, which ask the same server at the same time.
+        sleep $((wait_unit / 2 + RANDOM % (wait_unit + 1)))
+        continue
+    fi
+
+    failures=$((failures + 1))
+    echo "::warning::${reason} (${failures} of ${attempts})."
+    [ "$failures" -ge "$attempts" ] && break
+    # Maven Central says "429 Too Many Requests" while the other runners still ask: a
+    # longer wait, apart from theirs, before the next attempt.
+    if grep -q "status code 429" "$log"; then
+        echo "::warning::Maven Central asked to slow down (429): waiting before trying again."
+        sleep $((failures * wait_unit * 3 + RANDOM % (wait_unit * 2 + 1)))
+    else
+        sleep $((failures * wait_unit))
     fi
 done
 
-echo "::error::Gradle failed ${attempts} times on downloads; the Maven repositories may be down."
+echo "::error::Gradle gave up after $((failures + timeouts)) attempts ended by downloads; the Maven repositories may be down."
 exit 1

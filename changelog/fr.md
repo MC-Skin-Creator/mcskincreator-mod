@@ -32,7 +32,7 @@
 - Un panneau replié affiche maintenant son nom le long d'une fine barre. Cliquez n'importe où sur la barre pour le rouvrir.
 - La bibliothèque montre chaque élément une seule fois au lieu de quatre, et l'éditeur prend beaucoup moins de mémoire une fois *Modèles* ouvert.
 - Survoler un skin dans *Modèles* ou *Mes skins* le montre maintenant sur le personnage, avec ses calques à côté. Les deux s'ouvrent désormais à gauche et non plus devant le personnage, que vous pouvez toujours tourner et zoomer.
-- Les champs de texte acceptent maintenant le texte collé.
+- Les champs de texte acceptent maintenant le texte collé, et Ctrl+A y sélectionne tout, pour le remplacer, le copier, le couper ou l'effacer.
 - L'éditeur retient maintenant votre *Fond*, et vous laisse aussi le choisir depuis le menu principal.
 - L'éditeur est plus lisible : les noms, les catégories et les réglages sont maintenant écrits jusqu'à deux fois plus gros, et l'éditeur grandit avec votre fenêtre.
 - Toutes les catégories de la bibliothèque sont maintenant dans une seule liste à côté des éléments, à un clic, au lieu de deux menus.
@@ -43,6 +43,7 @@
 - Correction des champs de texte de l'éditeur qui ignoraient tout ce que vous tapiez : la recherche de la bibliothèque, le nom d'un skin ou d'un export, et le code couleur. (Minecraft 26.3 et plus.)
 - Correction de la recherche de la bibliothèque qui manquait les noms accentués avant la réponse du serveur : taper `chatains` trouve « Châtains » tout de suite.
 - Correction d'*Annuler* et *Rétablir* qui laissaient le panneau *Calques* tel quel : les réglages ou les couleurs changés juste après pouvaient être perdus.
+- Correction de Ctrl+Z qui n'annulait pas sur les claviers AZERTY et QWERTZ.
 - Correction d'*Annuler* qui restait grisé après avoir masqué un calque ou déplacé un curseur.
 - Correction de neuf couleurs qui affichaient un nom interne, comme `icing` ou `web`, au lieu d'un libellé dans les réglages de couleur, sur les éléments des collections Halloween, Noël et Grand gel.
 - Correction des crédits des skins par défaut de Minecraft, comme Steve et Alex, qui disaient qu'ils ne sont pas publiés ici.

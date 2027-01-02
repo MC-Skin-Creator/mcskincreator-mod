@@ -11,6 +11,8 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
 
+import com.mojang.blaze3d.platform.InputConstants;
+
 //? if fabric {
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 //?}
@@ -23,20 +25,20 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 //? if >=1.21.9 {
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.cursor.CursorTypes;
 import net.minecraft.client.input.InputQuirks;
-//?} else {
-/*import org.lwjgl.glfw.GLFW;
-*///?}
+//?}
 //? if >=26.3 {
 /*import com.mojang.blaze3d.Blaze3D;
-import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.sdl.SDLKeyboard;
 *///?} elif >=1.21.11 {
 import net.minecraft.util.Util;
 //?} else {
 /*import net.minecraft.Util;
 *///?}
+//? if <26.3 {
+import org.lwjgl.glfw.GLFW;
+//?}
 
 /**
  * The calls outside drawing whose names differ between the supported Minecraft versions.
@@ -189,10 +191,75 @@ public final class ScreenCompat {
         *///?}
     }
 
+    /** Whether a key is the shortcut that selects a whole field. */
+    public static boolean isSelectAll(int key, int modifiers) {
+        return isEditShortcut('a', InputConstants.KEY_A, key, modifiers);
+    }
+
+    /** Whether a key is the copy shortcut. */
+    public static boolean isCopy(int key, int modifiers) {
+        return isEditShortcut('c', InputConstants.KEY_C, key, modifiers);
+    }
+
+    /** Whether a key is the cut shortcut. */
+    public static boolean isCut(int key, int modifiers) {
+        return isEditShortcut('x', InputConstants.KEY_X, key, modifiers);
+    }
+
+    /** Control, or command on macOS, and the key that types {@code letter}. */
+    private static boolean isEditShortcut(char letter, int place, int key, int modifiers) {
+        //? if >=1.21.9 {
+        boolean held = (modifiers & InputQuirks.EDIT_SHORTCUT_KEY_MODIFIER) != 0;
+        //?} else {
+        /*boolean held = Minecraft.getInstance() != null && Screen.hasControlDown();
+        *///?}
+        return held && !hasShiftDown() && !hasAltDown() && types(letter, place, key);
+    }
+
+    /**
+     * Whether a key is the one marked {@code letter}. The game names a key by where a US
+     * keyboard has it, so on an AZERTY one the key marked A is its Q and the one marked Z its
+     * W: the letter decides, and the place only where the keyboard has no Latin letters.
+     *
+     * @param place the key a US keyboard has that letter on
+     */
+    static boolean types(char letter, int place, int key) {
+        String name = keyName(key);
+        boolean latin = name.length() == 1 && Character.toLowerCase(name.charAt(0)) >= 'a'
+                && Character.toLowerCase(name.charAt(0)) <= 'z';
+        return latin ? Character.toLowerCase(name.charAt(0)) == letter : key == place;
+    }
+
+    /**
+     * What the player's keyboard writes with a key, or nothing outside a running game.
+     *
+     * <p>Asked of the window library, and not of {@code InputConstants}: the game keeps the
+     * first answer it gets, which is wrong once the player switches to another layout.
+     */
+    private static String keyName(int key) {
+        if (Minecraft.getInstance() == null || key < 0) {
+            return "";
+        }
+        //? if >=26.3 {
+        /*String name = SDLKeyboard.SDL_GetKeyName(SDLKeyboard.SDL_GetKeyFromScancode(key, (short) 0, false));
+        *///?} else {
+        String name = GLFW.glfwGetKeyName(key, -1);
+        //?}
+        return name == null ? "" : name;
+    }
+
     /** What the system's clipboard holds, as text. */
     public static String clipboard() {
         Minecraft client = Minecraft.getInstance();
         return client == null ? "" : client.keyboardHandler.getClipboard();
+    }
+
+    /** Puts text on the system's clipboard. */
+    public static void copy(String text) {
+        Minecraft client = Minecraft.getInstance();
+        if (client != null) {
+            client.keyboardHandler.setClipboard(text);
+        }
     }
 
     /** Whether alt is held, asked the same way. */
@@ -219,7 +286,7 @@ public final class ScreenCompat {
             // Named by what it types without shift, which is not a digit on every keyboard.
             return '0';
         }
-        String name = InputConstants.Type.KEYBOARD.getOrCreate(key).getDisplayName().getString();
+        String name = keyName(key);
         return name.codePointCount(0, name.length()) == 1 ? name.codePointAt(0) : 0;
         *///?} else {
         return 0;
