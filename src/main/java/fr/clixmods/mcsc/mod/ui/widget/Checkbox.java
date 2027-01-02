@@ -7,6 +7,7 @@
  */
 package fr.clixmods.mcsc.mod.ui.widget;
 
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -31,6 +32,7 @@ public class Checkbox extends Element {
     private final Component label;
     private final BooleanSupplier read;
     private final Consumer<Boolean> write;
+    private List<Component> tooltip = List.of();
 
     public Checkbox(Component label, BooleanSupplier read, Consumer<Boolean> write) {
         this.label = label;
@@ -56,6 +58,16 @@ public class Checkbox extends Element {
     public Checkbox fit(Canvas canvas) {
         this.width = Metrics.CHECKBOX + Metrics.PAD_TIGHT + canvas.textWidth(this.label);
         return this;
+    }
+
+    public Checkbox withTooltip(Component text) {
+        this.tooltip = List.of(text);
+        return this;
+    }
+
+    @Override
+    public List<Component> tooltip() {
+        return this.tooltip;
     }
 
     @Override

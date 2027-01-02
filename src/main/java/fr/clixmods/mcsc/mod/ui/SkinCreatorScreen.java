@@ -30,6 +30,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.Platform;
+import fr.clixmods.mcsc.mod.accessory.PlayerAccessories;
 import fr.clixmods.mcsc.mod.account.AccountSkin;
 import fr.clixmods.mcsc.mod.account.WornSkin;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
@@ -40,6 +41,8 @@ import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.CatalogWork;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
+import fr.clixmods.mcsc.mod.face.AnimatedFace;
+import fr.clixmods.mcsc.mod.face.SavedFace;
 import fr.clixmods.mcsc.mod.paint.RecentColors;
 import fr.clixmods.mcsc.mod.project.CurrentProject;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
@@ -320,6 +323,9 @@ public class SkinCreatorScreen extends Screen {
 
     /** The composed sheet on the model, which is also what an export writes out. */
     private byte[] composed;
+    /** What moves the eyes and the mouth of {@link #composed}, or null when nothing does. */
+    private AnimatedFace face;
+    private final long openedAt = System.currentTimeMillis();
     /** The composed stack decoded, so a blend does not decode a PNG twenty times a second. */
     private NativeImage baseImage;
     private byte[] baseOf;
@@ -381,6 +387,8 @@ public class SkinCreatorScreen extends Screen {
                     this::drawRandom, () -> RandomSkin.available(catalog), this::openImport,
                     this::peekLayer, this::openColor);
             this.layers.onChosen(this::layerChosen);
+            this.layers.onHatColor(key ->
+                    open(ColorWindow.ofHat(this.project, this.history, key, this.painting.recent())));
             this.pictures = new PictureExports(this.minecraft, pictureHost(), this.toasts);
             this.previewLayers = new LayersPanel(this.stackPreview.stack(),
                     layer -> picture(layer, this.stackPreview.stack(), this.previewPaintSprites),
@@ -610,6 +618,27 @@ public class SkinCreatorScreen extends Screen {
         }
     }
 
+    /**
+     * Lets the eyes look around and the mouth move on the figure.
+     *
+     * <p>Only on the project itself and only while the figure is all there is to see: a pulse,
+     * a skin pointed at and a stroke each put their own sheet there, and the texture beside
+     * the figure is the skin that is saved, which does not blink.
+     */
+    private void animateFace(long now) {
+        if (this.face == null) {
+            return;
+        }
+        boolean covered = this.showingItem || this.stackPreview.showing() || this.highlighting;
+        if (!covered && this.scene.view() == ScenePanel.View.MODEL) {
+            if (this.face.advance(now - this.openedAt)) {
+                this.preview.refresh(this.face.sheet());
+            }
+        } else if (this.face.rest() && !covered) {
+            this.preview.refresh(this.face.still());
+        }
+    }
+
     /** The layer's own 64x64: a drawing's pixels, or the atlas its category arrived in. */
     private byte[] layerBuffer(Layer layer) {
         return Composite.buffer(layer, this.project.isSlim(), this::atlasBuffer);
@@ -707,6 +736,7 @@ public class SkinCreatorScreen extends Screen {
         this.chrome.showStack(new GameCanvas(null, this.font), showing ? this.previewLayers : null);
         this.hoveredLabel = this.stackPreview.title();
         this.preview.model(showing ? this.stackPreview.stack().model() : this.project.model());
+        this.preview.accessories((showing ? this.stackPreview.stack() : this.project).accessories());
         if (showing) {
             show(this.stackPreview.sheet());
         } else if (this.composed == null) {
@@ -807,6 +837,7 @@ public class SkinCreatorScreen extends Screen {
         this.shownRevision = this.project.revision();
         this.composedAtlases = this.atlasRevision;
         this.preview.model(this.project.model());
+        this.preview.accessories(this.project.accessories());
         this.paintSprites.retain(drawings(this.project));
         // What was laid over the old stack no longer fits the new one.
         this.hovered = null;
@@ -832,15 +863,19 @@ public class SkinCreatorScreen extends Screen {
                 && this.minecraft != null && this.minecraft.player != null;
         if (!wanted) {
             AppliedSkin.stopPreviewing();
+            PlayerAccessories.stopPreviewing();
             this.previewWorn = null;
             return;
         }
         if (this.previewWorn == worn) {
             return;
         }
+        PlayerAccessories.preview(this.minecraft.player.getUUID(),
+                (previewing ? this.stackPreview.stack() : this.project).accessories());
         try {
             AppliedSkin.preview(this.minecraft.player.getUUID(), worn,
-                    previewing ? this.stackPreview.stack().model() : this.project.model());
+                    previewing ? this.stackPreview.stack().model() : this.project.model(),
+                    previewing || this.face == null ? null : this.face.copy());
             this.previewWorn = worn;
         } catch (IOException | RuntimeException cause) {
             // The scene still shows the skin; only the character in the world does not.
@@ -861,11 +896,13 @@ public class SkinCreatorScreen extends Screen {
     private void compose() {
         if (this.project.isEmpty()) {
             this.composed = null;
+            this.face = null;
             this.preview.clear();
             return;
         }
         requestStackAtlases();
         this.composed = Composite.of(this.project, this::atlasBuffer);
+        this.face = AnimatedFace.of(this.project, this::atlasBuffer, this.composed);
         show(this.composed);
     }
 
@@ -2487,8 +2524,11 @@ public class SkinCreatorScreen extends Screen {
         if (user == null) {
             return;
         }
+        PlayerAccessories.wear(user.getProfileId(), this.project.accessories());
         try {
-            AppliedSkin.wear(user.getProfileId(), sheet, model);
+            AnimatedFace worn = this.face == null ? null : this.face.copy();
+            SavedFace.save(user.getProfileId(), model, worn);
+            AppliedSkin.wear(user.getProfileId(), sheet, model, worn);
         } catch (IOException | RuntimeException cause) {
             MCSkinCreatorClient.LOGGER.warn("Wearing the applied skin locally failed", cause);
         }
@@ -2662,8 +2702,12 @@ public class SkinCreatorScreen extends Screen {
             // The stroke has the model: a pulse still fading would put the old sheet back.
             this.highlight.drop();
             this.highlighting = false;
+            if (this.face != null) {
+                this.face.rest();
+            }
         } else {
             applyHighlight(paint.time());
+            animateFace(paint.time());
         }
 
         this.chrome.draw(paint, delta);
@@ -3174,6 +3218,7 @@ public class SkinCreatorScreen extends Screen {
             this.scene.release();
         }
         AppliedSkin.stopPreviewing();
+        PlayerAccessories.stopPreviewing();
         this.preview.close();
         this.modelSheet.close();
         this.outfitSheet.close();

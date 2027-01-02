@@ -339,6 +339,17 @@ test measuring which arm ends up inside the skull. Here walking is a walk speed 
 crouching is a boolean, and the game animates it: `scene/ScenePose` sets fields the
 player model already reads.
 
+**The 3D hat sits under the player model, not in the stack.** It is no layer: nothing can go
+over or under it, and it is not in the file a skin is exported to. So it is one dropdown in
+the fixed part of the layers panel, with a swatch per colour on the same line, and its
+tooltip says who can see it.
+
+**Animating the face is a box under the layer's settings**, one for the eyes and one for the
+mouth, on a layer that has them and on a drawing. It is on by itself for the site's own eyes and
+mouths; the finer settings (which texels, how far, how often) are the website's and are followed
+as they are. The figure only blinks while it is alone: with the texture beside it, the skin shown
+is the one that is saved.
+
 **The wave and the T-pose are the two the game does not have.** Its item poses were looked
 at first: throwing a trident lifts an arm but cannot wave it, and nothing spreads both. So
 those two are arm angles, the site's own, in `scene/ArmBend`, put on the model once the

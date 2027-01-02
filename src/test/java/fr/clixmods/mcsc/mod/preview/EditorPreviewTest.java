@@ -25,6 +25,8 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 
 import fr.clixmods.mcsc.mod.paint.SheetView;
+import fr.clixmods.mcsc.mod.project.PaintLayer;
+import fr.clixmods.mcsc.mod.ui.widget.Checkbox;
 import fr.clixmods.mcsc.mod.ui.EditorScale;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.PanelWidths;
@@ -231,6 +233,19 @@ class EditorPreviewTest {
                         size[0] + "x" + size[1] + "-" + view.name().toLowerCase(Locale.ROOT) + ".png").toFile());
             }
         }
+    }
+
+    /** A drawing chosen: the two boxes that animate its eyes and its mouth, where the layers end. */
+    @Test
+    void theBoxesOfTheAnimatedFaceRender() throws IOException {
+        Files.createDirectories(OUTPUT);
+        EditorPreview preview = new EditorPreview()
+                .withCatalog(EditorPreview.sampleCatalog())
+                .withLayers(5);
+        preview.project().addAboveSelected(PaintLayer.imported(new byte[PaintLayer.BYTES]));
+        preview.render(960, 540);
+        assertEquals(2, preview.elements().stream().filter(Checkbox.class::isInstance).count());
+        ImageIO.write(preview.render(960, 540, 2), "png", OUTPUT.resolve("960x540-face.png").toFile());
     }
 
     @Test

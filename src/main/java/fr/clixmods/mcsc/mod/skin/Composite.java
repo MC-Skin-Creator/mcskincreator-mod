@@ -113,7 +113,7 @@ public final class Composite {
     }
 
     /** A layer as it is stacked, or null when it is hidden or its pixels are not here yet. */
-    static Composition.ComposedLayer ready(Layer layer, boolean slim, Pixels pixels) {
+    public static Composition.ComposedLayer ready(Layer layer, boolean slim, Pixels pixels) {
         if (!layer.visible()) {
             return null;
         }

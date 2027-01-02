@@ -13,12 +13,17 @@ import java.util.Locale;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import fr.clixmods.mcsc.mod.accessory.Accessories;
+import fr.clixmods.mcsc.mod.accessory.WornAccessory;
+import fr.clixmods.mcsc.mod.face.FaceAnim;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.Layer;
+import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.project.SkinProject;
 import fr.clixmods.mcsc.mod.skin.LayerPicture;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
@@ -31,6 +36,7 @@ import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.ScrollPane;
 import fr.clixmods.mcsc.mod.ui.window.ColorWindow;
+import fr.clixmods.mcsc.mod.ui.widget.Checkbox;
 import fr.clixmods.mcsc.mod.ui.widget.ColorSwatch;
 import fr.clixmods.mcsc.mod.ui.widget.LayerRow;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
@@ -86,6 +92,7 @@ public class LayersPanel extends Panel {
     private int settingsTop;
     private Layer dragged;
     private java.util.function.Consumer<Layer> onChosen = layer -> { };
+    private java.util.function.Consumer<String> onHatColor = key -> { };
 
     private record PlacedRow(LayerRow row, int contentY) {
     }
@@ -112,6 +119,11 @@ public class LayersPanel extends Panel {
     /** Told of a layer chosen in the list by hand, once it is the selected one. */
     public void onChosen(java.util.function.Consumer<Layer> onChosen) {
         this.onChosen = onChosen;
+    }
+
+    /** Told of the colour key of the 3D hat whose swatch was pressed. */
+    public void onHatColor(java.util.function.Consumer<String> onHatColor) {
+        this.onHatColor = onHatColor;
     }
 
     @Override
@@ -196,6 +208,9 @@ public class LayersPanel extends Panel {
         this.fixed.add(addChild(model));
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
 
+        layoutHat(left, cursorY, right);
+        cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+
         PixelButton importing = new PixelButton(Component.translatable("gui.mcskincreator.import"),
                 PixelButton.Style.NORMAL, this.onImportRequested);
         importing.withTooltip(Component.translatable("gui.mcskincreator.import.tooltip"));
@@ -221,6 +236,47 @@ public class LayersPanel extends Panel {
         // bottom are out of reach rather than merely invisible.
         for (Element control : this.settings) {
             control.clipTo(this.x, this.settingsTop, this.width, band);
+        }
+    }
+
+    /**
+     * The 3D hat, and a swatch for each of its colours on the same line. It is beside the
+     * player model and not in the stack: it is no layer, and nothing in the stack can go
+     * over or under it.
+     */
+    private void layoutHat(int left, int top, int right) {
+        WornAccessory worn = this.project.hat();
+        List<String> keys = worn == null ? List.of()
+                : List.copyOf(Accessories.byId(worn.id()).colors().keySet());
+        int step = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
+
+        List<Accessories.Accessory> choices = new ArrayList<>();
+        choices.add(null);
+        choices.addAll(Accessories.ALL);
+        Dropdown<Accessories.Accessory> hat = new Dropdown<>(choices,
+                choice -> ColorWindow.accessoryName(choice == null ? null : choice.id()),
+                () -> this.project.hat() == null ? null : Accessories.byId(this.project.hat().id()),
+                choice -> {
+                    this.history.record();
+                    this.project.setHat(choice == null ? null : WornAccessory.of(choice));
+                    this.relayout.run();
+                },
+                choice -> true);
+        hat.withTooltip(Component.translatable("accessory.mcskincreator.tooltip"));
+        hat.setBounds(left, top, right - left - keys.size() * step, Metrics.BUTTON_HEIGHT_COMPACT);
+        hat.inScreen(this.y + this.height);
+        this.fixed.add(addChild(hat));
+
+        for (int index = 0; index < keys.size(); index++) {
+            String key = keys.get(index);
+            ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName(key), () -> {
+                WornAccessory hatNow = this.project.hat();
+                Integer rgb = hatNow == null ? null : hatNow.colors().get(key);
+                return rgb == null ? 0 : rgb;
+            }, () -> this.onHatColor.accept(key));
+            swatch.setBounds(right - (keys.size() - index) * step + Metrics.SEGMENT_GAP, top,
+                    Metrics.BUTTON_HEIGHT_COMPACT, Metrics.BUTTON_HEIGHT_COMPACT);
+            this.fixed.add(addChild(swatch));
         }
     }
 
@@ -288,7 +344,26 @@ public class LayersPanel extends Panel {
         }
         return heading + (Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP) * 4 + Metrics.PAD_TIGHT
                 + swatchesHeight(colorKeys(this.project.selected()).size())
+                + faceRoles(this.project.selected()).size() * (Metrics.CHECKBOX + Metrics.PAD_TIGHT)
                 + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+    }
+
+    /**
+     * What a layer's face can do in game: its eyes, its mouth, or either for a drawing, which
+     * can be a whole skin. Nothing for the rest, unless the project already says so.
+     */
+    private static List<String> faceRoles(Layer layer) {
+        FaceAnim set = FaceAnim.of(categoryOf(layer), layer.extras());
+        return Stream.of(FaceAnim.EYES, FaceAnim.MOUTH).filter(role -> layer instanceof PaintLayer
+                || role.equals(categoryOf(layer)) || animated(set, role)).toList();
+    }
+
+    private static boolean animated(FaceAnim set, String role) {
+        return (role.equals(FaceAnim.EYES) ? set.eyes() : set.mouth()) != null;
+    }
+
+    private static String categoryOf(Layer layer) {
+        return layer instanceof ElementLayer element ? element.categoryId() : null;
     }
 
     /** What a layer can be recoloured by: an element's keys, and none for a drawing. */
@@ -352,6 +427,22 @@ public class LayersPanel extends Panel {
             this.fixed.add(swatch);
         }
         cursorY += swatchesHeight(keys.size());
+
+        for (String role : faceRoles(layer)) {
+            Checkbox moving = new Checkbox(Component.translatable("face.mcskincreator." + role),
+                    () -> animated(FaceAnim.of(categoryOf(layer), layer.extras()), role),
+                    on -> {
+                        this.history.record();
+                        layer.setExtras(FaceAnim.with(layer.extras(), categoryOf(layer), role, on));
+                        this.project.touch();
+                        this.relayout.run();
+                    });
+            moving.fit(canvas).withTooltip(Component.translatable("face.mcskincreator.tooltip"));
+            moving.setBounds(left, cursorY, Math.min(width, moving.width()), Metrics.CHECKBOX);
+            this.settings.add(addChild(moving));
+            this.fixed.add(moving);
+            cursorY += Metrics.CHECKBOX + Metrics.PAD_TIGHT;
+        }
 
         PixelButton reset = new PixelButton(Component.translatable("gui.mcskincreator.reset_colors"),
                 PixelButton.Style.NORMAL, () -> {

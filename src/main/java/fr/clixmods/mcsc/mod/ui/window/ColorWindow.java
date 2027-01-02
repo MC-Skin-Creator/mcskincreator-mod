@@ -10,6 +10,8 @@ package fr.clixmods.mcsc.mod.ui.window;
 import java.util.ArrayList;
 import java.util.List;
 
+import fr.clixmods.mcsc.mod.accessory.Accessories;
+import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import fr.clixmods.mcsc.mod.catalog.PickedColor;
 import fr.clixmods.mcsc.mod.catalog.Rgb;
 import fr.clixmods.mcsc.mod.paint.Brush;
@@ -126,6 +128,58 @@ public class ColorWindow extends SideWindow<Void> {
                 return layer.name().getString();
             }
         }, recent, true);
+    }
+
+    /** One key of the 3D hat, which the project keeps beside its layers. */
+    public static ColorWindow ofHat(SkinProject project, History history, String key, RecentColors recent) {
+        WornAccessory opened = project.hat();
+        return new ColorWindow(new Target() {
+            private boolean recorded;
+
+            @Override
+            public int color() {
+                WornAccessory hat = project.hat();
+                return (hat == null ? opened : hat).colors().get(key);
+            }
+
+            @Override
+            public void set(int rgb) {
+                WornAccessory hat = project.hat();
+                if (hat == null) {
+                    return;
+                }
+                if (!this.recorded) {
+                    this.recorded = true;
+                    history.record();
+                }
+                project.setHat(hat.withColor(key, rgb));
+            }
+
+            @Override
+            public Integer original() {
+                return Accessories.byId(opened.id()).colors().get(key);
+            }
+
+            @Override
+            public String originalKey() {
+                return "gui.mcskincreator.color_original";
+            }
+
+            @Override
+            public Component name() {
+                return keyName(key);
+            }
+
+            @Override
+            public String owner() {
+                return accessoryName(opened.id()).getString();
+            }
+        }, recent, true);
+    }
+
+    /** What a 3D accessory is called; null is the choice of none. */
+    public static Component accessoryName(String id) {
+        return Component.translatable("accessory.mcskincreator." + (id == null ? "none" : id.replace('-', '_')));
     }
 
     /** The colour of the brush, which is no part of the project: nothing to undo. */

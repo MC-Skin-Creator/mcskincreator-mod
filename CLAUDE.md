@@ -71,6 +71,8 @@ src/main/java/fr/clixmods/mcsc/mod/
 ├── remote/                    the HTTP side of the site's /api/v1 contract
 ├── catalog/                   what the catalogue says: regions, categories, elements, crops,
 │                               and the ready-made models and outfits it offers
+├── face/                      the eyes that look around and blink, the mouth that moves:
+│                               the site's calculation, the clock, and what is kept on disk
 ├── skin/                      pixels: front sprites, category and model sheets, the previewed
 │                               skin, the stack composed through mcsc-engine, textures, and
 │                               reading a skin from a PNG file, or a project from a .json, by
@@ -465,8 +467,8 @@ the entity route".
 
 ## Mixins
 
-There are **six**, and the bar for a seventh is the same one all six cleared: there
-is no public way in, and the alternative is worse. Four apply on every loader; the
+There are **seven**, and the bar for an eighth is the same one they cleared: there
+is no public way in, and the alternative is worse. Five apply on every loader; the
 other two, `ScreenMixin` and `ResourceManagerMixin`, on Quilt alone. Everything else the mod does, it does
 through public API. Before 1.21.2 the in-game view's posing takes two classes instead
 of `AvatarRendererMixin` and `HumanoidModelMixin`, and from 1.21.2 to 1.21.5 an accessor joins it — see below —
@@ -516,6 +518,27 @@ which has no render state to pose: the first bends the model at the end of
 `PlayerModel#setupAnim`, the second replaces `PlayerRenderer#setupRotations` and the
 crouch offset of `getRenderOffset` for the one player `WorldPose` names. Both read the
 pose through `scene/ModelFigure`, the same code the editor's own figure is drawn with.
+
+**`mixin/PlayerLayersMixin`** adds one render layer to the game's player renderer at the end
+of its constructor: the 3D accessories (`accessory/`), objects worn on the head that no skin
+can hold. `addLayer` is protected; Fabric, NeoForge and Forge each have an event for it and
+Quilt has none left, and the constructor's arguments are the same from 1.20.1 to 26.4.1. The
+layer asks `PlayerAccessories` what the render state wears: a `PosedState` carries its own,
+and the only entity that has any is the player of this client. Before 1.21.2 the editor's
+figure goes through no renderer, so `ModelFigure` draws them there itself. The hats are the
+site's (`engine/accessories.ts`), and `AccessoriesTest` holds the two together: when a hat
+changes there, `src/test/resources/site-accessories.json` is exported again.
+
+**The animated face needs no mixin** (`face/`). The skin mixin already asks
+`AppliedSkin.worn` for the player's texture as they are drawn, and that is where the next
+sheet is uploaded: a few times a second, and never while nobody looks at the player. A glance
+is another sheet whose head is composed again from the layers, so at rest the sheet is the
+skin itself. `FaceReader`, `FaceArtist` and `FaceClock` are the site's `engine/face.ts` in
+Java, integers only, and `FaceVectorsTest` holds the two together through
+`src/test/resources/site-face.json`, a copy of the site's `face.vectors.json`: a change on
+either side goes to the other. The account only has the still skin, so `SavedFace` keeps the
+layers' heads in `face.json` and puts the face back in a later session, once Mojang has said
+the account still wears that very skin.
 
 **`mixin/GuiMixin`** leaves the game's HUD undrawn while a world view is open. The game
 has a flag for exactly this and it cannot be used: both targets guard the
