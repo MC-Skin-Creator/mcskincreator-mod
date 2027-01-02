@@ -24,7 +24,11 @@ import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 
+import fr.clixmods.mcsc.mod.accessory.Accessories;
+import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import fr.clixmods.mcsc.mod.paint.SheetView;
+import fr.clixmods.mcsc.mod.particle.ParticleEffects;
+import fr.clixmods.mcsc.mod.particle.Particles;
 import fr.clixmods.mcsc.mod.ui.EditorScale;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.PanelWidths;
@@ -267,4 +271,13 @@ class EditorPreviewTest {
                 "and its nine-slice metadata with it");
     }
     //?}
+
+    /** The hat and the particles chosen: a swatch each, and the line where the particles are set. */
+    @Test
+    void whatIsWornOutsideTheSkinIsWrittenOut() throws IOException {
+        EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog());
+        preview.project().setHat(WornAccessory.of(Accessories.byId("santa-hat")));
+        preview.project().setParticles(Particles.of(ParticleEffects.byId("embers")));
+        ImageIO.write(preview.render(960, 540, 2), "png", OUTPUT.resolve("960x540-worn.png").toFile());
+    }
 }
