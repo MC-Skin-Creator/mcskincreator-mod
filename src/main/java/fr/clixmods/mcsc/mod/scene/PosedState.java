@@ -11,6 +11,7 @@ package fr.clixmods.mcsc.mod.scene;
 import java.util.List;
 
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
+import fr.clixmods.mcsc.mod.companion.Companion;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 
 /**
@@ -26,4 +27,7 @@ public final class PosedState extends AvatarRenderState {
 
     /** What it wears that is not in its skin. */
     public List<WornAccessory> accessories = List.of();
+
+    /** What sits on its shoulder, every colour settled, or null. */
+    public Companion companion;
 }

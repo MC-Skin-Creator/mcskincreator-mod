@@ -10,6 +10,7 @@ package fr.clixmods.mcsc.mod.skin;
 import java.util.List;
 
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
+import fr.clixmods.mcsc.mod.companion.Companion;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -27,14 +28,14 @@ import net.minecraft.resources.Identifier;
  * @param cape    the cape, or {@code null} for none
  */
 public record SkinLook(Identifier texture, Identifier cape, SkinModel model,
-                       List<WornAccessory> accessories) {
+                       List<WornAccessory> accessories, Companion companion) {
     /** A skin and nothing on top of it, which is all the game knows of. */
     public SkinLook(Identifier texture, Identifier cape, SkinModel model) {
-        this(texture, cape, model, List.of());
+        this(texture, cape, model, List.of(), null);
     }
 
-    /** The same skin under these 3D accessories. */
-    public SkinLook wearing(List<WornAccessory> accessories) {
-        return new SkinLook(this.texture, this.cape, this.model, accessories);
+    /** The same skin under these 3D accessories, with this companion on its shoulder or none. */
+    public SkinLook wearing(List<WornAccessory> accessories, Companion companion) {
+        return new SkinLook(this.texture, this.cape, this.model, accessories, companion);
     }
 }

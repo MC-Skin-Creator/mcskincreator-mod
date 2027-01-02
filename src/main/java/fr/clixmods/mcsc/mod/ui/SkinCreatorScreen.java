@@ -31,6 +31,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.Platform;
 import fr.clixmods.mcsc.mod.accessory.PlayerAccessories;
+import fr.clixmods.mcsc.mod.companion.Companion;
+import fr.clixmods.mcsc.mod.companion.PlayerCompanion;
+import fr.clixmods.mcsc.mod.companion.SkinColors;
 import fr.clixmods.mcsc.mod.account.AccountSkin;
 import fr.clixmods.mcsc.mod.account.WornSkin;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
@@ -70,6 +73,7 @@ import fr.clixmods.mcsc.mod.skin.ReadyMadeSkins;
 import fr.clixmods.mcsc.mod.skin.PreviewSkin;
 import fr.clixmods.mcsc.mod.skin.ProjectFile;
 import fr.clixmods.mcsc.mod.skin.ProjectJson;
+import fr.clixmods.mcsc.mod.skin.FrontSprite;
 import fr.clixmods.mcsc.mod.skin.SkinPixels;
 import fr.clixmods.mcsc.mod.skin.SkinThumbnails;
 import fr.clixmods.mcsc.mod.style.Tiles;
@@ -384,11 +388,16 @@ public class SkinCreatorScreen extends Screen {
             this.layers.onChosen(this::layerChosen);
             this.layers.onHatColor(key ->
                     open(ColorWindow.ofHat(this.project, this.history, key, this.painting.recent())));
+            this.layers.companion().colors(this::companionColors);
+            this.layers.companion().onColor(key -> open(ColorWindow.ofCompanion(
+                    this.project, this.history, key, () -> skinColors(this.composed, this.project), this.painting.recent())));
             this.pictures = new PictureExports(this.minecraft, pictureHost(), this.toasts);
             this.previewLayers = new LayersPanel(this.stackPreview.stack(),
                     layer -> picture(layer, this.stackPreview.stack(), this.previewPaintSprites),
                     new History(this.stackPreview.stack()), () -> { }, () -> { }, () -> { },
                     () -> false, () -> { }, layer -> { }, (layer, key) -> { });
+            this.previewLayers.companion().colors(() -> this.preview.companion() == null
+                    ? java.util.Map.of() : this.preview.companion().colors());
             this.chrome = new EditorChrome(this.topBar, this.library, this.scene, this.layers,
                     PanelWidths.in(Platform.configDir()), this::relayout);
         }
@@ -711,6 +720,8 @@ public class SkinCreatorScreen extends Screen {
         this.hoveredLabel = this.stackPreview.title();
         this.preview.model(showing ? this.stackPreview.stack().model() : this.project.model());
         this.preview.accessories((showing ? this.stackPreview.stack() : this.project).accessories());
+        this.preview.companion(showing ? dressed(this.stackPreview.stack(), this.stackPreview.sheet())
+                : dressed(this.project, this.composed));
         if (showing) {
             show(this.stackPreview.sheet());
         } else if (this.composed == null) {
@@ -816,7 +827,33 @@ public class SkinCreatorScreen extends Screen {
         // What was laid over the old stack no longer fits the new one.
         this.hovered = null;
         compose();
+        this.preview.companion(dressed(this.project, this.composed));
         return true;
+    }
+
+    /** The project's companion in the colours of that project's sheet, or null. */
+    private static Companion dressed(SkinProject project, byte[] sheet) {
+        Companion companion = project.companion();
+        return companion == null ? null : companion.dressed(skinColors(sheet, project));
+    }
+
+    private static java.util.Map<String, Integer> skinColors(byte[] sheet, SkinProject project) {
+        byte[] pixels = null;
+        try {
+            pixels = sheet == null ? null : SkinPixels.rgba(sheet);
+        } catch (IOException | RuntimeException cause) {
+            MCSkinCreatorClient.LOGGER.warn("Unreadable skin texture of {} bytes", sheet.length, cause);
+        }
+        // Nothing to read yet: the colours of a skin with nothing on it.
+        return SkinColors.of(pixels != null ? pixels : new byte[FrontSprite.SKIN_SIZE * FrontSprite.SKIN_SIZE * 4],
+                project.isSlim());
+    }
+
+    /** What the companion's swatches show: what the figure's own companion is drawn in. */
+    private java.util.Map<String, Integer> companionColors() {
+        Companion worn = this.project.companion();
+        return worn == null ? java.util.Map.of() : this.preview.companion() == null
+                ? dressed(this.project, this.composed).colors() : this.preview.companion().colors();
     }
 
     /**
@@ -838,6 +875,7 @@ public class SkinCreatorScreen extends Screen {
         if (!wanted) {
             AppliedSkin.stopPreviewing();
             PlayerAccessories.stopPreviewing();
+            PlayerCompanion.stopPreviewing();
             this.previewWorn = null;
             return;
         }
@@ -846,6 +884,8 @@ public class SkinCreatorScreen extends Screen {
         }
         PlayerAccessories.preview(this.minecraft.player.getUUID(),
                 (previewing ? this.stackPreview.stack() : this.project).accessories());
+        PlayerCompanion.preview(this.minecraft.player.getUUID(),
+                dressed(previewing ? this.stackPreview.stack() : this.project, worn));
         try {
             AppliedSkin.preview(this.minecraft.player.getUUID(), worn,
                     previewing ? this.stackPreview.stack().model() : this.project.model());
@@ -2496,6 +2536,7 @@ public class SkinCreatorScreen extends Screen {
             return;
         }
         PlayerAccessories.wear(user.getProfileId(), this.project.accessories());
+        PlayerCompanion.wear(user.getProfileId(), dressed(this.project, sheet));
         try {
             AppliedSkin.wear(user.getProfileId(), sheet, model);
         } catch (IOException | RuntimeException cause) {
@@ -3184,6 +3225,7 @@ public class SkinCreatorScreen extends Screen {
         }
         AppliedSkin.stopPreviewing();
         PlayerAccessories.stopPreviewing();
+        PlayerCompanion.stopPreviewing();
         this.preview.close();
         this.modelSheet.close();
         this.outfitSheet.close();

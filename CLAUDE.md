@@ -96,6 +96,8 @@ src/main/java/fr/clixmods/mcsc/mod/
 │                               the HUD left undrawn while a world view is open,
 │                               and, on Quilt alone, the screen event and the mod's own
 │                               resources, which the other loaders provide
+├── companion/                 the creature on the shoulder: its shapes, its texture, the colours it
+│                               takes from the skin, where it is at an instant, and its layer
 ├── style/                     the design system: palette, metrics, the four materials, the grain
 └── ui/
     ├── Canvas.java            the drawing surface, as an interface: everything paints through it
@@ -526,6 +528,18 @@ and the only entity that has any is the player of this client. Before 1.21.2 the
 figure goes through no renderer, so `ModelFigure` draws them there itself. The hats are the
 site's (`engine/accessories.ts`), and `AccessoriesTest` holds the two together: when a hat
 changes there, `src/test/resources/site-accessories.json` is exported again.
+
+**The companion (`companion/`) is a second layer of the same mixin.** Its shapes are not
+written here: `assets/mcskincreator/companion/companions.json` is the site's own file, and
+`CompanionTest` compares the poses, the textures and the colours read from a skin with
+`src/test/resources/site-companions.json`. Both come out of the site's
+`site/scripts/export-companions.js` (the second as `companion-vectors.json`): export both again
+when a creature changes there, and port the change to `CompanionPose` when it is a movement.
+Three things are the mod's own: a real parrot keeps its shoulder (`CompanionWearer`), armour,
+a helmet and an elytra push the creature out, and it hops from one perch to the next
+(`CompanionMotion`). Each bone is a `ModelPart` that never changes, placed by the pose stack:
+from 1.21.9 the game draws later what it is handed, so a part bent in place would be drawn in
+the last pose it was given.
 
 **`mixin/GuiMixin`** leaves the game's HUD undrawn while a world view is open. The game
 has a flag for exactly this and it cannot be used: both targets guard the

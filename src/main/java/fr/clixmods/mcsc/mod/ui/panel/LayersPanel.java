@@ -89,6 +89,7 @@ public class LayersPanel extends Panel {
     private Layer dragged;
     private java.util.function.Consumer<Layer> onChosen = layer -> { };
     private java.util.function.Consumer<String> onHatColor = key -> { };
+    private final CompanionRow companion;
 
     private record PlacedRow(LayerRow row, int contentY) {
     }
@@ -110,6 +111,12 @@ public class LayersPanel extends Panel {
         this.onImportRequested = onImportRequested;
         this.onPeek = onPeek;
         this.onColorRequested = onColorRequested;
+        this.companion = new CompanionRow(project, history, relayout);
+    }
+
+    /** The line that picks the companion. */
+    public CompanionRow companion() {
+        return this.companion;
     }
 
     /** Told of a layer chosen in the list by hand, once it is the selected one. */
@@ -205,6 +212,11 @@ public class LayersPanel extends Panel {
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
 
         layoutHat(left, cursorY, right);
+        cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+
+        for (Element control : this.companion.layout(left, cursorY, right, this.y + this.height)) {
+            this.fixed.add(addChild(control));
+        }
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
 
         PixelButton importing = new PixelButton(Component.translatable("gui.mcskincreator.import"),

@@ -207,6 +207,10 @@ public final class EditorPreview {
         return this.widths;
     }
 
+    public LayersPanel layers() {
+        return this.layers;
+    }
+
     public SkinProject project() {
         return this.project;
     }
