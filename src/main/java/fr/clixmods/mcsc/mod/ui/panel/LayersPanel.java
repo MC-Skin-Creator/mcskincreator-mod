@@ -16,6 +16,8 @@ import java.util.function.Function;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
+import fr.clixmods.mcsc.mod.accessory.Accessories;
+import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.Layer;
@@ -86,6 +88,7 @@ public class LayersPanel extends Panel {
     private int settingsTop;
     private Layer dragged;
     private java.util.function.Consumer<Layer> onChosen = layer -> { };
+    private java.util.function.Consumer<String> onHatColor = key -> { };
 
     private record PlacedRow(LayerRow row, int contentY) {
     }
@@ -112,6 +115,11 @@ public class LayersPanel extends Panel {
     /** Told of a layer chosen in the list by hand, once it is the selected one. */
     public void onChosen(java.util.function.Consumer<Layer> onChosen) {
         this.onChosen = onChosen;
+    }
+
+    /** Told of the colour key of the 3D hat whose swatch was pressed. */
+    public void onHatColor(java.util.function.Consumer<String> onHatColor) {
+        this.onHatColor = onHatColor;
     }
 
     @Override
@@ -196,6 +204,9 @@ public class LayersPanel extends Panel {
         this.fixed.add(addChild(model));
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
 
+        layoutHat(left, cursorY, right);
+        cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+
         PixelButton importing = new PixelButton(Component.translatable("gui.mcskincreator.import"),
                 PixelButton.Style.NORMAL, this.onImportRequested);
         importing.withTooltip(Component.translatable("gui.mcskincreator.import.tooltip"));
@@ -221,6 +232,47 @@ public class LayersPanel extends Panel {
         // bottom are out of reach rather than merely invisible.
         for (Element control : this.settings) {
             control.clipTo(this.x, this.settingsTop, this.width, band);
+        }
+    }
+
+    /**
+     * The 3D hat, and a swatch for each of its colours on the same line. It is beside the
+     * player model and not in the stack: it is no layer, and nothing in the stack can go
+     * over or under it.
+     */
+    private void layoutHat(int left, int top, int right) {
+        WornAccessory worn = this.project.hat();
+        List<String> keys = worn == null ? List.of()
+                : List.copyOf(Accessories.byId(worn.id()).colors().keySet());
+        int step = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
+
+        List<Accessories.Accessory> choices = new ArrayList<>();
+        choices.add(null);
+        choices.addAll(Accessories.ALL);
+        Dropdown<Accessories.Accessory> hat = new Dropdown<>(choices,
+                choice -> ColorWindow.accessoryName(choice == null ? null : choice.id()),
+                () -> this.project.hat() == null ? null : Accessories.byId(this.project.hat().id()),
+                choice -> {
+                    this.history.record();
+                    this.project.setHat(choice == null ? null : WornAccessory.of(choice));
+                    this.relayout.run();
+                },
+                choice -> true);
+        hat.withTooltip(Component.translatable("accessory.mcskincreator.tooltip"));
+        hat.setBounds(left, top, right - left - keys.size() * step, Metrics.BUTTON_HEIGHT_COMPACT);
+        hat.inScreen(this.y + this.height);
+        this.fixed.add(addChild(hat));
+
+        for (int index = 0; index < keys.size(); index++) {
+            String key = keys.get(index);
+            ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName(key), () -> {
+                WornAccessory hatNow = this.project.hat();
+                Integer rgb = hatNow == null ? null : hatNow.colors().get(key);
+                return rgb == null ? 0 : rgb;
+            }, () -> this.onHatColor.accept(key));
+            swatch.setBounds(right - (keys.size() - index) * step + Metrics.SEGMENT_GAP, top,
+                    Metrics.BUTTON_HEIGHT_COMPACT, Metrics.BUTTON_HEIGHT_COMPACT);
+            this.fixed.add(addChild(swatch));
         }
     }
 

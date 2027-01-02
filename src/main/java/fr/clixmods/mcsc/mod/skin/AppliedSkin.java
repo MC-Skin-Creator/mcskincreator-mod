@@ -13,6 +13,8 @@ import java.util.function.Supplier;
 
 import com.mojang.blaze3d.platform.NativeImage;
 
+import fr.clixmods.mcsc.mod.accessory.PlayerAccessories;
+
 /**
  * The skin this client wears for the player who just applied one, until the game is
  * next started.
@@ -109,8 +111,9 @@ public final class AppliedSkin {
         return () -> {
             SkinLook resolved = lookup.get();
             SkinLook applied = worn(id);
-            return applied == null ? resolved : new SkinLook(applied.texture(),
+            SkinLook look = applied == null ? resolved : new SkinLook(applied.texture(),
                     resolved == null ? null : resolved.cape(), applied.model());
+            return look == null ? null : look.wearing(PlayerAccessories.of(id));
         };
     }
 
