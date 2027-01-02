@@ -135,7 +135,7 @@ public final class CatalogParser {
             // of its own even if the catalogue were to grow the field.
             boolean slim = kind == CatalogModel.Kind.MODEL && truthy(json, "slim");
             models.add(new CatalogModel(id, text(json, "name"), kind, slim, pieces,
-                    SkinStyle.of(string(json, "style"))));
+                    SkinStyle.of(string(json, "style")), string(json, "credit")));
         }
         return List.copyOf(models);
     }

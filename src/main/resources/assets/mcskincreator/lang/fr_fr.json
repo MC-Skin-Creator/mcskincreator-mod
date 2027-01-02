@@ -235,6 +235,8 @@
   "skins.mcskincreator.in_progress.tooltip": "Le skin en cours d'édition. Il suit chaque modification et reste toujours ici.",
   "project.mcskincreator.untitled": "Nouveau projet",
   "project.mcskincreator.random": "Skin aléatoire",
+  "toast.mcskincreator.random_preparing": "Préparation des skins aléatoires…",
+  "toast.mcskincreator.random_failed": "Le skin aléatoire n'a pas pu être créé",
   "toast.mcskincreator.model_recognised": "Votre skin est le modèle %s : il est ouvert pour l'édition.",
   "toast.mcskincreator.not_a_model": "Votre skin ne fait pas partie des modèles du catalogue. Pour l'éditer, importez-le avec votre pseudo.",
   "window.mcskincreator.skin_changed": "Votre skin a changé",

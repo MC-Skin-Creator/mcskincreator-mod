@@ -527,6 +527,12 @@ class CatalogParserTest {
         }
 
         @Test
+        void aModelNamesTheWorkItWasCutOutOf() {
+            assertEquals("some-work", model("sorceress").credit());
+            assertEquals("", model("armour").credit());
+        }
+
+        @Test
         void aPieceNamesItsElementWithCatAndPreset() {
             assertEquals(List.of(
                             new CatalogModel.Piece("skin", "skin-sorceress"),

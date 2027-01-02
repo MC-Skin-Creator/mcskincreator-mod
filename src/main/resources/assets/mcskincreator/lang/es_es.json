@@ -235,6 +235,8 @@
   "skins.mcskincreator.in_progress.tooltip": "La skin que se está editando. Sigue cada cambio y siempre está aquí.",
   "project.mcskincreator.untitled": "Nuevo proyecto",
   "project.mcskincreator.random": "Skin aleatoria",
+  "toast.mcskincreator.random_preparing": "Preparando las skins aleatorias…",
+  "toast.mcskincreator.random_failed": "No se ha podido crear la skin aleatoria",
   "toast.mcskincreator.model_recognised": "Tu skin es el modelo %s: está abierta para editarla.",
   "toast.mcskincreator.not_a_model": "Tu skin no es uno de los modelos del catálogo. Para editarla, impórtala con tu nombre de jugador.",
   "window.mcskincreator.skin_changed": "Tu skin ha cambiado",
