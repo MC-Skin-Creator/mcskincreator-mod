@@ -42,6 +42,7 @@ import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.CatalogWork;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
 import fr.clixmods.mcsc.mod.paint.RecentColors;
+import fr.clixmods.mcsc.mod.player.KnownPlayers;
 import fr.clixmods.mcsc.mod.project.CurrentProject;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
@@ -83,6 +84,7 @@ import fr.clixmods.mcsc.mod.ui.panel.TextureEditor;
 import fr.clixmods.mcsc.mod.ui.panel.TopBar;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
+import fr.clixmods.mcsc.mod.ui.widget.PanelEdge;
 import fr.clixmods.mcsc.mod.ui.window.AboutWindow;
 import fr.clixmods.mcsc.mod.ui.window.CardWindow;
 import fr.clixmods.mcsc.mod.ui.window.ColorWindow;
@@ -92,6 +94,7 @@ import fr.clixmods.mcsc.mod.ui.window.ImportWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModalWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModelsWindow;
 import fr.clixmods.mcsc.mod.ui.window.NameWindow;
+import fr.clixmods.mcsc.mod.ui.window.NewWindow;
 import fr.clixmods.mcsc.mod.ui.window.SideWindow;
 import fr.clixmods.mcsc.mod.ui.window.SkinsWindow;
 import fr.clixmods.mcsc.mod.ui.window.TextWindow;
@@ -311,6 +314,8 @@ public class SkinCreatorScreen extends Screen {
     private SavedSkin lastDraw;
     /** The file being imported, and the folder it may come from. */
     private SkinImporter importer;
+    /** The players "New" offers to start from. */
+    private PlayerShelf players;
     /** Where they are kept: a folder on this machine, and nowhere else. */
     private final SkinLibrary skinLibrary = new SkinLibrary(
             Platform.configDir().resolve("mcskincreator").resolve("skins"));
@@ -360,8 +365,8 @@ public class SkinCreatorScreen extends Screen {
 
         if (this.library == null) {
             this.topBar = new TopBar(this.history,
-                    this::mark,
-                    this::startOver, this::openModels, () -> !catalog.models().isEmpty(),
+                    this::mark, this::leave,
+                    this::openNew, this::openModels, () -> !catalog.models().isEmpty(),
                     this::openExport, this::openSkins, this::openAbout, new InterfaceSize());
             this.library = new LibraryPanel(this::relayout, this::name, () -> style, this::chooseStyle,
                     this.sprites::get, this.project::isSlim, this::isUsed, this::stack, this::wear,
@@ -379,9 +384,12 @@ public class SkinCreatorScreen extends Screen {
                     new GameLandscape(), backdropSettings,
                     () -> open(ColorWindow.ofBackdrop(backdropSettings, this.painting.recent())),
                     this::relayout, () -> this.hoveredLabel);
+            this.players = new PlayerShelf(new KnownPlayers(Platform.configDir()
+                    .resolve("mcskincreator").resolve(KnownPlayers.FILE_NAME)),
+                    this::relayout, this::importAsSkin);
             this.importer = new SkinImporter(this.minecraft, this::relayout, this::openProject);
             this.layers = new LayersPanel(this.project, this::picture,
-                    this.history, this::relayout, this::revealLibrary,
+                    this.history, this::relayout, this::newDrawing,
                     this::drawRandom, () -> RandomSkin.available(catalog), this::openImport,
                     this::peekLayer, this::openColor);
             this.layers.onChosen(this::layerChosen);
@@ -476,11 +484,6 @@ public class SkinCreatorScreen extends Screen {
         if (this.window != null) {
             this.window.layout(canvas, this.width, this.height, this::closeWindow);
         }
-    }
-
-    /** The "+" of the layers panel: bring the library forward. */
-    private void revealLibrary() {
-        this.chrome.revealLibrary();
     }
 
     // ------------------------------------------------------------------ the stack
@@ -779,7 +782,7 @@ public class SkinCreatorScreen extends Screen {
 
         // Only while what needs them is on screen: a sheet is a few hundred stacks
         // composed, which is not work to do for something nobody is looking at.
-        if (this.window instanceof ModelsWindow) {
+        if (this.window instanceof ModelsWindow || this.window instanceof NewWindow) {
             refreshModelSprites();
         }
         if (this.library.showingOutfits()) {
@@ -944,6 +947,13 @@ public class SkinCreatorScreen extends Screen {
         };
     }
 
+    /** The "+" of the layers: a drawing layer, and the texture to draw on it, as on the site. */
+    private void newDrawing() {
+        if (this.painting.addLayer()) {
+            this.scene.showTexture();
+        }
+    }
+
     /** A drawing chosen in the list is one to draw on, so the texture comes with it. */
     private void layerChosen(Layer layer) {
         if (layer instanceof PaintLayer) {
@@ -971,11 +981,18 @@ public class SkinCreatorScreen extends Screen {
                         MCSkinCreatorClient.LOGGER.warn("Reading the catalogue from {} failed",
                                 McscApi.shared().baseUrl(), failure);
                         this.failure = catalogFailure(failure);
+                        // "New" says it in its body, which is measured when it is laid out.
+                        relayout();
                         return;
                     }
                     catalog = loaded;
                     this.library.setCatalog(loaded);
                     beginSession();
+                    if (this.window instanceof NewWindow) {
+                        // Opened before its models were known.
+                        requestModelAtlases();
+                        relayout();
+                    }
                 }));
     }
 
@@ -1260,6 +1277,10 @@ public class SkinCreatorScreen extends Screen {
         if (this.window != null && this.window != opened) {
             this.window.dismissed();
         }
+        if (this.window instanceof NewWindow) {
+            // A player still being looked up is no longer wanted.
+            this.players.leave();
+        }
         this.window = opened;
         this.painting.setSuspended(opened != null);
         this.focused = null;
@@ -1282,30 +1303,71 @@ public class SkinCreatorScreen extends Screen {
     }
 
     /**
-     * "New": a new project, from a plain skin.
+     * "New": where to start from, over "My skins" when that is where it was asked for.
      *
-     * <p>The one being left is not lost — it stays in "My skins", where it can be
-     * reopened — which is why this is not an undoable step of the old one. A project
-     * nobody has touched yet is simply reused rather than filed away as an empty copy.
+     * <p>Nothing starts until something is chosen, and the skin being left is not lost: it
+     * stays in "My skins" as it was.
      */
-    private void startOver() {
-        if (catalog.isEmpty() || this.current == null) {
-            this.history.record();
-            this.project.clear();
-            this.project.setModel(SkinModel.WIDE);
-            relayout();
-            return;
-        }
+    private void openNew() {
         persistNow();
-        String language = this.minecraft.options.languageCode;
-        boolean untouched = untouched(language);
-
-        this.project.startFresh(catalog, language);
-        this.history.clear();
-        if (!untouched) {
-            startProject(untitled());
+        if (this.skins == SkinsWindow.Library.LOADING) {
+            // A new skin is filed under a name nobody else has, so the names are read now.
+            loadSkins();
         }
+        requestModelAtlases();
+        refreshModelSprites();
+        SkinProject blank = new SkinProject();
+        blank.startFresh(catalog, this.minecraft.options.languageCode);
+        for (Layer layer : blank.layers()) {
+            catalog.category(((ElementLayer) layer).categoryId())
+                    .filter(category -> this.requestedAtlases.add(category.id()))
+                    .ifPresent(this::requestAtlas);
+        }
+        open(new NewWindow(this.players::state, this.players::picture,
+                () -> blank.isEmpty() ? null : picture(blank.layers().get(0), blank, this.paintSprites),
+                new NewWindow.Models(() -> this.library.browsed().models(), this::name,
+                        () -> this.modelSprites, catalog::styles, () -> style, this::chooseStyle,
+                        () -> catalog.isEmpty() ? libraryMessage() : null),
+                new NewWindow.Actions(this::startBlank, this.players::find, this.players::start,
+                        this.players::remove, this::chooseModel),
+                this::pointAtStart, this.window instanceof SkinsWindow ? this.window : null));
+        this.players.open();
         relayout();
+    }
+
+    private void pointAtStart(NewWindow.Start start) {
+        String language = this.minecraft.options.languageCode;
+        if (start instanceof NewWindow.Model model) {
+            pointAtModel(model.model());
+        } else if (start instanceof NewWindow.Player player && player.choice() != null) {
+            this.stackPreview.point(player.key(), Component.literal(player.name()),
+                    stack -> stack.startFrom(player.choice().layer(), player.choice().model()));
+        } else if (start instanceof NewWindow.Blank) {
+            this.stackPreview.point(start, Component.translatable("new.mcskincreator.blank"),
+                    stack -> stack.startFresh(catalog, language));
+        } else {
+            this.stackPreview.leave();
+        }
+    }
+
+    /**
+     * Starts from a plain body. A project nobody has touched is that already, so it is kept
+     * rather than filed away as an empty copy.
+     *
+     * <p>Without a catalogue there is no body to put on, and the stack starts empty: it can
+     * still be drawn on, and an image imported.
+     */
+    private void startBlank() {
+        open(null);
+        onceNamesAreKnown(() -> {
+            makeWay();
+            String language = this.minecraft.options.languageCode;
+            if (this.current == null || !untouched(language)) {
+                openAsNewSkin(untitled(), () -> this.project.startFresh(catalog, language));
+            }
+            this.toasts.ok(Component.translatable("toast.mcskincreator.import_skin", this.current.name()));
+            relayout();
+        });
     }
 
     /**
@@ -1365,7 +1427,7 @@ public class SkinCreatorScreen extends Screen {
      * than left behind as an empty copy: it takes the model's name.
      */
     private void chooseModel(CatalogModel model) {
-        closeWindow();
+        open(null);
         if (this.skins.loading()) {
             // The names already taken are not known yet: loadSkins opens it.
             this.awaitedSkin = () -> chooseModel(model);
@@ -1901,7 +1963,7 @@ public class SkinCreatorScreen extends Screen {
      * Writes an entry into the library folder, off the render thread.
      *
      * <p>The list already read takes it at once: "My skins" reads the folder again, but
-     * the Models window does not, and would hand out a name this entry has.
+     * the other windows do not, and would hand out a name this entry has.
      */
     private void upload(SavedSkin skin) {
         if (this.skins != SkinsWindow.Library.LOADING) {
@@ -1942,7 +2004,7 @@ public class SkinCreatorScreen extends Screen {
         persistNow();
         open(new SkinsWindow(this::library, this::currentId, this.skinThumbnails,
                 new SkinsWindow.Actions(this::openSavedSkin, this::openRename, this::duplicateSkin,
-                        this::askDeleteSavedSkin, this::startOver, this::openImport,
+                        this::askDeleteSavedSkin, this::openNew, this::openImport,
                         this::openProjectName, this.automatic::open), this::pointAtSkin));
         loadSkins();
     }
@@ -2675,7 +2737,7 @@ public class SkinCreatorScreen extends Screen {
     }
     *///?}
 
-    private void paint(Canvas canvas, int mouseX, int mouseY, float delta) {
+    private void paint(GameCanvas canvas, int mouseX, int mouseY, float delta) {
         List<Element> targets = targets();
         // An open menu owns the pointer. Everything under it is drawn as though the
         // pointer were not there at all, or the layer row behind the menu lights up,
@@ -2709,6 +2771,9 @@ public class SkinCreatorScreen extends Screen {
                 element.drawOverlay(paint.unblocked());
             }
         }
+
+        // Never while another window has the keyboard: the cursor is the system's, not ours.
+        canvas.resizeCursor(this.minecraft.isWindowActive() && PanelEdge.pointedAt(targets, paint));
 
         this.toasts.draw(canvas, this.width, this.height, paint.time());
         drawTooltip(paint);
@@ -3037,7 +3102,7 @@ public class SkinCreatorScreen extends Screen {
                 closeWindow();
                 return true;
             }
-            onClose();
+            leave();
             return true;
         }
 
@@ -3194,6 +3259,7 @@ public class SkinCreatorScreen extends Screen {
         persistNow();
         super.removed();
         this.typing.end();
+        ScreenCompat.resizeCursor(null, false);
         this.scale.restore(this.minecraft);
         this.closed = true;
         // Before anything else: a mod that leaves a player in third person after its
@@ -3222,11 +3288,18 @@ public class SkinCreatorScreen extends Screen {
         this.previewPaintSprites.close();
         if (this.importer != null) {
             this.importer.close();
+            this.players.close();
         }
         this.skinThumbnails.close();
         if (this.window != null) {
             this.window.dismissed();
         }
+    }
+
+    /** The way out of the top bar, and Escape once there is nothing left to close before it. */
+    private void leave() {
+        this.painting.finish();
+        onClose();
     }
 
     @Override

@@ -200,10 +200,7 @@ public class SkinsWindow extends SideWindow<SavedSkin> {
                 PixelButton.Style.NORMAL, this.onImport)
                 .withTooltip(Component.translatable("skins.mcskincreator.import.tooltip")),
                 new PixelButton(Component.translatable("skins.mcskincreator.new"),
-                PixelButton.Style.PRIMARY, () -> {
-                    this.onNew.run();
-                    close.run();
-                }));
+                PixelButton.Style.PRIMARY, this.onNew));
     }
 
     /** One entry: its picture, its name, when it last changed. The row is the button. */

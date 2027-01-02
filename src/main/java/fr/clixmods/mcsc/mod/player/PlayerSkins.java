@@ -48,11 +48,12 @@ public final class PlayerSkins {
     /**
      * A skin that was found.
      *
+     * @param key    what finds it again: a player's UUID, which outlives their name, or the address
      * @param name   the player's name, or what the address says of the image, maybe nothing
      * @param model  the arms: the player's own, or guessed from the picture
      * @param player whether it is a player's, so both the name and the arms are theirs
      */
-    public record Found(String name, SkinImport.Texture texture, SkinModel model, boolean player) {
+    public record Found(String key, String name, SkinImport.Texture texture, SkinModel model, boolean player) {
     }
 
     private final Fetcher fetcher;
@@ -111,7 +112,7 @@ public final class PlayerSkins {
         if (image.status() != 200) {
             throw new PlayerSkinException(Reason.UNAVAILABLE);
         }
-        return new Found(profile.name(), SkinImport.read(image.body()), profile.model(), true);
+        return new Found(id, profile.name(), SkinImport.read(image.body()), profile.model(), true);
     }
 
     /** One of Mojang's JSON answers about a player. */
@@ -143,7 +144,8 @@ public final class PlayerSkins {
     private Found ofAddress(URI typed) throws PlayerSkinException, SkinImportException {
         URI address = PlayerProfile.isTexture(typed) ? URI.create(PlayerProfile.secure(typed)) : typed;
         SkinImport.Texture texture = SkinImport.read(image(address));
-        return new Found(nameOf(address), texture, SkinImport.modelOf(texture.pixels()), false);
+        return new Found(address.toString(), nameOf(address), texture,
+                SkinImport.modelOf(texture.pixels()), false);
     }
 
     /** Reads the image, going through the redirects by hand so that each is checked. */

@@ -305,15 +305,6 @@ public final class EditorChrome {
         return this.width < columnsMinimum();
     }
 
-    /** The "+" of the layers panel: bring the library forward. */
-    public void revealLibrary() {
-        this.library.setFolded(false);
-        if (narrow()) {
-            this.drawer = Drawer.LIBRARY;
-        }
-        this.relayout.run();
-    }
-
     /**
      * Paints the four zones, in the order they have to be painted in.
      *

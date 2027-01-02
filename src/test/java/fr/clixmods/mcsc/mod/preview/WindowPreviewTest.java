@@ -47,6 +47,7 @@ import fr.clixmods.mcsc.mod.ui.window.ImportWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModalWindow;
 import fr.clixmods.mcsc.mod.ui.window.ModelsWindow;
 import fr.clixmods.mcsc.mod.ui.window.NameWindow;
+import fr.clixmods.mcsc.mod.ui.window.NewWindow;
 import fr.clixmods.mcsc.mod.ui.window.SkinRuleWindow;
 import fr.clixmods.mcsc.mod.ui.window.SkinsWindow;
 import fr.clixmods.mcsc.mod.ui.window.TextWindow;
@@ -94,6 +95,10 @@ class WindowPreviewTest {
         write("rule-health", ruleWindow(new SkinRule("1", Condition.of(Condition.Kind.HEALTH), "skin1")), -1, -1);
         write("rule-wearing", ruleWindow(new SkinRule("1", Condition.of(Condition.Kind.WEARING)
                 .withPiece(Condition.Piece.HEAD).withMaterial(Condition.Material.TURTLE), "skin1")), -1, -1);
+        write("new", newWindow(List.of("Notch", "jeb_", "Dinnerbone", "xX_Creeper_Xx", "Alex"), false, null), -1, -1);
+        write("new-first-time", newWindow(List.of(), false, null), -1, -1);
+        write("new-unknown-player", newWindow(List.of("Notch"), false,
+                Component.translatable("import.mcskincreator.refused_unknown_player")), -1, -1);
         write("import", importWindow(new ImportWindow.State(List.of(), false, null, null)), -1, -1);
         write("import-files", importWindow(new ImportWindow.State(
                 List.of(Path.of("bucheron.json"), Path.of("chevalier.png"), Path.of("mon-vieux-skin-de-2011.png")), false,
@@ -129,11 +134,12 @@ class WindowPreviewTest {
         }
         pointed.select(null);
         for (int[] size : new int[][] {{960, 540}, {854, 480}, {640, 360}, {427, 240}, {320, 240}, {360, 640}}) {
-            for (String name : List.of("models", "skins", "automatic", "rule")) {
+            for (String name : List.of("models", "skins", "automatic", "rule", "new")) {
                 EditorPreview preview = new EditorPreview().withCatalog(EditorPreview.sampleCatalog())
                         .withLayers(5).showing(pointed).pointingAt(60, size[1] * 3 / 4)
                         .withWindow(switch (name) {
                             case "models" -> modelsWindow();
+                            case "new" -> newWindow(List.of("Notch", "jeb_", "Dinnerbone"), false, null);
                             case "skins" -> skinsWindow();
                             case "automatic" -> automaticWindow(rules(true));
                             default -> ruleWindow(new SkinRule("1", Condition.of(Condition.Kind.WEARING), "skin1"));
@@ -219,7 +225,19 @@ class WindowPreviewTest {
                 Component.translatable("export.mcskincreator.or_file"), null);
     }
 
-    private static ModalWindow modelsWindow() {
+    private static ModalWindow newWindow(List<String> names, boolean searching, Component refusal) {
+        List<NewWindow.Player> players = names.stream()
+                .map(name -> new NewWindow.Player(name, name, null, null)).toList();
+        List<CatalogModel> models = models();
+        return new NewWindow(() -> new NewWindow.Players(players, searching, refusal), player -> null, () -> null,
+                new NewWindow.Models(() -> models, text -> Component.literal(text.base()), () -> null,
+                        () -> List.of(SkinStyle.CLASSIC, SkinStyle.GRADIENT), () -> SkinStyle.CLASSIC, style -> { },
+                        () -> null),
+                new NewWindow.Actions(() -> { }, query -> { }, player -> { }, player -> { }, model -> { }),
+                start -> { }, null);
+    }
+
+    private static List<CatalogModel> models() {
         String[] names = {"Adventurer", "Knight in bronze", "Farmer", "Miner", "Wizard",
             "Pirate captain", "Explorer", "Ranger", "Chef", "Builder"};
         List<CatalogModel> models = new ArrayList<>();
@@ -227,6 +245,11 @@ class WindowPreviewTest {
             models.add(new CatalogModel(name.toLowerCase(java.util.Locale.ROOT),
                     new CatalogText(name, name, name), CatalogModel.Kind.MODEL, false, List.of()));
         }
+        return models;
+    }
+
+    private static ModalWindow modelsWindow() {
+        List<CatalogModel> models = models();
         return new ModelsWindow(() -> models, text -> Component.literal(text.base()),
                 () -> null, model -> { }, model -> { },
                 List.of(SkinStyle.CLASSIC, SkinStyle.BARE_BONES, SkinStyle.GRADIENT, SkinStyle.GRADIENT_DETAILED),
