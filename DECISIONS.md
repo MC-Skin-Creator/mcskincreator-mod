@@ -620,8 +620,9 @@ What starts a new project:
   and a match opens that model. Anything else starts from the plain skin
   (`skin-uni`), and the message says how to bring the account's own skin in: as one
   drawing layer, looked up by name in the import window.
-- **"New"**, which starts from the plain skin. The project left behind stays in the
-  library; a project nobody touched is reused rather than filed away.
+- **"New"**, once a start has been chosen: the plain skin, a player's or a model. The
+  project left behind stays in the library; a project nobody touched is reused rather than
+  filed away.
 - **"Random"**, which draws a skin and files it as "Random skin". The site detaches the
   draw from its saved skins and keeps it as a draft; here every project is an entry, so
   the first draw opens one and the next ones replace it for as long as it is exactly as

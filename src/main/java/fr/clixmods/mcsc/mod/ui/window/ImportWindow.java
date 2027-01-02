@@ -27,7 +27,6 @@ import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.Prose;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
-import fr.clixmods.mcsc.mod.ui.widget.TextInput;
 import fr.clixmods.mcsc.mod.ui.widget.Thumbnail;
 import net.minecraft.network.chat.Component;
 
@@ -48,9 +47,6 @@ public class ImportWindow extends ModalWindow {
     private static final int PICTURE_SCALE = 3;
     private static final int PICTURE_WIDTH = FrontSprite.WIDTH * PICTURE_SCALE + Metrics.SLOT_INSET * 2;
     private static final int PICTURE_HEIGHT = FrontSprite.HEIGHT * PICTURE_SCALE + Metrics.SLOT_INSET * 2;
-
-    /** The longest query: the address of an image, and then some. */
-    private static final int MAX_QUERY_CHARS = 300;
 
     /**
      * A skin that was read, and the arms chosen for it.
@@ -89,7 +85,7 @@ public class ImportWindow extends ModalWindow {
     private final Supplier<State> state;
     private final Supplier<LayerPicture> picture;
     private final Actions actions;
-    private final TextInput query;
+    private final PlayerSearch search;
 
     /** @param picture the front view of the chosen skin, which may be null */
     public ImportWindow(Supplier<State> state, Supplier<LayerPicture> picture, Actions actions,
@@ -98,35 +94,29 @@ public class ImportWindow extends ModalWindow {
         this.state = state;
         this.picture = picture;
         this.actions = actions;
-        this.query = new TextInput(Component.translatable("import.mcskincreator.player_placeholder"),
-                MAX_QUERY_CHARS, typed -> {
-                }).onEnter(this::find);
-        this.query.takeFocus();
+        this.search = new PlayerSearch(Component.translatable("import.mcskincreator.find"),
+                Component.translatable("import.mcskincreator.find.tooltip"),
+                () -> state.get().searching(), actions.find());
+        this.search.field().takeFocus();
     }
 
     // ------------------------------------------------------------------ finding the skin
 
-    private void find() {
-        if (!this.query.value().isBlank() && !this.state.get().searching()) {
-            this.actions.find().accept(this.query.value());
-        }
-    }
-
     @Override
     public Element initialFocus() {
-        return this.state.get().choice() == null ? this.query : null;
+        return this.state.get().choice() == null ? this.search.field() : null;
     }
 
     private static int rowHeight() {
         return Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_HAIR;
     }
 
-    private static int proseHeight(Canvas canvas, Component text, int width) {
+    static int proseHeight(Canvas canvas, Component text, int width) {
         return Prose.wrap(canvas, text, width).size() * (canvas.lineHeight() + 1) + Metrics.PAD;
     }
 
     /** Draws a paragraph and returns where the next thing goes. */
-    private static int prose(Canvas canvas, Component text, int left, int top, int width, int ink) {
+    static int prose(Canvas canvas, Component text, int left, int top, int width, int ink) {
         int cursorY = top;
         for (String row : Prose.wrap(canvas, text, width)) {
             canvas.text(Component.literal(row), left, cursorY, ink);
@@ -198,18 +188,8 @@ public class ImportWindow extends ModalWindow {
     protected void layoutBody(Canvas canvas, int left, int top, int width) {
         State shown = this.state.get();
         if (shown.choice() == null) {
-            PixelButton find = new PixelButton(Component.translatable("import.mcskincreator.find"),
-                    PixelButton.Style.NORMAL, this::find);
-            find.withTooltip(Component.translatable("import.mcskincreator.find.tooltip"));
-            find.setEnabled(!shown.searching());
-            find.fit(canvas);
-            int fieldTop = top + playerHeight(canvas, width);
-            int fieldWidth = width - find.width() - Metrics.PAD_HAIR;
-            this.query.setBounds(left, fieldTop, fieldWidth, Metrics.BUTTON_HEIGHT_COMPACT);
-            addBodyChild(this.query);
-            find.setBounds(left + fieldWidth + Metrics.PAD_HAIR, fieldTop, find.width(),
-                    Metrics.BUTTON_HEIGHT_COMPACT);
-            addBodyChild(find);
+            this.search.layout(canvas, left, top + playerHeight(canvas, width), width)
+                    .forEach(this::addBodyChild);
 
             int cursorY = top + introHeight(canvas, shown, width);
             for (Path file : shown.files()) {

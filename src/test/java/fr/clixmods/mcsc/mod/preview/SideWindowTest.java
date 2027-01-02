@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.google.gson.JsonObject;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import org.junit.jupiter.api.Test;
 
@@ -30,7 +31,9 @@ import fr.clixmods.mcsc.mod.ui.panel.ScenePanel;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
 import fr.clixmods.mcsc.mod.ui.widget.PixelButton;
+import fr.clixmods.mcsc.mod.ui.widget.TextInput;
 import fr.clixmods.mcsc.mod.ui.window.ModelsWindow;
+import fr.clixmods.mcsc.mod.ui.window.NewWindow;
 import fr.clixmods.mcsc.mod.ui.window.SideWindow;
 import fr.clixmods.mcsc.mod.ui.window.SkinsWindow;
 import net.minecraft.network.chat.Component;
@@ -43,6 +46,8 @@ class SideWindowTest {
     private final List<CatalogModel> models = new ArrayList<>();
     /** Every report the window made, in order; null is "nothing any more". */
     private final List<Object> reports = new ArrayList<>();
+    /** What the "New" window was asked to start from, in order. */
+    private final List<Object> chosen = new ArrayList<>();
 
     SideWindowTest() {
         for (int index = 0; index < 40; index++) {
@@ -54,6 +59,72 @@ class SideWindowTest {
         return new ModelsWindow(() -> this.models, text -> Component.literal(text.base()), () -> null,
                 model -> { }, this.reports::add, List.of(SkinStyle.CLASSIC, SkinStyle.GRADIENT),
                 () -> SkinStyle.CLASSIC, style -> { }, null);
+    }
+
+    private static final NewWindow.Player NOTCH = new NewWindow.Player("a", "Notch", null, null);
+
+    private NewWindow newWindow() {
+        return new NewWindow(() -> new NewWindow.Players(List.of(NOTCH,
+                new NewWindow.Player("b", "a_very_long_name", null, Component.literal("no answer"))), false, null),
+                player -> null, () -> null,
+                new NewWindow.Models(() -> this.models, text -> Component.literal(text.base()), () -> null,
+                        () -> List.of(SkinStyle.CLASSIC, SkinStyle.GRADIENT), () -> SkinStyle.CLASSIC,
+                        style -> { }, () -> null),
+                new NewWindow.Actions(() -> this.chosen.add("blank"), this.chosen::add, this.chosen::add,
+                        player -> this.chosen.add("removed " + player.key()), this.chosen::add),
+                this.reports::add, null);
+    }
+
+    /** A press and its release on the middle of a control, offered the way the screen does. */
+    private static void click(SideWindow<?> window, Element control) {
+        double x = control.x() + control.width() / 2.0;
+        double y = control.y() + control.height() / 2.0;
+        for (Element child : window.children()) {
+            if (child.mouseDown(x, y, InputConstants.MOUSE_BUTTON_LEFT)) {
+                child.mouseUp(x, y, InputConstants.MOUSE_BUTTON_LEFT);
+                return;
+            }
+        }
+    }
+
+    /** "New" shows what is pointed at, and starts nothing until something is pressed. */
+    @Test
+    void eachStartIsShownThenChosen() {
+        NewWindow window = newWindow();
+        EditorPreview preview = over(window);
+        preview.render(WIDTH, HEIGHT);
+        List<Element> starts = tiles(window).stream().filter(child -> !(child instanceof TextInput)).toList();
+
+        pointAt(preview, starts.get(0));
+        pointAt(preview, starts.get(1));
+        assertEquals(List.of(new NewWindow.Blank(), NOTCH), this.reports);
+        assertEquals(List.of(), this.chosen);
+
+        click(window, starts.get(0));
+        click(window, starts.get(1));
+        click(window, starts.get(3));
+        assertEquals(List.of("blank", NOTCH, this.models.get(0)), this.chosen);
+    }
+
+    /** The cross stands on the player's tile, and a press on it must not start from them. */
+    @Test
+    void removingAPlayerDoesNotStartFromThem() {
+        NewWindow window = newWindow();
+        over(window).render(WIDTH, HEIGHT);
+        Element tile = tiles(window).stream().filter(child -> !(child instanceof TextInput)).toList().get(1);
+        Element cross = window.children().stream().filter(PixelButton.class::isInstance)
+                .filter(child -> child.y() == tile.y() && child.x() > tile.x()).findFirst().orElseThrow();
+        click(window, cross);
+        assertEquals(List.of("removed a"), this.chosen);
+    }
+
+    /** The plain body and the field are in sight without a scroll, in the smallest automatic size. */
+    @Test
+    void theFieldIsInSightAsTheWindowOpens() {
+        NewWindow window = newWindow();
+        over(window).render(640, 360);
+        Element field = window.children().stream().filter(TextInput.class::isInstance).findFirst().orElseThrow();
+        assertTrue(field.y() + field.height() < 340);
     }
 
     private SkinsWindow skinsWindow() {
@@ -82,7 +153,7 @@ class SideWindowTest {
     void theWindowNeverCoversTheSceneNorLeavesTheScreen() {
         for (int width = 200; width <= 1500; width += 17) {
             for (int height : new int[] {240, 360, 540, 900}) {
-                for (SideWindow<?> window : List.of(modelsWindow(), skinsWindow())) {
+                for (SideWindow<?> window : List.of(modelsWindow(), skinsWindow(), newWindow())) {
                     EditorPreview preview = over(window);
                     preview.render(width, height);
                     ScenePanel scene = preview.chrome().scene();

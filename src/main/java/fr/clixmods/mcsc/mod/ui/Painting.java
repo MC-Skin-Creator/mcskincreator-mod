@@ -132,17 +132,22 @@ public final class Painting {
         this.host.chooseColor();
     }
 
-    /** A new empty drawing above the selected layer, ready to be drawn on. */
-    public void addLayer() {
+    /**
+     * A new empty drawing above the selected layer, ready to be drawn on.
+     *
+     * @return false when the stack has no room for one
+     */
+    public boolean addLayer() {
         finish();
         if (this.project.isFull()) {
             this.host.tell(Component.translatable("toast.mcskincreator.full"), false);
-            return;
+            return false;
         }
         this.history.record();
         Stroke.addDrawing(this.project);
         this.host.relayout();
         this.host.tell(Component.translatable("toast.mcskincreator.new_drawing"), true);
+        return true;
     }
 
     /** A press on a texel, on the character or on the sheet. */
