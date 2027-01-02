@@ -7,6 +7,9 @@
  */
 package fr.clixmods.mcsc.mod.accessory;
 
+import java.util.Map;
+import java.util.WeakHashMap;
+
 import net.minecraft.world.entity.LivingEntity;
 
 /**
@@ -29,9 +32,22 @@ public final class Momentum {
     private int tick = -1;
     private float facing;
     private double turning;
+    private double climbing;
 
-    /** Follows {@code entity} up to now. */
-    public void follow(LivingEntity entity) {
+    /** Of the players drawn lately; one who leaves goes with their entity. */
+    private static final Map<LivingEntity, Momentum> ALL = new WeakHashMap<>();
+
+    private Momentum() {
+    }
+
+    /** The momentum of {@code entity}, followed up to now. Client thread only. */
+    public static Momentum of(LivingEntity entity) {
+        Momentum momentum = ALL.computeIfAbsent(entity, unseen -> new Momentum());
+        momentum.follow(entity);
+        return momentum;
+    }
+
+    private void follow(LivingEntity entity) {
         long now = System.nanoTime();
         double seconds = (now - this.seen) / 1e9;
         this.seen = now;
@@ -41,6 +57,7 @@ public final class Momentum {
             this.tick = entity.tickCount;
             this.facing = entity.yBodyRotO;
             this.turning = 0;
+            this.climbing = 0;
             return;
         }
         if (entity.tickCount > this.tick) {
@@ -49,9 +66,11 @@ public final class Momentum {
             this.turning = Drive.clamp(-turned / (entity.tickCount - this.tick) / TURN, -1, 1);
             this.facing = entity.yBodyRotO;
             this.tick = entity.tickCount;
+            // Where they are and not their speed, which the game only knows of its own player.
+            double climbed = entity.onGround() || entity.isPassenger() ? 0 : entity.getY() - entity.yo;
+            this.climbing = Drive.clamp(climbed / (climbed > 0 ? JUMP : FALL), -1, 1);
         }
-        double speed = entity.onGround() || entity.isPassenger() ? 0 : entity.getDeltaMovement().y;
-        this.lift.follow(Drive.clamp(speed / (speed > 0 ? JUMP : FALL), -1, 1), seconds);
+        this.lift.follow(this.climbing, seconds);
         this.turn.follow(this.turning, seconds);
     }
 

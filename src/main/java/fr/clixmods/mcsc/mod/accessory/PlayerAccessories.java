@@ -20,8 +20,8 @@ import com.google.gson.JsonParser;
 
 import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
 import fr.clixmods.mcsc.mod.Platform;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
@@ -61,12 +61,12 @@ public final class PlayerAccessories {
     }
 
     /**
-     * What to draw on the player of this client, in the world. Nothing when invisible, which a
+     * What to draw on a player of the world. Nothing when invisible, which a
      * floating hat would give away; no hat over a helmet or a pumpkin, and nothing on a back
      * that already carries something. Ears stand out of a helmet, and a tail out of anything.
      */
-    static List<WornAccessory> on(LocalPlayer player) {
-        List<WornAccessory> worn = of(player.getUUID());
+    static List<WornAccessory> on(AbstractClientPlayer player) {
+        List<WornAccessory> worn = wornBy(player);
         if (worn.isEmpty() || player.isInvisible()) {
             return List.of();
         }
@@ -80,12 +80,17 @@ public final class PlayerAccessories {
 
     /** Whether a cape or wings of the mod are on that back, in place of the game's cape. */
     public static boolean onBack(AbstractClientPlayer player) {
-        List<WornAccessory> worn = of(player.getUUID());
+        List<WornAccessory> worn = wornBy(player);
         return !worn.isEmpty() && WornAccessory.covers(worn, Accessories.BACK) && !carrying(player);
     }
 
+    /** What a player wears, seen or not: only this client's has anything so far. */
+    private static List<WornAccessory> wornBy(AbstractClientPlayer player) {
+        return player == Minecraft.getInstance().player ? of(player.getUUID()) : List.of();
+    }
+
     /** Whether something is worn on the torso that what hangs from it has to clear. */
-    static boolean armoured(LocalPlayer player) {
+    static boolean armoured(AbstractClientPlayer player) {
         return !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
     }
 

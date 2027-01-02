@@ -13,12 +13,12 @@ import java.util.List;
 import fr.clixmods.mcsc.mod.scene.PosedState;
 import fr.clixmods.mcsc.mod.scene.WorldPose;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.world.entity.Pose;
-//? if <1.21.2 {
-/*import net.minecraft.client.player.AbstractClientPlayer;
-*///?}
+//? if >=1.21.2 {
+import net.minecraft.world.level.Level;
+//?}
 
 /**
  * What a character wears this frame, and how it moves.
@@ -32,9 +32,6 @@ public record Outfit(List<WornAccessory> worn, Drive drive, float behind) {
     /** How far a chestplate stands off the torso. */
     private static final float ARMOUR = 1;
 
-    /** Of the one player who wears any: the player of this client. */
-    private static final Momentum MOMENTUM = new Momentum();
-
     /** A figure the mod builds carries its own, and nothing but its pose moves it. */
     public static Outfit of(PosedState figure) {
         return new Outfit(WornAccessory.visible(figure.accessories), drive(figure, 0, 0), 0);
@@ -45,19 +42,13 @@ public record Outfit(List<WornAccessory> worn, Drive drive, float behind) {
         if (state instanceof PosedState figure) {
             return of(figure);
         }
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null || player.getId() != state.id) {
-            return NONE;
-        }
-        return of(player, state);
+        Level level = Minecraft.getInstance().level;
+        return level != null && level.getEntity(state.id) instanceof AbstractClientPlayer player
+                ? of(player, state) : NONE;
     }
     //?} else {
-    /*public static Outfit of(AbstractClientPlayer wearer, float limbSwing, float limbSwingAmount,
+    /*public static Outfit of(AbstractClientPlayer player, float limbSwing, float limbSwingAmount,
                             float partialTick, float ageInTicks) {
-        LocalPlayer player = Minecraft.getInstance().player;
-        if (player != wearer || player == null) {
-            return NONE;
-        }
         AvatarRenderState state = new AvatarRenderState();
         if (WorldPose.applies(player.getUUID())) {
             WorldPose.apply(state);
@@ -73,14 +64,14 @@ public record Outfit(List<WornAccessory> worn, Drive drive, float behind) {
     }
     *///?}
 
-    private static Outfit of(LocalPlayer player, AvatarRenderState state) {
+    private static Outfit of(AbstractClientPlayer player, AvatarRenderState state) {
         List<WornAccessory> worn = PlayerAccessories.on(player);
         if (worn.isEmpty()) {
             return NONE;
         }
-        MOMENTUM.follow(player);
+        Momentum momentum = Momentum.of(player);
         boolean posed = WorldPose.applies(player.getUUID());
-        return new Outfit(worn, drive(state, posed ? 0 : MOMENTUM.lift(), posed ? 0 : MOMENTUM.turn()),
+        return new Outfit(worn, drive(state, posed ? 0 : momentum.lift(), posed ? 0 : momentum.turn()),
                 PlayerAccessories.armoured(player) ? ARMOUR : 0);
     }
 

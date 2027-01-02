@@ -23,7 +23,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import fr.clixmods.mcsc.mod.MCSkinCreatorClient;
+import org.slf4j.LoggerFactory;
 
 /**
  * The 3D accessories: objects worn on the character that no skin can hold.
@@ -121,7 +121,8 @@ public final class Accessories {
             }
             return List.copyOf(all);
         } catch (IOException | RuntimeException cause) {
-            MCSkinCreatorClient.LOGGER.error("Could not read the 3D accessories", cause);
+            // No class of the client's: a server reads what its players wear.
+            LoggerFactory.getLogger(Accessories.class).error("Could not read the 3D accessories", cause);
             return List.of();
         }
     }

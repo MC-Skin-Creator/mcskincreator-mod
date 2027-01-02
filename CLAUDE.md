@@ -522,7 +522,7 @@ of its constructor: the 3D accessories (`accessory/`), objects worn on the head 
 no skin can hold. `addLayer` is protected; Fabric, NeoForge and Forge each have an event for it and
 Quilt has none left, and the constructor's arguments are the same from 1.20.1 to 26.4.1. The
 layer asks `Outfit` what is worn and how it moves: a `PosedState` carries its own, and the only
-entity that has any is the player of this client. Before 1.21.2 the editor's figure goes through
+entity that has any, so far, is the player of this client (`PlayerAccessories.wornBy`). Before 1.21.2 the editor's figure goes through
 no renderer, so `ModelFigure` draws them there itself.
 
 **The accessories are the site's, read and not copied.** `mcskincreator-accessories.json` and

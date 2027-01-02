@@ -10,6 +10,7 @@ package fr.clixmods.mcsc.mod.accessory;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -27,7 +28,6 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 //?} else {
 /*import net.minecraft.client.renderer.RenderType;
 *///?}
-import org.joml.Quaternionf;
 
 /**
  * The accessories as the game draws them: a {@link ModelPart} for each bone, and a texture
@@ -43,6 +43,9 @@ public final class AccessoryModels {
 
     /** A model's unit, in blocks. */
     private static final float TEXEL = 16.0F;
+
+    /** Draws nothing: it puts a turn on a stack, the one way that is the same on every target. */
+    private static final ModelPart JOINT = new ModelPart(List.of(), Map.of());
 
     private static final Map<Accessories.Bone, ModelPart> PARTS = new IdentityHashMap<>();
     private static final Map<WornAccessory, ManagedTexture> PAINTED = new LinkedHashMap<>(16, 0.75F, true);
@@ -105,8 +108,9 @@ public final class AccessoryModels {
         double[] at = bone.pivot();
         double[] turn = bone.rotation(drive);
         stack.pushPose();
-        stack.translate((float) at[0] / TEXEL, (float) -at[1] / TEXEL, (float) -at[2] / TEXEL);
-        stack.mulPose(new Quaternionf().rotationZYX((float) -turn[2], (float) -turn[1], (float) turn[0]));
+        JOINT.setPos((float) at[0], (float) -at[1], (float) -at[2]);
+        JOINT.setRotation((float) turn[0], (float) -turn[1], (float) -turn[2]);
+        JOINT.translateAndRotate(stack);
         draw.part(PARTS.computeIfAbsent(bone, AccessoryModels::bake), material);
         for (Accessories.Bone child : bone.children()) {
             bone(stack, child, drive, material, draw);
