@@ -47,6 +47,7 @@ public final class PlayerGlow {
 
     private static final ManagedTexture APPLIED = new ManagedTexture("glow");
     private static UUID wearer;
+    private static String mask;
     private static boolean loaded;
 
     /** The edit in progress, on the character in the world, while the editor looks at them. */
@@ -65,7 +66,13 @@ public final class PlayerGlow {
         return wearer != null && wearer.equals(id) && APPLIED.isUploaded() ? APPLIED.id() : null;
     }
 
-    /** The same for a render state: the mod's own figure carries it. */
+    /** What was applied, as a {@link GlowMask} to hand over with the skin; null for no glow. */
+    public static String mask() {
+        load();
+        return mask;
+    }
+
+    /** {@link #of} for a render state: the mod's own figure carries it. */
     public static Identifier on(Object state) {
         if (state instanceof PosedState posed) {
             return posed.glow;
@@ -82,7 +89,7 @@ public final class PlayerGlow {
         return null;
     }
 
-    /** The same for an entity of the world. An invisible player would be given away by it. */
+    /** {@link #of} for an entity of the world. An invisible player would be given away by it. */
     public static Identifier onEntity(int entity) {
         LocalPlayer player = Minecraft.getInstance().player;
         return player == null || player.getId() != entity || player.isInvisible()
@@ -94,6 +101,7 @@ public final class PlayerGlow {
         // What the file says is about to be replaced.
         loaded = true;
         wearer = id;
+        mask = GlowMask.encode(sheet);
         show(APPLIED, sheet);
         write(file(), id, sheet);
     }
@@ -160,7 +168,9 @@ public final class PlayerGlow {
         try {
             JsonObject json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)).getAsJsonObject();
             UUID id = UUID.fromString(json.get(WEARER).getAsString());
-            show(APPLIED, decode(json.get(FIELD).getAsString()));
+            byte[] sheet = decode(json.get(FIELD).getAsString());
+            show(APPLIED, sheet);
+            mask = GlowMask.encode(sheet);
             wearer = id;
         } catch (IOException | RuntimeException cause) {
             MCSkinCreatorClient.LOGGER.warn("Could not read the glow from {}", file, cause);

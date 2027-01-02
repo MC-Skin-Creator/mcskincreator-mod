@@ -535,7 +535,8 @@ whose alpha is the glow; `GlowLayer` draws the player's model again with it, in 
 `eyes` render type from 1.21.2. Before, that type adds instead of blending (read in the
 bytecode), so it is the warden's `entityTranslucentEmissive`. `PlayerGlow` keeps the applied
 sheet in `glow.json`, a PNG in base64, and takes it off when the account turns out to wear
-another skin. The bare hand in first person goes through no layer, and does not glow.
+another skin. `GlowMask` is the same without the colours, short, bounded and free of client
+classes, for whatever hands a look to other players. The bare hand in first person goes through no layer, and does not glow.
 
 **`mixin/GuiMixin`** leaves the game's HUD undrawn while a world view is open. The game
 has a flag for exactly this and it cannot be used: both targets guard the
