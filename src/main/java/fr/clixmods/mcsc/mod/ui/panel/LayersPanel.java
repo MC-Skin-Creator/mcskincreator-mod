@@ -18,6 +18,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.clixmods.mcsc.mod.accessory.Accessories;
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
+import fr.clixmods.mcsc.mod.particle.ParticleEffects;
+import fr.clixmods.mcsc.mod.particle.Particles;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.Layer;
@@ -89,6 +91,7 @@ public class LayersPanel extends Panel {
     private Layer dragged;
     private java.util.function.Consumer<Layer> onChosen = layer -> { };
     private java.util.function.Consumer<String> onHatColor = key -> { };
+    private Runnable onParticlesColor = () -> { };
 
     private record PlacedRow(LayerRow row, int contentY) {
     }
@@ -120,6 +123,11 @@ public class LayersPanel extends Panel {
     /** Told of the colour key of the 3D hat whose swatch was pressed. */
     public void onHatColor(java.util.function.Consumer<String> onHatColor) {
         this.onHatColor = onHatColor;
+    }
+
+    /** Told that the swatch of the particles was pressed. */
+    public void onParticlesColor(Runnable onParticlesColor) {
+        this.onParticlesColor = onParticlesColor;
     }
 
     @Override
@@ -207,6 +215,8 @@ public class LayersPanel extends Panel {
         layoutHat(left, cursorY, right);
         cursorY += Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
 
+        cursorY = layoutParticles(left, cursorY, right);
+
         PixelButton importing = new PixelButton(Component.translatable("gui.mcskincreator.import"),
                 PixelButton.Style.NORMAL, this.onImportRequested);
         importing.withTooltip(Component.translatable("gui.mcskincreator.import.tooltip"));
@@ -274,6 +284,79 @@ public class LayersPanel extends Panel {
                     Metrics.BUTTON_HEIGHT_COMPACT, Metrics.BUTTON_HEIGHT_COMPACT);
             this.fixed.add(addChild(swatch));
         }
+    }
+
+    /**
+     * The particles, under the hat for the same reason: the effect with its colour, and once
+     * there is one, a second line with where they are and how many.
+     *
+     * @return where the next line goes
+     */
+    private int layoutParticles(int left, int top, int right) {
+        int step = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+        int swatchRoom = Metrics.BUTTON_HEIGHT_COMPACT + Metrics.SEGMENT_GAP;
+        Particles chosen = this.project.particles();
+
+        List<ParticleEffects.Effect> choices = new ArrayList<>();
+        choices.add(null);
+        choices.addAll(ParticleEffects.ALL);
+        Dropdown<ParticleEffects.Effect> effect = new Dropdown<>(choices,
+                choice -> ColorWindow.particlesName(choice == null ? null : choice.id()),
+                () -> this.project.particles() == null ? null : ParticleEffects.byId(this.project.particles().id()),
+                choice -> {
+                    Particles before = this.project.particles();
+                    setParticles(choice == null ? null
+                            : before == null ? Particles.of(choice) : before.with(choice));
+                    this.relayout.run();
+                },
+                choice -> true);
+        effect.withTooltip(Component.translatable("particles.mcskincreator.tooltip"));
+        effect.setBounds(left, top, right - left - (chosen == null ? 0 : swatchRoom), Metrics.BUTTON_HEIGHT_COMPACT);
+        effect.inScreen(this.y + this.height);
+        this.fixed.add(addChild(effect));
+        if (chosen == null) {
+            return top + step;
+        }
+
+        ColorSwatch swatch = new ColorSwatch(ColorWindow.keyName("main"), () -> {
+            Particles now = this.project.particles();
+            return now == null ? 0 : now.color();
+        }, this.onParticlesColor);
+        swatch.setBounds(right - Metrics.BUTTON_HEIGHT_COMPACT, top,
+                Metrics.BUTTON_HEIGHT_COMPACT, Metrics.BUTTON_HEIGHT_COMPACT);
+        this.fixed.add(addChild(swatch));
+
+        int second = top + step;
+        int half = (right - left - Metrics.SEGMENT_GAP) / 2;
+        Dropdown<ParticleEffects.Shape> shape = new Dropdown<>(List.of(ParticleEffects.Shape.values()),
+                choice -> Component.translatable("particles.mcskincreator.shape." + choice.id()),
+                () -> this.project.particles() == null ? chosen.shape() : this.project.particles().shape(),
+                choice -> setParticles(this.project.particles().withShape(choice)),
+                choice -> true);
+        shape.withTooltip(Component.translatable("particles.mcskincreator.shape.tooltip"));
+        shape.setBounds(left, second, half, Metrics.BUTTON_HEIGHT_COMPACT);
+        shape.inScreen(this.y + this.height);
+        this.fixed.add(addChild(shape));
+
+        List<Integer> densities = new ArrayList<>();
+        for (int density = 1; density <= Particles.DENSITIES; density++) {
+            densities.add(density);
+        }
+        Dropdown<Integer> density = new Dropdown<>(densities,
+                choice -> Component.translatable("particles.mcskincreator.density." + choice),
+                () -> this.project.particles() == null ? chosen.density() : this.project.particles().density(),
+                choice -> setParticles(this.project.particles().withDensity(choice)),
+                choice -> true);
+        density.withTooltip(Component.translatable("particles.mcskincreator.density.tooltip"));
+        density.setBounds(right - half, second, half, Metrics.BUTTON_HEIGHT_COMPACT);
+        density.inScreen(this.y + this.height);
+        this.fixed.add(addChild(density));
+        return second + step;
+    }
+
+    private void setParticles(Particles particles) {
+        this.history.record();
+        this.project.setParticles(particles);
     }
 
     private static String modelLabelKey(SkinModel kind) {

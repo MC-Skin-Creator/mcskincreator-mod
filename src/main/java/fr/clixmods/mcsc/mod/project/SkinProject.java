@@ -18,6 +18,7 @@ import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
+import fr.clixmods.mcsc.mod.particle.Particles;
 import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
 
@@ -96,6 +97,17 @@ public final class SkinProject {
     /** @param hat null takes off the one there is */
     public void setHat(WornAccessory hat) {
         this.extras = WornAccessory.put(this.extras, Accessories.HAT, hat);
+        touch();
+    }
+
+    /** The particles around the character, or null. Among the extras, like the accessories. */
+    public Particles particles() {
+        return Particles.read(this.extras);
+    }
+
+    /** @param particles null for none */
+    public void setParticles(Particles particles) {
+        this.extras = Particles.put(this.extras, particles);
         touch();
     }
 

@@ -90,6 +90,7 @@ src/main/java/fr/clixmods/mcsc/mod/
 │                               also reads, without it, which skin the account wears
 ├── player/                    finding a skin from a player's name, a UUID or an image's address:
 │                               public requests to Mojang, never the session's token
+├── particle/                  the particles around the character, drawn with the player model
 ├── mixin/                     the six mixins: the skin worn before Mojang propagates it,
 │                               the character posed in the world for the in-game view,
 │                               the arms of the two poses the game does not have,
@@ -526,6 +527,15 @@ and the only entity that has any is the player of this client. Before 1.21.2 the
 figure goes through no renderer, so `ModelFigure` draws them there itself. The hats are the
 site's (`engine/accessories.ts`), and `AccessoriesTest` holds the two together: when a hat
 changes there, `src/test/resources/site-accessories.json` is exported again.
+
+The same mixin adds a second layer, **the particles** (`particle/`): snowflakes, hearts or
+embers around the player of this client. They are not the game's particles, which are ticked
+in the world and would need a registry entry on four loaders: `ParticleMotion` works out
+where each one is from the time alone, a port of the site's `engine/particles.ts`, and
+`ParticleCloud` draws them as one batch of cut-out squares facing the camera. It is also
+where they stay quiet: the game's particle setting, first person; `PlayerParticles` adds
+invisible, spectating and asleep. `ParticleMotionTest` reads `site-particles.json`, a copy of
+the site's `engine/particles.reference.json`: take it again when an effect changes there.
 
 **`mixin/GuiMixin`** leaves the game's HUD undrawn while a world view is open. The game
 has a flag for exactly this and it cannot be used: both targets guard the
