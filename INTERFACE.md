@@ -278,9 +278,9 @@ does. The windows that save a picture hold the same two controls for their backd
 
 ### The windows that stand beside the scene
 
-**Models** and **My skins** list whole skins, and pointing at one shows it on the figure, as
-on the site. A window in the middle of the screen would stand in front of the very thing it
-is showing, so these two (`window/SideWindow`) take the library's place on the left and give
+**New**, **Models** and **My skins** list whole skins, and pointing at one shows it on the
+figure, as on the site. A window in the middle of the screen would stand in front of the very
+thing it is showing, so these three (`window/SideWindow`) take the library's place on the left and give
 it back on closing. They are wider than the library, because a character is a full-length
 portrait and a saved skin has a name, a date and buttons.
 
@@ -292,6 +292,23 @@ portrait and a saved skin has a name, a date and buttons.
   half, or the bottom one in portrait. 427 by 240, which is what the game's default window
   gives, is such a size, so look at the two windows there too:
   `build/ui-preview/windows/skins-427x240.png`.
+
+**New asks where to start from** (`window/NewWindow`), in the site's order: a plain body, a
+player, a model. It used to start over at once, and a player's skin could only be reached
+through *Import*, where nobody looked for it. Choosing a start opens a new entry of **My
+skins**; closing the window changes nothing. Under **My skins**, its own *New project* opens
+the same window, and closing that one goes back to the list.
+
+- The plain body is a row, not a portrait: it keeps the field in sight at 640 by 360 without
+  a scroll (`build/ui-preview/windows/new-640x360.png`).
+- The players looked up stay in the list, in `config/mcskincreator/players.json`
+  (`player/KnownPlayers`): a UUID or an address, and a name. Their skins are read again when
+  the window opens, one after the other, and not again within ten minutes (`ui/PlayerShelf`).
+  One who cannot be read keeps their tile, and the window says why under the field.
+- The models keep their own button as well. The grid and the field are the ones of the
+  *Models* and *Import* windows (`window/SkinGrid`, `window/PlayerSearch`).
+- Without a network the plain body still works. With no catalogue either there is no body to
+  put on: the stack starts empty, ready to be drawn on, and the models say why they are missing.
 
 **What is pointed at never enters the project.** `skin/StackPreview` stacks it in a project of
 its own, once a tick at most and once per skin, out of the pixels already here. Neither the

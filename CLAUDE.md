@@ -80,7 +80,8 @@ src/main/java/fr/clixmods/mcsc/mod/
 ├── account/                   the Mojang upload, and the only code that holds the session token;
 │                               also reads, without it, which skin the account wears
 ├── player/                    finding a skin from a player's name, a UUID or an image's address:
-│                               public requests to Mojang, never the session's token
+│                               public requests to Mojang, never the session's token; and the
+│                               list of the players "New" offers to start from
 ├── mixin/                     the six mixins: the skin worn before Mojang propagates it,
 │                               the character posed in the world for the in-game view,
 │                               the arms of the two poses the game does not have,

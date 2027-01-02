@@ -23,6 +23,7 @@
 - Añadido un selector de color para los elementos, el pincel y el *Fondo*: un cuadro para elegir el tono a ojo, una barra para cambiar de matiz y tus últimos colores. Se abre junto al personaje: ves cómo cambia el color en tu skin mientras lo eliges.
 - Añadido un menú *Tamaño* en la barra superior, para agrandar o reducir el editor sin tocar el Tamaño de interfaz del juego. *Auto* sigue a tu ventana.
 - Añadido un botón *Volver* a la izquierda de la barra superior, que sale del editor igual que Esc.
+- Añadido un panel *Skin nueva*, que se abre con *Nuevo*: parte de un cuerpo vacío, de la skin de un jugador escribiendo su nombre, su UUID o la dirección de una imagen de skin, o de uno de los *Modelos*. Apuntar a una opción la muestra en el personaje, y los jugadores cargados se quedan en la lista. La skin que estabas editando se queda en *Mis skins*.
 
 ### Mejoras
 - Las capas van ahora en el orden que quieras, un sombrero bajo el pelo por ejemplo: ya no se agrupan por parte del cuerpo. Tus skins guardadas siguen exactamente iguales.
