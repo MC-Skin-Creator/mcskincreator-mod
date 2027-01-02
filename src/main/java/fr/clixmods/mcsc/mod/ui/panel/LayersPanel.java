@@ -13,14 +13,17 @@ import java.util.Locale;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
+import java.util.stream.Stream;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
 import fr.clixmods.mcsc.mod.accessory.Accessories;
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
+import fr.clixmods.mcsc.mod.face.FaceAnim;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
 import fr.clixmods.mcsc.mod.project.Layer;
+import fr.clixmods.mcsc.mod.project.PaintLayer;
 import fr.clixmods.mcsc.mod.project.SkinProject;
 import fr.clixmods.mcsc.mod.skin.LayerPicture;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
@@ -33,6 +36,7 @@ import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import fr.clixmods.mcsc.mod.ui.ScrollPane;
 import fr.clixmods.mcsc.mod.ui.window.ColorWindow;
+import fr.clixmods.mcsc.mod.ui.widget.Checkbox;
 import fr.clixmods.mcsc.mod.ui.widget.ColorSwatch;
 import fr.clixmods.mcsc.mod.ui.widget.LayerRow;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
@@ -340,7 +344,26 @@ public class LayersPanel extends Panel {
         }
         return heading + (Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP) * 4 + Metrics.PAD_TIGHT
                 + swatchesHeight(colorKeys(this.project.selected()).size())
+                + faceRoles(this.project.selected()).size() * (Metrics.CHECKBOX + Metrics.PAD_TIGHT)
                 + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
+    }
+
+    /**
+     * What a layer's face can do in game: its eyes, its mouth, or either for a drawing, which
+     * can be a whole skin. Nothing for the rest, unless the project already says so.
+     */
+    private static List<String> faceRoles(Layer layer) {
+        FaceAnim set = FaceAnim.of(categoryOf(layer), layer.extras());
+        return Stream.of(FaceAnim.EYES, FaceAnim.MOUTH).filter(role -> layer instanceof PaintLayer
+                || role.equals(categoryOf(layer)) || animated(set, role)).toList();
+    }
+
+    private static boolean animated(FaceAnim set, String role) {
+        return (role.equals(FaceAnim.EYES) ? set.eyes() : set.mouth()) != null;
+    }
+
+    private static String categoryOf(Layer layer) {
+        return layer instanceof ElementLayer element ? element.categoryId() : null;
     }
 
     /** What a layer can be recoloured by: an element's keys, and none for a drawing. */
@@ -404,6 +427,22 @@ public class LayersPanel extends Panel {
             this.fixed.add(swatch);
         }
         cursorY += swatchesHeight(keys.size());
+
+        for (String role : faceRoles(layer)) {
+            Checkbox moving = new Checkbox(Component.translatable("face.mcskincreator." + role),
+                    () -> animated(FaceAnim.of(categoryOf(layer), layer.extras()), role),
+                    on -> {
+                        this.history.record();
+                        layer.setExtras(FaceAnim.with(layer.extras(), categoryOf(layer), role, on));
+                        this.project.touch();
+                        this.relayout.run();
+                    });
+            moving.fit(canvas).withTooltip(Component.translatable("face.mcskincreator.tooltip"));
+            moving.setBounds(left, cursorY, Math.min(width, moving.width()), Metrics.CHECKBOX);
+            this.settings.add(addChild(moving));
+            this.fixed.add(moving);
+            cursorY += Metrics.CHECKBOX + Metrics.PAD_TIGHT;
+        }
 
         PixelButton reset = new PixelButton(Component.translatable("gui.mcskincreator.reset_colors"),
                 PixelButton.Style.NORMAL, () -> {

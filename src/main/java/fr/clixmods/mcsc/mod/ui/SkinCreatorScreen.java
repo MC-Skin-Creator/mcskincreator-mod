@@ -41,6 +41,8 @@ import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.catalog.CatalogText;
 import fr.clixmods.mcsc.mod.catalog.CatalogWork;
 import fr.clixmods.mcsc.mod.catalog.SkinStyle;
+import fr.clixmods.mcsc.mod.face.AnimatedFace;
+import fr.clixmods.mcsc.mod.face.SavedFace;
 import fr.clixmods.mcsc.mod.paint.RecentColors;
 import fr.clixmods.mcsc.mod.project.CurrentProject;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
@@ -321,6 +323,9 @@ public class SkinCreatorScreen extends Screen {
 
     /** The composed sheet on the model, which is also what an export writes out. */
     private byte[] composed;
+    /** What moves the eyes and the mouth of {@link #composed}, or null when nothing does. */
+    private AnimatedFace face;
+    private final long openedAt = System.currentTimeMillis();
     /** The composed stack decoded, so a blend does not decode a PNG twenty times a second. */
     private NativeImage baseImage;
     private byte[] baseOf;
@@ -613,6 +618,27 @@ public class SkinCreatorScreen extends Screen {
         }
     }
 
+    /**
+     * Lets the eyes look around and the mouth move on the figure.
+     *
+     * <p>Only on the project itself and only while the figure is all there is to see: a pulse,
+     * a skin pointed at and a stroke each put their own sheet there, and the texture beside
+     * the figure is the skin that is saved, which does not blink.
+     */
+    private void animateFace(long now) {
+        if (this.face == null) {
+            return;
+        }
+        boolean covered = this.showingItem || this.stackPreview.showing() || this.highlighting;
+        if (!covered && this.scene.view() == ScenePanel.View.MODEL) {
+            if (this.face.advance(now - this.openedAt)) {
+                this.preview.refresh(this.face.sheet());
+            }
+        } else if (this.face.rest() && !covered) {
+            this.preview.refresh(this.face.still());
+        }
+    }
+
     /** The layer's own 64x64: a drawing's pixels, or the atlas its category arrived in. */
     private byte[] layerBuffer(Layer layer) {
         return Composite.buffer(layer, this.project.isSlim(), this::atlasBuffer);
@@ -848,7 +874,8 @@ public class SkinCreatorScreen extends Screen {
                 (previewing ? this.stackPreview.stack() : this.project).accessories());
         try {
             AppliedSkin.preview(this.minecraft.player.getUUID(), worn,
-                    previewing ? this.stackPreview.stack().model() : this.project.model());
+                    previewing ? this.stackPreview.stack().model() : this.project.model(),
+                    previewing || this.face == null ? null : this.face.copy());
             this.previewWorn = worn;
         } catch (IOException | RuntimeException cause) {
             // The scene still shows the skin; only the character in the world does not.
@@ -869,11 +896,13 @@ public class SkinCreatorScreen extends Screen {
     private void compose() {
         if (this.project.isEmpty()) {
             this.composed = null;
+            this.face = null;
             this.preview.clear();
             return;
         }
         requestStackAtlases();
         this.composed = Composite.of(this.project, this::atlasBuffer);
+        this.face = AnimatedFace.of(this.project, this::atlasBuffer, this.composed);
         show(this.composed);
     }
 
@@ -2497,7 +2526,9 @@ public class SkinCreatorScreen extends Screen {
         }
         PlayerAccessories.wear(user.getProfileId(), this.project.accessories());
         try {
-            AppliedSkin.wear(user.getProfileId(), sheet, model);
+            AnimatedFace worn = this.face == null ? null : this.face.copy();
+            SavedFace.save(user.getProfileId(), model, worn);
+            AppliedSkin.wear(user.getProfileId(), sheet, model, worn);
         } catch (IOException | RuntimeException cause) {
             MCSkinCreatorClient.LOGGER.warn("Wearing the applied skin locally failed", cause);
         }
@@ -2671,8 +2702,12 @@ public class SkinCreatorScreen extends Screen {
             // The stroke has the model: a pulse still fading would put the old sheet back.
             this.highlight.drop();
             this.highlighting = false;
+            if (this.face != null) {
+                this.face.rest();
+            }
         } else {
             applyHighlight(paint.time());
+            animateFace(paint.time());
         }
 
         this.chrome.draw(paint, delta);

@@ -71,6 +71,8 @@ src/main/java/fr/clixmods/mcsc/mod/
 ├── remote/                    the HTTP side of the site's /api/v1 contract
 ├── catalog/                   what the catalogue says: regions, categories, elements, crops,
 │                               and the ready-made models and outfits it offers
+├── face/                      the eyes that look around and blink, the mouth that moves:
+│                               the site's calculation, the clock, and what is kept on disk
 ├── skin/                      pixels: front sprites, category and model sheets, the previewed
 │                               skin, the stack composed through mcsc-engine, textures, and
 │                               reading a skin from a PNG file, or a project from a .json, by
@@ -526,6 +528,17 @@ and the only entity that has any is the player of this client. Before 1.21.2 the
 figure goes through no renderer, so `ModelFigure` draws them there itself. The hats are the
 site's (`engine/accessories.ts`), and `AccessoriesTest` holds the two together: when a hat
 changes there, `src/test/resources/site-accessories.json` is exported again.
+
+**The animated face needs no mixin** (`face/`). The skin mixin already asks
+`AppliedSkin.worn` for the player's texture as they are drawn, and that is where the next
+sheet is uploaded: a few times a second, and never while nobody looks at the player. A glance
+is another sheet whose head is composed again from the layers, so at rest the sheet is the
+skin itself. `FaceReader`, `FaceArtist` and `FaceClock` are the site's `engine/face.ts` in
+Java, integers only, and `FaceVectorsTest` holds the two together through
+`src/test/resources/site-face.json`, a copy of the site's `face.vectors.json`: a change on
+either side goes to the other. The account only has the still skin, so `SavedFace` keeps the
+layers' heads in `face.json` and puts the face back in a later session, once Mojang has said
+the account still wears that very skin.
 
 **`mixin/GuiMixin`** leaves the game's HUD undrawn while a world view is open. The game
 has a flag for exactly this and it cannot be used: both targets guard the
