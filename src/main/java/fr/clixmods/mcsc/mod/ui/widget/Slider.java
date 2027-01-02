@@ -36,6 +36,9 @@ import net.minecraft.network.chat.Component;
  * puts the setting back where it rests, for the ones that say where that is.
  */
 public class Slider extends Element {
+    /** Past the handle at either end of its travel, so it never covers a letter there. */
+    private static final int INSET = Metrics.SLIDER_HANDLE + Metrics.PAD_HAIR;
+
     private final Component label;
     private final int minimum;
     private final int maximum;
@@ -102,16 +105,21 @@ public class Slider extends Element {
         Surface.sliderHandle(canvas, handleX, this.y, this.height, hot);
 
         Component shown = this.format.apply(value);
-        // Past the handle at either end of its travel, so it never covers a letter there.
-        int inset = Metrics.SLIDER_HANDLE + Metrics.PAD_HAIR;
         int textY = this.y + (this.height - canvas.smallLineHeight() + 2) / 2;
         int valueWidth = canvas.smallTextWidth(shown);
-        int room = Math.max(0, this.width - inset * 2 - valueWidth - Metrics.PAD_TIGHT);
+        int room = Math.max(0, this.width - INSET * 2 - valueWidth - Metrics.PAD_TIGHT);
         canvas.textSmall(Component.literal(Marquee.cutSmall(
                         canvas, this.label.getString(), room)),
-                this.x + inset, textY, hot ? Palette.INK_HOVERED : Palette.INK);
-        canvas.textSmall(shown, this.x + this.width - inset - valueWidth, textY,
+                this.x + INSET, textY, hot ? Palette.INK_HOVERED : Palette.INK);
+        canvas.textSmall(shown, this.x + this.width - INSET - valueWidth, textY,
                 hot ? Palette.INK_HOVERED : Palette.INK);
+    }
+
+    /** How wide the bar has to be for the label and its longest value to be read whole. */
+    public int fullWidth(Canvas canvas) {
+        int value = Math.max(canvas.smallTextWidth(this.format.apply(this.minimum)),
+                canvas.smallTextWidth(this.format.apply(this.maximum)));
+        return INSET * 2 + canvas.smallTextWidth(this.label) + Metrics.PAD_TIGHT + value;
     }
 
     private float fraction(int value) {

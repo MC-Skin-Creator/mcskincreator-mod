@@ -169,6 +169,7 @@ class LayerTest {
         assertEquals("Casquette", new ElementLayer(category(), item(), "fr_fr").name().getString());
         assertEquals("Gorra", new ElementLayer(category(), item(), "es_es").name().getString());
         assertEquals("Cap", new ElementLayer(category(), item(), "en_us").name().getString());
+        // No language file knows this test's category, so the catalogue's own name for it shows.
         assertEquals("Chapeaux", new ElementLayer(category(), item(), "fr_fr").categoryName().getString());
     }
 

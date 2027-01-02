@@ -457,7 +457,7 @@ public class LibraryPanel extends Panel {
             }
             for (CatalogCategory shelf : this.catalog.categoriesIn(candidate)) {
                 if (!shelf.items().isEmpty()) {
-                    entries.add(entry(shelf, this.naming.apply(shelf.name()), regionLabel(candidate)));
+                    entries.add(entry(shelf, shelf.label(this.naming), regionLabel(candidate)));
                 }
             }
         }
@@ -517,7 +517,7 @@ public class LibraryPanel extends Panel {
         for (Map.Entry<CatalogCategory, List<CatalogItem>> batch : batches.entrySet()) {
             CatalogCategory batchCategory = batch.getKey();
             if (titled) {
-                Component label = this.naming.apply(batchCategory.name());
+                Component label = batchCategory.label(this.naming);
                 this.headers.add(new GroupHeader(batchCategory, label, batch.getValue().size(), cursorY));
                 cursorY += headerHeight;
             }

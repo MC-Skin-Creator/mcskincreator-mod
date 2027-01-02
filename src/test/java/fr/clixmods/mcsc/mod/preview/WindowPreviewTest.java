@@ -10,9 +10,10 @@ package fr.clixmods.mcsc.mod.preview;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.imageio.ImageIO;
 
@@ -59,46 +60,54 @@ import net.minecraft.network.chat.Component;
  * reached.
  */
 class WindowPreviewTest {
-    private static final Path OUTPUT = Paths.get("build", "ui-preview", "windows");
+    private static final Path OUTPUT = EditorPreview.output("windows");
 
     @Test
     void everyWindowRenders() throws IOException {
         Files.createDirectories(OUTPUT);
-        write("export", exportWindow(true), -1, -1);
-        write("export-no-session", exportWindow(false), -1, -1);
-        write("apply", new ConfirmWindow("window.mcskincreator.apply", List.of(
+        for (Map.Entry<String, ModalWindow> window : windows().entrySet()) {
+            write(window.getKey(), window.getValue(), -1, -1);
+        }
+    }
+
+    /** Every window there is words to read in, by the name of its picture. */
+    static Map<String, ModalWindow> windows() {
+        Map<String, ModalWindow> windows = new LinkedHashMap<>();
+        windows.put("export", exportWindow(true));
+        windows.put("export-no-session", exportWindow(false));
+        windows.put("apply", new ConfirmWindow("window.mcskincreator.apply", List.of(
                 TextWindow.Line.of("apply.mcskincreator.what"),
                 TextWindow.Line.of("apply.mcskincreator.model"),
                 TextWindow.Line.warning("apply.mcskincreator.propagation")),
-                () -> Component.translatable("apply.mcskincreator.confirm"), () -> true, () -> { }, null),
-                -1, -1);
-        write("name", new NameWindow("window.mcskincreator.name", "mon-skin",
+                () -> Component.translatable("apply.mcskincreator.confirm"), () -> true, () -> { }, null));
+        windows.put("name", new NameWindow("window.mcskincreator.name", "mon-skin",
                 Component.translatable("export.mcskincreator.name_hint"),
-                name -> { }, () -> { }, null), -1, -1);
-        write("about", new AboutWindow("0.3.0", "clixmods", uri -> { }), -1, -1);
-        write("models", modelsWindow(), -1, -1);
-        write("skins", skinsWindow(), -1, -1);
-        write("new", newWindow(List.of("Notch", "jeb_", "Dinnerbone", "xX_Creeper_Xx", "Alex"), false, null), -1, -1);
-        write("new-first-time", newWindow(List.of(), false, null), -1, -1);
-        write("new-unknown-player", newWindow(List.of("Notch"), false,
-                Component.translatable("import.mcskincreator.refused_unknown_player")), -1, -1);
-        write("import", importWindow(new ImportWindow.State(List.of(), false, null, null)), -1, -1);
-        write("import-files", importWindow(new ImportWindow.State(
+                name -> { }, () -> { }, null));
+        windows.put("about", new AboutWindow("0.3.0", "clixmods", uri -> { }));
+        windows.put("models", modelsWindow());
+        windows.put("skins", skinsWindow());
+        windows.put("new", newWindow(List.of("Notch", "jeb_", "Dinnerbone", "xX_Creeper_Xx", "Alex"), false, null));
+        windows.put("new-first-time", newWindow(List.of(), false, null));
+        windows.put("new-unknown-player", newWindow(List.of("Notch"), false,
+                Component.translatable("import.mcskincreator.refused_unknown_player")));
+        windows.put("import", importWindow(new ImportWindow.State(List.of(), false, null, null)));
+        windows.put("import-files", importWindow(new ImportWindow.State(
                 List.of(Path.of("bucheron.json"), Path.of("chevalier.png"), Path.of("mon-vieux-skin-de-2011.png")), false,
-                Component.translatable("import.mcskincreator.refused_size", 100, 100), null)), -1, -1);
-        write("import-project-refused", importWindow(new ImportWindow.State(List.of(), false,
-                Component.translatable("project.mcskincreator.refused_layer", 12, "opacity"), null)), -1, -1);
-        write("save-project", new NameWindow("window.mcskincreator.save_project", "Mon skin du dimanche",
-                Component.translatable("skins.mcskincreator.save_file.hint"), name -> { }, () -> { }, null), -1, -1);
-        write("import-chosen", importWindow(new ImportWindow.State(List.of(), false, null,
+                Component.translatable("import.mcskincreator.refused_size", 100, 100), null)));
+        windows.put("import-project-refused", importWindow(new ImportWindow.State(List.of(), false,
+                Component.translatable("project.mcskincreator.refused_layer", 12, "opacity"), null)));
+        windows.put("save-project", new NameWindow("window.mcskincreator.save_project", "Mon skin du dimanche",
+                Component.translatable("skins.mcskincreator.save_file.hint"), name -> { }, () -> { }, null));
+        windows.put("import-chosen", importWindow(new ImportWindow.State(List.of(), false, null,
                 new ImportWindow.Choice("mon-vieux-skin-de-2011",
-                        new SkinImport.Texture(new byte[PaintLayer.BYTES], 128, 64), SkinModel.WIDE, false))), -1, -1);
-        write("import-searching", importWindow(new ImportWindow.State(List.of(), true, null, null)), -1, -1);
-        write("import-unknown-player", importWindow(new ImportWindow.State(List.of(), false,
-                Component.translatable("import.mcskincreator.refused_unknown_player"), null)), -1, -1);
-        write("import-player", importWindow(new ImportWindow.State(List.of(), false, null,
+                        new SkinImport.Texture(new byte[PaintLayer.BYTES], 128, 64), SkinModel.WIDE, false))));
+        windows.put("import-searching", importWindow(new ImportWindow.State(List.of(), true, null, null)));
+        windows.put("import-unknown-player", importWindow(new ImportWindow.State(List.of(), false,
+                Component.translatable("import.mcskincreator.refused_unknown_player"), null)));
+        windows.put("import-player", importWindow(new ImportWindow.State(List.of(), false, null,
                 new ImportWindow.Choice("Notch",
-                        new SkinImport.Texture(new byte[PaintLayer.BYTES], 64, 64), SkinModel.WIDE, true))), -1, -1);
+                        new SkinImport.Texture(new byte[PaintLayer.BYTES], 64, 64), SkinModel.WIDE, true))));
+        return windows;
     }
 
     private static ModalWindow importWindow(ImportWindow.State state) {
@@ -152,6 +161,19 @@ class WindowPreviewTest {
         DrawnNow tiles = new DrawnNow("avatar_styles");
         write("picture-avatar", new AvatarWindow(skin, picture, tiles, () -> { }, choice -> { }, null),
                 -1, -1, picture, tiles);
+    }
+
+    /** The same windows without their pictures, to read. */
+    static Map<String, ModalWindow> pictureWindows() {
+        Map<String, ModalWindow> windows = new LinkedHashMap<>();
+        SkinSheet skin = new SkinSheet(exampleSkin(), false);
+        for (TurntableWindow.Kind kind : TurntableWindow.Kind.values()) {
+            windows.put("picture-" + kind, new TurntableWindow(kind, skin, FigurePose.WALK, 30,
+                    new DrawnNow("render"), () -> { }, choice -> { }, null));
+        }
+        windows.put("picture-avatar", new AvatarWindow(skin, new DrawnNow("avatar"), new DrawnNow("avatar_styles"),
+                () -> { }, choice -> { }, null));
+        return windows;
     }
 
     /** A skin with a face and clothes, so a picture of it can be told the right way up. */

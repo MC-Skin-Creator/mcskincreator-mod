@@ -274,7 +274,7 @@ class EditorGeometryTest {
 
     /** @param asked the width chosen for both columns, or 0 for none */
     private static Sized laidOut(ScenePanel.View view, int asked, int width, int height) {
-        EditorPreview preview = new EditorPreview(EditorPreview.LONGEST_LANGUAGE, true)
+        EditorPreview preview = new EditorPreview(EditorPreview.LANGUAGE, true)
                 .withCatalog(EditorPreview.sampleCatalog())
                 .withLayers(5);
         if (asked > 0) {

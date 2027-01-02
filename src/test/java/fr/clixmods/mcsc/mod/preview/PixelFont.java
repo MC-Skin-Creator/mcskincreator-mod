@@ -28,8 +28,8 @@ import fr.clixmods.mcsc.mod.style.SmallText;
  * the provider's height, plus the one pixel of air between letters.
  *
  * <p>Only the bitmap and space providers of {@code font/default} are read. They are
- * what the Latin alphabets use; a codepoint none of them carries falls back to a blank
- * six pixels wide, which is what the unicode fallback would have been.
+ * what the Latin and Cyrillic alphabets use; Chinese, Japanese and Korean go to
+ * {@link UnicodeFont}, and a codepoint neither carries is a blank six pixels wide.
  */
 final class PixelFont {
     /** A line of the game's font, which is eight pixels of glyph and one of air. */
@@ -77,8 +77,7 @@ final class PixelFont {
                 case "space" -> readSpaces(provider);
                 case "bitmap" -> readBitmap(provider);
                 default -> {
-                    // unihex and the rest are the unicode fallback, which the Latin
-                    // alphabets this interface is written in never reach.
+                    // unihex is the unicode fallback, which UnicodeFont reads.
                 }
             }
         }
@@ -152,7 +151,10 @@ final class PixelFont {
             return space;
         }
         Glyph glyph = this.glyphs.get(codepoint);
-        return glyph == null ? FALLBACK_ADVANCE : glyph.advance();
+        if (glyph != null) {
+            return glyph.advance();
+        }
+        return UnicodeFont.covers(codepoint) ? UnicodeFont.advance(codepoint) : FALLBACK_ADVANCE;
     }
 
     int width(String text) {
@@ -213,6 +215,8 @@ final class PixelFont {
             Glyph glyph = this.glyphs.get(codepoint);
             if (glyph != null) {
                 drawGlyphSmall(raster, glyph, cursor, top + glyph.top() * unit, unit, argb);
+            } else if (UnicodeFont.covers(codepoint)) {
+                UnicodeFont.draw(raster, codepoint, cursor, top, unit, argb, false);
             }
             cursor += advance(codepoint) * unit;
         }
@@ -266,6 +270,9 @@ final class PixelFont {
                         }
                     }
                 }
+            } else if (UnicodeFont.covers(codepoint)) {
+                UnicodeFont.draw(raster, codepoint, x * raster.scale(), (y + cursor) * raster.scale(),
+                        raster.scale(), argb, true);
             }
             cursor += advance(codepoint);
         }
@@ -279,6 +286,9 @@ final class PixelFont {
             Glyph glyph = this.glyphs.get(codepoint);
             if (glyph != null) {
                 drawGlyph(raster, glyph, cursor, y + glyph.top(), argb);
+            } else if (UnicodeFont.covers(codepoint)) {
+                UnicodeFont.draw(raster, codepoint, cursor * raster.scale(), y * raster.scale(),
+                        raster.scale(), argb, false);
             }
             cursor += advance(codepoint);
         }

@@ -501,7 +501,7 @@ class EditorInputTest {
     /** The game centres the character in the window, so half of it would be under the texture. */
     @Test
     void theTextureAndTheWorldAreNeverOnScreenTogether() {
-        ScenePanel scene = new EditorPreview(EditorPreview.LONGEST_LANGUAGE, true).chrome().scene();
+        ScenePanel scene = new EditorPreview(EditorPreview.LANGUAGE, true).chrome().scene();
         scene.show(ScenePanel.View.BOTH);
         scene.chooseCamera(CameraMode.IN_GAME);
         assertTrue(scene.overlaysGame());

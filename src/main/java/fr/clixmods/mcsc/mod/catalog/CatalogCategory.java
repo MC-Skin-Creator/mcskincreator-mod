@@ -8,6 +8,9 @@
 package fr.clixmods.mcsc.mod.catalog;
 
 import java.util.List;
+import java.util.function.Function;
+
+import net.minecraft.network.chat.Component;
 
 /**
  * A category of the library, as the site's left-hand panel groups them.
@@ -52,6 +55,17 @@ public record CatalogCategory(
         }
         return new CatalogCategory(this.id, this.region, this.name, this.single, this.thumbCrop,
                 this.atlasPath, shown);
+    }
+
+    /**
+     * What the category is called on screen: the mod's own translation of it, or the name
+     * the catalogue gives it for one the mod does not know yet.
+     *
+     * <p>The catalogue speaks three languages, and these few names are in sight all the time.
+     */
+    public Component label(Function<CatalogText, Component> naming) {
+        return Component.translatableWithFallback("category.mcskincreator." + this.id,
+                naming.apply(this.name).getString());
     }
 
     /** The crop for one of this category's elements: its own, or the category's. */

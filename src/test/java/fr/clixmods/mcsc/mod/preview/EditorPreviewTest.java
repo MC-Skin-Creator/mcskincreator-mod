@@ -15,7 +15,6 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
@@ -46,7 +45,7 @@ import fr.clixmods.mcsc.mod.ui.widget.PanelRail;
  * plausible-looking lie.
  */
 class EditorPreviewTest {
-    private static final Path OUTPUT = Paths.get("build", "ui-preview");
+    private static final Path OUTPUT = EditorPreview.output();
 
     /**
      * The windows this screen is looked at in, and what the game says each one holds.
@@ -137,11 +136,11 @@ class EditorPreviewTest {
     @Test
     void theEditorRendersInAWorld() throws IOException {
         Files.createDirectories(OUTPUT);
-        ImageIO.write(new EditorPreview(EditorPreview.LONGEST_LANGUAGE, true)
+        ImageIO.write(new EditorPreview(EditorPreview.LANGUAGE, true)
                         .withCatalog(EditorPreview.sampleCatalog()).withLayers(5)
                         .render(640, 360, 2), "png",
                 OUTPUT.resolve("1280x720-world.png").toFile());
-        ImageIO.write(new EditorPreview(EditorPreview.LONGEST_LANGUAGE, true)
+        ImageIO.write(new EditorPreview(EditorPreview.LANGUAGE, true)
                         .withCatalog(EditorPreview.sampleCatalog()).withLayers(5)
                         .render(960, 540, 2), "png",
                 OUTPUT.resolve("1920x1080-world.png").toFile());
@@ -163,7 +162,7 @@ class EditorPreviewTest {
     }
 
     private static EditorPreview laidOut(int width, int height) {
-        EditorPreview preview = new EditorPreview(EditorPreview.LONGEST_LANGUAGE, true)
+        EditorPreview preview = new EditorPreview(EditorPreview.LANGUAGE, true)
                 .withCatalog(EditorPreview.sampleCatalog()).withLayers(5);
         preview.render(width, height);
         return preview;

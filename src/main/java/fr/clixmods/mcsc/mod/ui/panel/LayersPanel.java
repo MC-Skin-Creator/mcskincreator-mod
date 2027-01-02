@@ -9,7 +9,6 @@ package fr.clixmods.mcsc.mod.ui.panel;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
@@ -26,6 +25,7 @@ import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
+import fr.clixmods.mcsc.mod.ui.Capitals;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Marquee;
 import fr.clixmods.mcsc.mod.ui.Paint;
@@ -492,8 +492,7 @@ public class LayersPanel extends Panel {
         // Small: this labels a band of controls, it does not title the column — and the layer's name is already on the row it came from,
         // so shouting it again here made the two look like different things.
         int titleY = top + 1 + Metrics.PAD_TIGHT;
-        String title = Component.translatable("gui.mcskincreator.settings").getString()
-                .toUpperCase(Locale.ROOT);
+        String title = Capitals.of(Component.translatable("gui.mcskincreator.settings"));
         canvas.textSmall(Component.literal(title), left, titleY, Palette.INK_MUTED);
         int titleWidth = canvas.smallTextWidth(title);
         int nameRoom = Math.max(0, right - left - titleWidth - Metrics.PAD_TIGHT);

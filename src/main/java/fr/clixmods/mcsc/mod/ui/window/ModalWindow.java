@@ -9,12 +9,12 @@ package fr.clixmods.mcsc.mod.ui.window;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.style.Surface;
 import fr.clixmods.mcsc.mod.ui.Canvas;
+import fr.clixmods.mcsc.mod.ui.Capitals;
 import fr.clixmods.mcsc.mod.ui.Element;
 import fr.clixmods.mcsc.mod.ui.Flow;
 import fr.clixmods.mcsc.mod.ui.Paint;
@@ -301,7 +301,7 @@ public abstract class ModalWindow {
         Surface.flat(canvas, this.x + FRAME, this.y + FRAME, innerWidth, headerHeight - FRAME,
                 Palette.PANEL_HEADER);
         Surface.rule(canvas, this.x + FRAME, this.y + headerHeight, innerWidth);
-        String title = Component.translatable(this.titleKey).getString().toUpperCase(Locale.ROOT);
+        String title = Capitals.of(Component.translatable(this.titleKey));
         canvas.textTracked(title, this.x + Metrics.WINDOW_PAD,
                 this.y + FRAME + (headerHeight - FRAME - canvas.lineHeight()) / 2 + 1,
                 Palette.INK, Metrics.TITLE_TRACKING);

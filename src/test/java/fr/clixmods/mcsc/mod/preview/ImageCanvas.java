@@ -52,6 +52,11 @@ public final class ImageCanvas implements Canvas {
         this.raster = new Raster(width, height, scale);
     }
 
+    /** Paints nothing from now on, and still says what was written where. */
+    void blind() {
+        this.raster.blind();
+    }
+
     public BufferedImage image() {
         return this.raster.toImage();
     }
@@ -59,6 +64,49 @@ public final class ImageCanvas implements Canvas {
     /** Hands the preview a picture to answer a texture name with. */
     public void supply(Identifier texture, BufferedImage image) {
         this.supplied.put(texture, image);
+    }
+
+    /**
+     * One run of text as it landed, in interface pixels.
+     *
+     * @param room how wide the text was allowed to be when it was cut short, or -1 when it was not
+     */
+    record Written(String text, int x, int y, int width, int height, int[] clip, int room) {
+        /** Whether any of it falls outside the part of the screen it may be drawn in. */
+        boolean clippedSideways() {
+            return this.x < this.clip[0] || this.x + this.width - 1 > this.clip[0] + this.clip[2];
+        }
+
+        /** Whether any of it is on screen: what is scrolled away is drawn too, and clipped whole. */
+        boolean inSight() {
+            return !this.text.isBlank() && this.y < this.clip[1] + this.clip[3] && this.y + this.height > this.clip[1]
+                    && this.x < this.clip[0] + this.clip[2] && this.x + this.width > this.clip[0];
+        }
+
+        /** Whether the two would be read one through the other; the same text twice is an outline. */
+        boolean covers(Written other) {
+            return other.room < 0 && inSight() && other.inSight() && !this.text.equals(other.text)
+                    && this.x < other.x + other.width - 1 && other.x < this.x + this.width - 1
+                    && this.y + 1 < other.y + other.height - 1 && other.y + 1 < this.y + this.height - 1;
+        }
+    }
+
+    private final List<Written> written = new ArrayList<>();
+
+    /** Every run of text drawn, in order, and every one that was cut, with the whole of it. */
+    List<Written> written() {
+        return this.written;
+    }
+
+    private void wrote(String text, int x, int y, int width, int height) {
+        this.written.add(new Written(text, x, y, width, height, this.raster.clip(), -1));
+    }
+
+    private String cut(String text, String fits, int room) {
+        if (fits.length() < text.length()) {
+            this.written.add(new Written(text, 0, 0, 0, 0, this.raster.clip(), room));
+        }
+        return fits;
     }
 
     @Override
@@ -78,7 +126,7 @@ public final class ImageCanvas implements Canvas {
 
     @Override
     public String trimToWidth(String text, int room) {
-        return this.font.trim(text, room);
+        return cut(text, this.font.trim(text, room), room);
     }
 
     @Override
@@ -101,11 +149,13 @@ public final class ImageCanvas implements Canvas {
 
     @Override
     public void text(Component text, int x, int y, int argb) {
+        wrote(text.getString(), x, y, textWidth(text), lineHeight());
         this.font.draw(this.raster, text.getString(), x, y, argb, true);
     }
 
     @Override
     public void textFlat(Component text, int x, int y, int argb) {
+        wrote(text.getString(), x, y, textWidth(text), lineHeight());
         this.font.draw(this.raster, text.getString(), x, y, argb, false);
     }
 
@@ -126,16 +176,18 @@ public final class ImageCanvas implements Canvas {
 
     @Override
     public String trimToSmallWidth(String text, int room) {
-        return this.font.trim(text, SmallText.grow(room, this.raster.scale()));
+        return cut(text, this.font.trim(text, SmallText.grow(room, this.raster.scale())), room);
     }
 
     @Override
     public void textSmall(Component text, int x, int y, int argb) {
+        wrote(text.getString(), x, y, smallTextWidth(text), smallLineHeight());
         this.font.drawSmall(this.raster, text.getString(), x, y, argb);
     }
 
     @Override
     public void textTracked(String text, int x, int y, int argb, int tracking) {
+        wrote(text, x, y, trackedWidth(text, tracking), lineHeight());
         int cursor = x;
         for (int index = 0; index < text.length(); index++) {
             String glyph = text.substring(index, index + 1);
@@ -166,6 +218,7 @@ public final class ImageCanvas implements Canvas {
     @Override
     public void textCentered(Component text, int centerX, int y, int argb) {
         String string = text.getString();
+        wrote(string, centerX - this.font.width(string) / 2, y, this.font.width(string), lineHeight());
         this.font.draw(this.raster, string, centerX - this.font.width(string) / 2, y, argb, true);
     }
 
@@ -182,6 +235,7 @@ public final class ImageCanvas implements Canvas {
     public void textWrapped(Component text, int x, int y, int lineWidth, int argb) {
         int cursorY = y;
         for (String line : wrap(text.getString(), lineWidth)) {
+            wrote(line, x, cursorY, this.font.width(line), lineHeight());
             this.font.draw(this.raster, line, x, cursorY, argb, true);
             cursorY += PixelFont.LINE_HEIGHT;
         }
@@ -202,6 +256,14 @@ public final class ImageCanvas implements Canvas {
                 current = new StringBuilder(word);
             } else {
                 current = new StringBuilder(candidate);
+            }
+            // The game cuts a word wider than the line wherever the line ends, which is how it
+            // wraps the languages that have no spaces.
+            while (this.font.width(current.toString()) > Math.max(1, lineWidth) && current.length() > 1) {
+                String fits = this.font.trim(current.toString(), Math.max(1, lineWidth));
+                int cut = Math.max(1, fits.length());
+                lines.add(current.substring(0, cut));
+                current.delete(0, cut);
             }
         }
         lines.add(current.toString());

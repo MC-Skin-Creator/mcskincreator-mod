@@ -8,6 +8,8 @@
 package fr.clixmods.mcsc.mod.preview;
 
 import java.awt.image.BufferedImage;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -82,14 +84,25 @@ public final class EditorPreview {
     private LayersPanel stack;
     private ItemTile pointed;
     private java.util.function.Predicate<Element> pressed;
+    private List<ImageCanvas.Written> written = List.of();
+    private boolean measuring;
     private int pointerX = -1;
     private int pointerY = -1;
 
-    /** The language the mod speaks longest, which is the one worth laying out against. */
-    public static final String LONGEST_LANGUAGE = "fr_fr";
+    /**
+     * The language the pictures are in: French, which is longer than English, or another one
+     * asked for with {@code PREVIEW_LANGUAGE=de_de ./gradlew :1.21.11:test --rerun}.
+     */
+    public static final String LANGUAGE = System.getenv().getOrDefault("PREVIEW_LANGUAGE", "fr_fr");
+
+    /** Where the pictures go: a folder of its own for a language asked for. */
+    static Path output(String... folder) {
+        return Paths.get("build", "ui-preview" + ("fr_fr".equals(LANGUAGE) ? "" : "-" + LANGUAGE)).resolve(
+                String.join("/", folder));
+    }
 
     public EditorPreview() {
-        this(LONGEST_LANGUAGE);
+        this(LANGUAGE);
     }
 
     public EditorPreview(String language) {
@@ -391,8 +404,19 @@ public final class EditorPreview {
         return canvas;
     }
 
+    /** Everything written at this size, for a test to check where it lands: nothing is painted. */
+    List<ImageCanvas.Written> writtenAt(int width, int height, int scale) {
+        this.measuring = true;
+        paint(width, height, scale);
+        return this.written;
+    }
+
     private BufferedImage paint(int width, int height, int scale) {
         ImageCanvas canvas = canvas(width, height, scale);
+        this.written = canvas.written();
+        if (this.measuring) {
+            canvas.blind();
+        }
         // The game's own ground is behind this screen; the preview needs something
         // there to tell a panel's edge from the end of the picture.
         canvas.fill(0, 0, width, height, 0xFF202225);
@@ -420,6 +444,8 @@ public final class EditorPreview {
         this.chrome.targets().stream().filter(Element::overlayActive)
                 .forEach(element -> element.drawOverlay(paint));
         if (this.window != null) {
+            // What the window covers is no longer there to be read.
+            this.written.clear();
             this.window.layout(canvas, width, height, () -> { });
             if (!this.pictures.isEmpty()) {
                 // Drawn once for nothing: that is when a window asks for its pictures.
@@ -678,7 +704,7 @@ public final class EditorPreview {
 
     /** The one call a caller needs when all it wants is a picture. */
     public static BufferedImage of(int width, int height, int scale) {
-        return of(LONGEST_LANGUAGE, width, height, scale);
+        return of(LANGUAGE, width, height, scale);
     }
 
     public static BufferedImage of(String language, int width, int height, int scale) {

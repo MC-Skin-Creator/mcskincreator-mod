@@ -33,7 +33,7 @@ on your account in one click.
   You see it on your own character right away, no restart. Other players see it a little
   later, once Minecraft's servers catch up.
 
-It is available in English, French and Spanish, and it only runs on your own game:
+It is available in fourteen languages (English, French, German, Spanish, Italian, Brazilian Portuguese, Polish, Turkish, Russian, Ukrainian, Simplified and Traditional Chinese, Japanese and Korean), and it only runs on your own game:
 nothing to install on a server, nothing changed for other players.
 
 ## Your Minecraft session

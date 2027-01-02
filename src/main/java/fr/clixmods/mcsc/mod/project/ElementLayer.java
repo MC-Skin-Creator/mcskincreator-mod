@@ -55,7 +55,7 @@ public final class ElementLayer extends Layer {
         this.categoryId = category.id();
         this.region = category.region();
         this.name = Component.literal(item.name().forLanguage(languageCode));
-        this.categoryName = Component.literal(category.name().forLanguage(languageCode));
+        this.categoryName = category.label(text -> Component.literal(text.forLanguage(languageCode)));
         this.item = item;
         this.colors = new LinkedHashMap<>(item.colors());
         this.thumbCrop = category.thumbCrop(item);

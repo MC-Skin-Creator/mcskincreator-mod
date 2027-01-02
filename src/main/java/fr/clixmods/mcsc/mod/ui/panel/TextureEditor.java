@@ -54,6 +54,7 @@ public final class TextureEditor {
     /** The outer shell's outline is dashed, this many texels on and as many off. */
     private static final int DASH = 2;
 
+    /** As narrow as the brush size gets; a language with a longer word for it widens it. */
     private static final int SLIDER_WIDTH = Metrics.ui(90);
     private static final int RECENT_SIZE = Metrics.ui(20);
     private static final int ROW_STEP = Metrics.TAB_HEIGHT + Metrics.PAD_HAIR;
@@ -167,7 +168,7 @@ public final class TextureEditor {
         Slider size = new Slider(Component.translatable("setting.mcskincreator.brush_size"),
                 Brush.SIZE_MIN, Brush.SIZE_MAX, brush::size, brush::setSize,
                 value -> Component.literal(Integer.toString(value)), () -> { }, () -> { });
-        size.setBounds(0, 0, SLIDER_WIDTH, Metrics.SLIDER_BAR);
+        size.setBounds(0, 0, Math.max(SLIDER_WIDTH, size.fullWidth(canvas)), Metrics.SLIDER_BAR);
         tools.add(size);
 
         tools.add(new Checkbox(Component.translatable("gui.mcskincreator.mirror"),

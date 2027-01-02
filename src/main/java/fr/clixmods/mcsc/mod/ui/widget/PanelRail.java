@@ -7,11 +7,10 @@
  */
 package fr.clixmods.mcsc.mod.ui.widget;
 
-import java.util.Locale;
-
 import fr.clixmods.mcsc.mod.style.Metrics;
 import fr.clixmods.mcsc.mod.style.Palette;
 import fr.clixmods.mcsc.mod.ui.Canvas;
+import fr.clixmods.mcsc.mod.ui.Capitals;
 import fr.clixmods.mcsc.mod.ui.Paint;
 import net.minecraft.network.chat.Component;
 
@@ -39,7 +38,7 @@ public class PanelRail extends PixelButton {
             return;
         }
         Canvas canvas = paint.canvas();
-        String name = label().getString().toUpperCase(Locale.ROOT);
+        String name = Capitals.of(label());
         int ink = paint.hot(this) ? Palette.GOLD : Palette.INK_DIM;
         // Clipped to the strip: on a window too short for the whole name, the end of it
         // goes rather than running down over the frame.

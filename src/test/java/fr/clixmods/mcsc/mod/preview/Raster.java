@@ -38,6 +38,13 @@ final class Raster {
     private final int[] pixels;
     private final Deque<int[]> clips = new ArrayDeque<>();
 
+    /** Nothing is painted, only the clips are kept: for a test that asks where things land. */
+    private boolean blind;
+
+    void blind() {
+        this.blind = true;
+    }
+
     Raster(int width, int height, int scale) {
         this.width = width;
         this.height = height;
@@ -76,6 +83,12 @@ final class Raster {
         this.clips.push(new int[] {left, top, Math.max(0, right - left), Math.max(0, bottom - top)});
     }
 
+    /** The clip in force, as {@code x, y, width, height} in interface pixels. */
+    int[] clip() {
+        int[] clip = this.clips.peek();
+        return new int[] {clip[0] / this.scale, clip[1] / this.scale, clip[2] / this.scale, clip[3] / this.scale};
+    }
+
     void popClip() {
         if (this.clips.size() > 1) {
             this.clips.pop();
@@ -99,6 +112,9 @@ final class Raster {
      * interface's.
      */
     void blendUnit(int deviceX, int deviceY, int unit, int argb) {
+        if (this.blind) {
+            return;
+        }
         for (int row = 0; row < unit; row++) {
             for (int column = 0; column < unit; column++) {
                 blendDevice(deviceX + column, deviceY + row, argb);
@@ -131,6 +147,9 @@ final class Raster {
     }
 
     void fill(int x, int y, int width, int height, int argb) {
+        if (this.blind) {
+            return;
+        }
         // Straight to screen pixels rather than a square at a time: a panel is a
         // million of them and the preview is run on every build.
         int left = x * this.scale;
@@ -152,7 +171,7 @@ final class Raster {
      */
     void draw(BufferedImage source, int x, int y, int width, int height,
               int sourceX, int sourceY, int sourceWidth, int sourceHeight, int tint) {
-        if (source == null || width <= 0 || height <= 0 || sourceWidth <= 0 || sourceHeight <= 0) {
+        if (this.blind || source == null || width <= 0 || height <= 0 || sourceWidth <= 0 || sourceHeight <= 0) {
             return;
         }
         int left = x * this.scale;
