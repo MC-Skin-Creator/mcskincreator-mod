@@ -14,6 +14,8 @@ import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import fr.clixmods.mcsc.mod.accessory.AccessoryModels;
+import fr.clixmods.mcsc.mod.glow.GlowLayer;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -88,6 +90,18 @@ public final class ModelFigure {
                 .getBuffer(RenderType.entityTranslucent(state.skin.texture()));
         for (ModelPart part : parts(model)) {
             part.render(stack, buffer, FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        }
+        if (state instanceof PosedState posed) {
+            // The player renderer's layers do this on the targets that draw the figure with it.
+            if (posed.glow != null) {
+                VertexConsumer lit = graphics.bufferSource().getBuffer(GlowLayer.material(posed.glow));
+                for (ModelPart part : parts(model)) {
+                    part.render(stack, lit, FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                }
+            }
+            model.head.translateAndRotate(stack);
+            AccessoryModels.each(posed.accessories, (part, material) -> part.render(stack,
+                    graphics.bufferSource().getBuffer(material), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
         }
         graphics.flush();
         Lighting.setupFor3DItems();

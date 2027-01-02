@@ -1,0 +1,99 @@
+[
+ {
+  "id": "santa-hat",
+  "slot": "hat",
+  "name": {
+   "fr": "Bonnet de Noël",
+   "en": "Santa hat",
+   "es": "Gorro navideño"
+  },
+  "colors": {
+   "main": "#c4282c",
+   "fur": "#f2f2ee"
+  },
+  "centers": [
+   [0, 6.5, 0],
+   [0, 9, 0],
+   [0.4401, 11.6227, -0.1796],
+   [2.4602, 13.4699, -0.4643],
+   [5.6793, 13.6787, -0.6031],
+   [9.1328, 13.2358, -0.6751]
+  ],
+  "texture": "24f34c80e8ad91fdfabe2dfab019a7b0c10ecd2100ab6a5ee0179389ad4fdde6",
+  "recolored": {
+   "colors": {
+    "main": "#123456",
+    "fur": "#fedcba"
+   },
+   "texture": "a19a21d5656ad937f24af5f37792da2860c0ccb589a5dee6d259a52184fcdbf6"
+  }
+ },
+ {
+  "id": "elf-hat",
+  "slot": "hat",
+  "name": {
+   "fr": "Chapeau de lutin",
+   "en": "Elf hat",
+   "es": "Sombrero de duende"
+  },
+  "colors": {
+   "main": "#2f8a3c",
+   "trim": "#c4282c",
+   "bell": "#f0c419"
+  },
+  "centers": [
+   [0, 6.2, 0],
+   [0, 8.4, 0],
+   [0, 11.1853, -0.2093],
+   [0, 13.8297, -1.0296],
+   [0, 15.8906, -2.7947],
+   [0, 17.3061, -4.7328]
+  ],
+  "texture": "20377741a64746fbcb2bf50ff33247cdfef02bd7167f2f04dd282dcc8fed47ea",
+  "recolored": {
+   "colors": {
+    "main": "#123456",
+    "trim": "#fedcba",
+    "bell": "#80ff01"
+   },
+   "texture": "f73812a1bbff75af52a363aed89e7b0a7e61af8cfd7a84f09a44af3c368b21c1"
+  }
+ },
+ {
+  "id": "reindeer-antlers",
+  "slot": "hat",
+  "name": {
+   "fr": "Bois de renne",
+   "en": "Reindeer antlers",
+   "es": "Cuernos de reno"
+  },
+  "colors": {
+   "band": "#c4282c",
+   "antler": "#8a5a34",
+   "bell": "#f0c419"
+  },
+  "centers": [
+   [0, 8.5, 0],
+   [-4.5, 5.5, 0],
+   [4.5, 5.5, 0],
+   [0, 9.6, 1.2],
+   [4.2145, 11.3196, -0.3591],
+   [4.3034, 11.5187, 0.8435],
+   [6.4948, 12.436, -0.5942],
+   [4.6147, 15.559, -0.8456],
+   [-4.2145, 11.3196, -0.3591],
+   [-4.3034, 11.5187, 0.8435],
+   [-6.4948, 12.436, -0.5942],
+   [-4.6147, 15.559, -0.8456]
+  ],
+  "texture": "205f169eeec1770a19668a70a1b9571b704862a642c0edc588d9d30d294eb085",
+  "recolored": {
+   "colors": {
+    "band": "#123456",
+    "antler": "#fedcba",
+    "bell": "#80ff01"
+   },
+   "texture": "05eb37879284d071ad5640da04115ff9aee55218c39ea97ce787016611d6aa4b"
+  }
+ }
+]

@@ -145,6 +145,18 @@ class ProjectJsonTest {
     }
 
     @Test
+    void aGlowIsWrittenAsAFactorAndOnlyWhenThereIsOne() {
+        add("cap").setGlow(80);
+        add("cap");
+
+        JsonArray entries = layersOf(ProjectJson.project(this.project));
+
+        assertEquals(0.8, entries.get(0).getAsJsonObject().get("glow").getAsDouble(), 1e-9,
+                "the site's own field, from 0 to 1");
+        assertFalse(entries.get(1).getAsJsonObject().has("glow"));
+    }
+
+    @Test
     void oneAdjustmentOffItsDefaultWritesAllThreeInTheServersUnits() {
         add("cap").setHue(30);
 
