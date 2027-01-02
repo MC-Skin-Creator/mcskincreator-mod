@@ -3,7 +3,7 @@
  * Calls the testers on Discord to a pre-release of develop (testing.yml), in the forum
  * channel of the DISCORD_WEBHOOK_TESTERS webhook (a repository secret). Each version
  * X.Y.Z gets a post of its own, named after it: the first build of a version opens it
- * with the whole Unreleased changelog, and each later build replies in it with the
+ * with every entry waiting for the release, and each later build replies in it with the
  * entries added or changed since the build before. No dependency and no AI: the messages
  * are the template .github/discord/testers.md, the changelog what the pull requests wrote.
  *
@@ -32,7 +32,8 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { ROOT, HEADINGS, parse, read, entries } = require('./changelog');
+const { ROOT, HEADINGS, parse, entries } = require('./changelog');
+const fragments = require('./changelog-fragments');
 
 const LIMIT = 2000;
 const PROJECT = 'MC Skin Creator';
@@ -40,12 +41,13 @@ const PROJECT = 'MC Skin Creator';
 /** The release X.Y.Z a dev or pull request version previews: 0.21.0-dev.990, 0.21.0-pr.512.3 -> 0.21.0. */
 const baseOf = version => version.replace(/^v/, '').replace(/-(dev\.\d+|pr\.\d+\.\d+)$/, '');
 
-/** Every English bullet of the changelog at a commit, or null when git cannot read it. */
+/** Every English entry at a commit, in the changelog and in the entry files, or null when git cannot read it. */
 function bulletsAt(ref) {
   try {
     const text = execFileSync('git', ['show', ref + ':changelog/en.md'],
       { encoding: 'utf8', cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] });
-    return new Set(parse(text, 'en').flatMap(entries).map(e => e.text));
+    const waiting = fragments.parseFiles(fragments.filesAt(ref)).fragments;
+    return new Set(parse(text, 'en').flatMap(entries).map(e => e.text).concat(waiting.map(f => f.en.text)));
   } catch (e) {
     console.log('::warning::' + ref + ' cannot be compared with this build: its entries are not told apart.');
     return null;
@@ -53,12 +55,13 @@ function bulletsAt(ref) {
 }
 
 /**
- * The entries a build announces, [{ kind, text }]: those waiting in the Unreleased section
- * that the build before (`since`) and the pull request's base (`within`) did not have as they
- * are now, each when given; all of them with neither.
+ * The entries a build announces, [{ kind, text }]: those waiting for the next release that
+ * the build before (`since`) and the pull request's base (`within`) did not have as they are
+ * now, each when given; all of them with neither. Compared by their words, wherever they were
+ * written: an entry moved into a file is not announced again.
  */
 function entriesOf(since, within) {
-  let waiting = entries(read('en').find(r => r.version === null)).filter(e => e.kind);
+  let waiting = entries(fragments.pending('en')).filter(e => e.kind);
   for (const ref of [since, within].filter(Boolean)) {
     const before = bulletsAt(ref);
     if (before) waiting = waiting.filter(e => !before.has(e.text));

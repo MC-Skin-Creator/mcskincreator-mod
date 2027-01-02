@@ -176,8 +176,9 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add stonecutter.properties.toml
-          # The changelog is dated in the same commit, so the tag carries it: its
-          # Unreleased section becomes this version's.
+          # The changelog is dated in the same commit, so the tag carries it: the
+          # entries waiting in changelog/unreleased/ become this version's section, and
+          # their files are deleted.
           node .github/scripts/changelog-release.js "${VERSION}"
           git add -A changelog
           git commit -m "chore: release v${VERSION}"

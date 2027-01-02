@@ -4,20 +4,19 @@
  * CurseForge and Nexus Mods pages. Prints nothing when the version has no section (a
  * release with nothing player-facing).
  *
- * "unreleased" prints what the next release will hold instead, for the testers' pre-releases.
+ * "unreleased" prints what the next release will hold instead, for the testers' pre-releases:
+ * the entry files of changelog/unreleased/, after what is still written under "Unreleased".
  *
  *   node .github/scripts/changelog-notes.js <version>|unreleased [en|fr|es]
  */
 'use strict';
 
-const { LANGS, HEADINGS, IMAGE_BASE, read } = require('./changelog');
+const { LANGS, IMAGE_BASE, read, render } = require('./changelog');
+const { pending } = require('./changelog-fragments');
 
 /** A version's sections as Markdown. A picture is on main only once released. */
-function notes(release, lang, pictures) {
-  return release.sections.filter(s => s.kind && s.items.length).map(s => '### ' + HEADINGS[lang][s.kind] + '\n'
-    + s.items.map(i => '- ' + i.text + (pictures && i.image
-      ? '\n  ![' + i.alt + '](' + IMAGE_BASE + i.image.replace(/^images\//, '') + ')' : '')).join('\n')).join('\n\n');
-}
+const notes = (release, lang, pictures) =>
+  render(release, lang, image => pictures ? IMAGE_BASE + image.replace(/^images\//, '') : null);
 
 module.exports = { notes };
 
@@ -28,8 +27,8 @@ if (require.main === module) {
     console.error('usage: changelog-notes.js <version>|unreleased [' + LANGS.join('|') + ']');
     process.exit(2);
   }
-  const wanted = version === 'unreleased' ? null : version;
-  const release = read(lang).find(r => r.version === wanted);
-  const text = release ? notes(release, lang, wanted !== null) : '';
+  const waiting = version === 'unreleased';
+  const release = waiting ? pending(lang) : read(lang).find(r => r.version === version);
+  const text = release ? notes(release, lang, !waiting) : '';
   if (text) process.stdout.write(text + '\n');
 }

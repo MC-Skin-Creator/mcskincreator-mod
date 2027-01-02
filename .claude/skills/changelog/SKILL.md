@@ -1,15 +1,17 @@
 ---
 name: changelog
-description: Write or update the mod's user-facing changelog (changelog/en.md, fr.md, es.md). Use whenever a task adds, fixes or improves something a player can see or feel in the game, before opening the pull request, or when asked to write the changelog, prepare a release or correct an entry.
+description: Write or update the mod's user-facing changelog (the entry files of changelog/unreleased/, and changelog/en.md, fr.md, es.md). Use whenever a task adds, fixes or improves something a player can see or feel in the game, before opening the pull request, or when asked to write the changelog, prepare a release or correct an entry.
 ---
 
 # The changelog
 
 It is written for **the players who use the mod**, not for developers and not for
-the author. Three files, one per language: `changelog/en.md` (the reference, written
-first), `fr.md` and `es.md`. They carry **the same versions, the same headings and
-the same number of bullets, in the same order**. A pull request that touches one
-touches all three. The website shows these files on its changelog page (the "Mod"
+the author. **A new entry is a file of its own in `changelog/unreleased/`**, English (the
+reference, written first), French and Spanish together. The release puts these files under
+the version it dates in `changelog/en.md`, `fr.md` and `es.md`, and deletes them: **never
+write a new bullet into those three**. They carry the same versions, the same headings and
+the same number of bullets, in the same order: rewording a released entry touches all
+three. The website shows these files on its changelog page (the "Mod"
 tab), so the format below is a contract: do not improvise it.
 
 ## What goes in, and what never does
@@ -34,24 +36,40 @@ no entry, and says so.
 
 ## Format
 
+An entry, `changelog/unreleased/rename-skins.md`, named after the change (the README there
+has every field):
+
+```
+kind: new
+
+en: Added renaming and duplicating in *My skins*.
+
+fr: Ajout du renommage et de la duplication dans *Mes skins*.
+
+es: Añadida la posibilidad de renombrar y duplicar en *Mis skins*.
+```
+
+What the release makes of them, in `changelog/en.md`:
+
 ```
 # MC Skin Creator — Mod changelog
 
-## Unreleased
+## 0.4.1 — 2026-09-30
 
 ### New
 - Added renaming and duplicating in *My skins*.
 
-## 0.4.1 — 2026-09-30
 ### Improved
 ### Fixed
 ```
 
-- Newest version first; `## <version> — <YYYY-MM-DD>`. Work in progress goes under
-  `## Unreleased` (`Próxima versión` / `Prochaine version` in the translations).
-- Headings in this order: New, Improved, Fixed. Translations: `Nouveautés` /
-  `Améliorations` / `Corrections`, and `Novedades` / `Mejoras` / `Correcciones`.
-  **An empty heading is omitted.**
+- `kind` is `new`, `improved` or `fixed`. One file is one bullet: two entries, two files.
+- In the three files, newest version first; `## <version> — <YYYY-MM-DD>`. Headings in this
+  order: New, Improved, Fixed. Translations: `Nouveautés` / `Améliorations` / `Corrections`,
+  and `Novedades` / `Mejoras` / `Correcciones`. An empty heading is omitted. Within one, the
+  entries follow the order of their file names.
+- A `## Unreleased` section (`Prochaine version`, `Próxima versión`) holds entries written
+  before the entry files: the release takes them too. Nothing is added to it.
 - One bullet is one change, understandable without context, written as *Voice* says. No bold
   title, no class names, no file names, no pull-request numbers.
 - No emoji. `*Italics*` name a button, a panel or a window.
@@ -90,17 +108,16 @@ A released version is reworded only when the author asks for it, and never gains
 
 ## Screenshots
 
-A bullet can carry **one** screenshot, on an indented line right below it:
+An entry can carry **one** screenshot, on a line right below it, in each language:
 
 ```
-- Added *My skins*, which keeps every skin you make in one place.
+en: Added *My skins*, which keeps every skin you make in one place.
   ![The My skins screen with three saved skins](images/my-skins.webp)
 ```
 
 - The file lives in `changelog/images/`, **flat**, shared by the three languages: no version in
-  the path (the `Unreleased` section is renamed at release, the images are not). The alt text
-  **is translated**, and every screenshot has one. The three files cite the same images in the
-  same order.
+  the path (the entry files go at release, the images stay). The alt text **is translated**,
+  and every screenshot has one. The three languages cite the same image.
 - Name: lowercase letters, digits, `.`, `_`, `-`, and a `png`, `webp`, `jpg` or `gif`
   extension — the website refuses any other name. **WebP**, about 900 px wide, under 300 KB
   (the website caps images at 2 MB).
@@ -117,23 +134,21 @@ A bullet can carry **one** screenshot, on an indented line right below it:
 **Here the date is set by the workflow, not by hand** (the website's changelog is dated by hand
 in its `develop` → `main` pull request: it has no release script). It is **not decided here, and
 not dated here either.** `.github/scripts/next-version.sh`
-derives it from the commit types. Write under `## Unreleased` and stop: on a stable release,
-`release.yml` renames that section to `## X.Y.Z — <date>` in the three files
+derives it from the commit types. Write the entry file and stop: on a stable release,
+`release.yml` puts the entries under `## X.Y.Z — <date>` in the three files
 (`changelog-release.js`) and announces it on Discord (`announce-discord.js`). Never invent a
 number and never date a section by hand — a pull request that did would be announced under
 the wrong version.
 
 ## Before opening the pull request
 
-`node .github/scripts/changelog-check.js origin/develop` checks points 1 and 3 below, the
-headings and that no released version gained an entry; CI runs it on every pull request.
-
-1. The three files have the same structure:
-   `for f in en fr es; do echo $f $(grep -c '^## ' changelog/$f.md) $(grep -c '^### ' changelog/$f.md) $(grep -c '^- ' changelog/$f.md); done`
-   — the three lines must print the same numbers.
-2. No bullet starts with a bold title — this must print nothing:
-   `grep -n '^- \*\*' changelog/*.md`
-3. Every cited image exists in `changelog/images/` and the three files cite the same ones.
+1. `node .github/scripts/changelog-check.js origin/develop` passes: the entry files and their
+   three languages, no bold title, every image there, nothing added to `changelog/en.md`,
+   `fr.md` and `es.md`. CI runs it on every pull request.
+2. Read the entries as they will be published, in each language:
+   `node .github/scripts/changelog-notes.js unreleased en`.
+3. A branch that wrote its entries into the three files moves them first, with the command of
+   `changelog/unreleased/README.md`.
 4. Nothing internal slipped in: read each bullet and ask the question above.
 5. Changelog files are `.md`, so they never trigger a release by themselves
    (`paths-ignore` in `release.yml`) — that is intended.
