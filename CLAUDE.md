@@ -712,7 +712,8 @@ the release's: remove it before merging to have the release take the pull reques
 
 **Every workflow runs Gradle through `.github/scripts/gradle.sh`**: an attempt that does
 nothing for 5 minutes or runs past 25 is stopped, and one stopped that way or ended by a failed
-download is tried again, three times at most. It passes `--configure-on-demand` (configuring a
+download is tried again, three times at most, or ten when a
+server was only too slow to answer (the Mavenizer gives Forge's five seconds). It passes `--configure-on-demand` (configuring a
 node sets up its game, and without the flag every job prepared them all) and reads Maven
 Central from Google's mirror (`central-mirror.gradle`), which does not answer fifty runners
 with "429 Too Many Requests".
