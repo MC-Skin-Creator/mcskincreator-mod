@@ -26,6 +26,7 @@
   "setting.mcskincreator.hue": "Tono",
   "setting.mcskincreator.saturation": "Saturación",
   "setting.mcskincreator.brightness": "Brillo",
+  "setting.mcskincreator.glow": "Resplandor",
   "model.mcskincreator.classic": "Clásico",
   "model.mcskincreator.classic.tooltip": "Modelo clásico: brazos de 4 px",
   "model.mcskincreator.slim": "Fino",

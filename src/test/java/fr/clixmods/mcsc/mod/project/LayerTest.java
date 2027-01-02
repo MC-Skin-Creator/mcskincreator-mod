@@ -53,6 +53,28 @@ class LayerTest {
         assertEquals(kept, layer.opacity());
     }
 
+    @ParameterizedTest(name = "glow {0} is held at {1}")
+    @CsvSource({"0, 0", "35, 35", "100, 100", "-5, 0", "400, 100"})
+    void glowStaysBetweenZeroAndAHundred(int asked, int kept) {
+        ElementLayer layer = layer();
+
+        layer.setGlow(asked);
+
+        assertEquals(kept, layer.glow());
+        assertEquals(kept > 0, layer.extras().has("glow"), "an ordinary layer does not name it");
+    }
+
+    @Test
+    void aCopyKeepsItsOwnGlow() {
+        ElementLayer layer = layer();
+        layer.setGlow(80);
+        Layer copy = layer.copy();
+
+        layer.setGlow(20);
+
+        assertEquals(80, copy.glow());
+    }
+
     @ParameterizedTest(name = "hue {0} is held at {1}")
     @CsvSource({"0, 0", "90, 90", "-180, -180", "180, 180", "-181, -180", "181, 180", "9000, 180"})
     void hueStaysWithinHalfATurnEitherWay(int asked, int kept) {

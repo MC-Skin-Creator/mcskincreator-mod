@@ -26,6 +26,7 @@
   "setting.mcskincreator.hue": "Hue",
   "setting.mcskincreator.saturation": "Saturation",
   "setting.mcskincreator.brightness": "Brightness",
+  "setting.mcskincreator.glow": "Glow",
   "model.mcskincreator.classic": "Classic",
   "model.mcskincreator.classic.tooltip": "Classic model: 4 px arms",
   "model.mcskincreator.slim": "Slim",

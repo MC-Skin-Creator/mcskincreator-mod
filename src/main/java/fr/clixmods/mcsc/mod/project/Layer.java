@@ -7,7 +7,9 @@
  */
 package fr.clixmods.mcsc.mod.project;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import fr.clixmods.mcsc.mod.catalog.ThumbCrop;
 import net.minecraft.network.chat.Component;
@@ -28,6 +30,9 @@ import net.minecraft.network.chat.Component;
  * goes further is still shown as it was made.
  */
 public abstract sealed class Layer permits ElementLayer, PaintLayer {
+    /** The project's own name for how much a layer glows, a factor of 0 to 1. */
+    private static final String GLOW = "glow";
+
     private boolean visible = true;
     private int opacity = 100;
     private int hue;
@@ -106,6 +111,25 @@ public abstract sealed class Layer permits ElementLayer, PaintLayer {
 
     public void setBrightness(int brightness) {
         this.brightness = Math.max(-100, Math.min(100, brightness));
+    }
+
+    /**
+     * How much of the layer stays lit in the dark, in hundredths; 0 is an ordinary layer.
+     * It stays in the document's own field, among the extras, and never reaches the skin.
+     */
+    public int glow() {
+        JsonElement glow = this.extras.get(GLOW);
+        return glow instanceof JsonPrimitive value && value.isNumber()
+                ? (int) Math.round(Math.max(0, Math.min(1, value.getAsDouble())) * 100) : 0;
+    }
+
+    public void setGlow(int glow) {
+        JsonObject extras = this.extras.deepCopy();
+        extras.remove(GLOW);
+        if (glow > 0) {
+            extras.addProperty(GLOW, Math.min(100, glow) / 100.0);
+        }
+        this.extras = extras;
     }
 
     /**

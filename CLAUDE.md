@@ -78,6 +78,8 @@ src/main/java/fr/clixmods/mcsc/mod/
 ├── paint/                     drawing by hand: the brush, the tools, the zoom, one stroke at a time
 ├── export/                    the pictures of the skin: avatars, render, GIF, sheet of frames,
 │                               drawn in plain Java with nothing of the game in it
+├── glow/                      what of a skin stays lit in the dark: the sheet, who wears it,
+│                               and the layer of the player renderer that draws it
 ├── project/                   what is being edited: the layer stack (catalogue elements and drawing
 │                               layers that carry their own pixels), its history, and the
 │                               project in progress that outlives the editor
@@ -526,6 +528,14 @@ and the only entity that has any is the player of this client. Before 1.21.2 the
 figure goes through no renderer, so `ModelFigure` draws them there itself. The hats are the
 site's (`engine/accessories.ts`), and `AccessoriesTest` holds the two together: when a hat
 changes there, `src/test/resources/site-accessories.json` is exported again.
+
+The same mixin adds the **glow** (`glow/`): the texels of a layer whose `glow` is set, the
+site's field, stay lit in the dark. `GlowSheet` is the site's `engine/glow.ts` in Java, a sheet
+whose alpha is the glow; `GlowLayer` draws the player's model again with it, in the game's own
+`eyes` render type from 1.21.2. Before, that type adds instead of blending (read in the
+bytecode), so it is the warden's `entityTranslucentEmissive`. `PlayerGlow` keeps the applied
+sheet in `glow.json`, a PNG in base64, and takes it off when the account turns out to wear
+another skin. The bare hand in first person goes through no layer, and does not glow.
 
 **`mixin/GuiMixin`** leaves the game's HUD undrawn while a world view is open. The game
 has a flag for exactly this and it cannot be used: both targets guard the

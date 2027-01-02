@@ -12,6 +12,7 @@ import java.util.List;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
+import fr.clixmods.mcsc.mod.glow.PlayerGlow;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -23,6 +24,7 @@ import net.minecraft.resources.Identifier;
  */
 public final class PreviewSkin implements AutoCloseable {
     private final ManagedTexture texture = new ManagedTexture("preview");
+    private final ManagedTexture glow = new ManagedTexture("preview_glow");
 
     private SkinModel model = SkinModel.WIDE;
     private List<WornAccessory> accessories = List.of();
@@ -41,6 +43,15 @@ public final class PreviewSkin implements AutoCloseable {
         this.accessories = accessories;
     }
 
+    /**
+     * What of the picture just shown glows, or null for nothing. Every new picture takes the
+     * glow off: it belongs to one composed stack, and would hide a stroke in progress, a
+     * highlight or an element held over it.
+     */
+    public void glow(byte[] sheet) {
+        PlayerGlow.show(this.glow, sheet);
+    }
+
     public boolean isSlim() {
         return this.model == SkinModel.SLIM;
     }
@@ -57,13 +68,7 @@ public final class PreviewSkin implements AutoCloseable {
      * <p>Must run on the client thread: it uploads a texture.
      */
     public void show(byte[] payload) throws IOException {
-        NativeImage image = decode(payload);
-        try {
-            this.texture.upload(image);
-        } catch (RuntimeException | Error failure) {
-            image.close();
-            throw failure;
-        }
+        show(decode(payload));
     }
 
     /**
@@ -73,6 +78,7 @@ public final class PreviewSkin implements AutoCloseable {
      * thing that ever does this is a blend made for one frame of a highlight.
      */
     public void show(NativeImage image) {
+        glow(null);
         try {
             this.texture.upload(image);
         } catch (RuntimeException | Error failure) {
@@ -102,12 +108,14 @@ public final class PreviewSkin implements AutoCloseable {
      * @param rgba a whole 64 by 64 straight-alpha RGBA sheet
      */
     public void refresh(byte[] rgba) {
+        glow(null);
         this.texture.refresh(rgba, FrontSprite.SKIN_SIZE, FrontSprite.SKIN_SIZE);
     }
 
     /** Back to the default skin: what starting over leaves on the model. */
     public void clear() {
         this.texture.close();
+        this.glow.close();
     }
 
     /** Whether anything has been composed yet, and so whether the sheet can be shown. */
@@ -127,11 +135,13 @@ public final class PreviewSkin implements AutoCloseable {
      */
     public SkinLook look() {
         Identifier body = this.texture.isUploaded() ? this.texture.id() : GameSkins.defaultTexture();
-        return new SkinLook(body, null, this.model, this.accessories);
+        return new SkinLook(body, null, this.model, this.accessories,
+                this.glow.isUploaded() ? this.glow.id() : null);
     }
 
     @Override
     public void close() {
         this.texture.close();
+        this.glow.close();
     }
 }

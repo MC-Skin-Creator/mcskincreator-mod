@@ -323,7 +323,7 @@ public class LayersPanel extends Panel {
     }
 
     /**
-     * How tall the settings band wants to be: its heading, four sliders, the colour
+     * How tall the settings band wants to be: its heading, five sliders, the colour
      * swatches when the element has any, and a button.
      */
     private int settingsHeight(Canvas canvas) {
@@ -338,7 +338,7 @@ public class LayersPanel extends Panel {
         if (this.project.selected() == null) {
             return heading + canvas.lineHeight() + Metrics.PAD;
         }
-        return heading + (Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP) * 4 + Metrics.PAD_TIGHT
+        return heading + (Metrics.SLIDER_BAR + Metrics.SEGMENT_GAP) * 5 + Metrics.PAD_TIGHT
                 + swatchesHeight(colorKeys(this.project.selected()).size())
                 + Metrics.BUTTON_HEIGHT_COMPACT + Metrics.PAD_TIGHT;
     }
@@ -384,6 +384,8 @@ public class LayersPanel extends Panel {
         cursorY = addSlider(left, cursorY, width, "brightness", -50, 50, 0,
                 layer::brightness, layer::setBrightness,
                 value -> Component.literal(Integer.toString(value)));
+        cursorY = addSlider(left, cursorY, width, "glow", 0, 100, 0,
+                layer::glow, layer::setGlow, value -> Component.literal(value + "%"));
         cursorY += Metrics.PAD_TIGHT;
 
         // One swatch per key the element declares, and only those: the server recolours
