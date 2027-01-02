@@ -4,6 +4,7 @@
 
 ### New
 - Added 3D hats: a Santa hat, an elf hat and reindeer antlers, worn on top of the skin. Choose one and its colours above the layers; once you apply the skin you see it on yourself in game, and other players do not.
+- Added particles around your character: snowflakes, hearts, embers, stars or leaves, around the body, at the feet or behind you when you walk. Choose them, their colour and how many above the layers; once you apply the skin you see them in game, and other players do not. They follow the game's *Particles* setting.
 - Added the site's four styles above the library and in *Models*: *Classic*, *Bare Bones*, *Gradient* and *Gradient +*. Items, outfits, models and the search follow the one you choose.
 - Added importing a skin from a PNG file: drop it on the game window while the editor is open, or put it in the import folder. It opens as a new skin in *My skins*, or goes on top of the current one as a layer.
 - Imported skins can be 64 by 64, the old 64 by 32 format, or an enlarged version of either. The editor works out whether the arms are classic or slim, and you can change it.

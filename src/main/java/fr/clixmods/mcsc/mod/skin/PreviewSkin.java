@@ -12,6 +12,7 @@ import java.util.List;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
+import fr.clixmods.mcsc.mod.particle.Particles;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -26,6 +27,7 @@ public final class PreviewSkin implements AutoCloseable {
 
     private SkinModel model = SkinModel.WIDE;
     private List<WornAccessory> accessories = List.of();
+    private List<Particles> particles = List.of();
 
     /** Which of the two player models the preview is drawn on. */
     public SkinModel model() {
@@ -39,6 +41,11 @@ public final class PreviewSkin implements AutoCloseable {
     /** What the figure wears on top of its skin. */
     public void accessories(List<WornAccessory> accessories) {
         this.accessories = accessories;
+    }
+
+    /** What is around the figure. */
+    public void particles(List<Particles> particles) {
+        this.particles = particles;
     }
 
     public boolean isSlim() {
@@ -127,7 +134,7 @@ public final class PreviewSkin implements AutoCloseable {
      */
     public SkinLook look() {
         Identifier body = this.texture.isUploaded() ? this.texture.id() : GameSkins.defaultTexture();
-        return new SkinLook(body, null, this.model, this.accessories);
+        return new SkinLook(body, null, this.model, this.accessories, this.particles);
     }
 
     @Override

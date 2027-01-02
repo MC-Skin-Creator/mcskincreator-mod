@@ -11,11 +11,13 @@ package fr.clixmods.mcsc.mod.scene;
 import java.util.List;
 
 import fr.clixmods.mcsc.mod.accessory.WornAccessory;
+import fr.clixmods.mcsc.mod.particle.Particles;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 
 /**
- * The render state of a figure the mod builds, with the two things the game's own has
- * no field for: arms held where the player model would not put them, and 3D accessories.
+ * The render state of a figure the mod builds, with the three things the game's own has
+ * no field for: arms held where the player model would not put them, 3D accessories,
+ * and particles.
  *
  * <p>The state travels to the model untouched, and may be drawn long after it was made, so
  * the arms ride on it rather than in a static the next figure would overwrite.
@@ -26,4 +28,7 @@ public final class PosedState extends AvatarRenderState {
 
     /** What it wears that is not in its skin. */
     public List<WornAccessory> accessories = List.of();
+
+    /** What is around it. */
+    public List<Particles> particles = List.of();
 }

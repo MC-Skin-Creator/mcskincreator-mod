@@ -15,6 +15,8 @@ import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import fr.clixmods.mcsc.mod.catalog.PickedColor;
 import fr.clixmods.mcsc.mod.catalog.Rgb;
 import fr.clixmods.mcsc.mod.paint.Brush;
+import fr.clixmods.mcsc.mod.particle.ParticleEffects;
+import fr.clixmods.mcsc.mod.particle.Particles;
 import fr.clixmods.mcsc.mod.paint.RecentColors;
 import fr.clixmods.mcsc.mod.project.ElementLayer;
 import fr.clixmods.mcsc.mod.project.History;
@@ -175,6 +177,58 @@ public class ColorWindow extends SideWindow<Void> {
                 return accessoryName(opened.id()).getString();
             }
         }, recent, true);
+    }
+
+    /** The colour of the particles around the character. */
+    public static ColorWindow ofParticles(SkinProject project, History history, RecentColors recent) {
+        Particles opened = project.firstParticles();
+        return new ColorWindow(new Target() {
+            private boolean recorded;
+
+            @Override
+            public int color() {
+                Particles now = project.firstParticles();
+                return (now == null ? opened : now).color();
+            }
+
+            @Override
+            public void set(int rgb) {
+                Particles now = project.firstParticles();
+                if (now == null) {
+                    return;
+                }
+                if (!this.recorded) {
+                    this.recorded = true;
+                    history.record();
+                }
+                project.setFirstParticles(now.withColor(rgb));
+            }
+
+            @Override
+            public Integer original() {
+                return ParticleEffects.byId(opened.id()).color();
+            }
+
+            @Override
+            public String originalKey() {
+                return "gui.mcskincreator.color_original";
+            }
+
+            @Override
+            public Component name() {
+                return keyName("main");
+            }
+
+            @Override
+            public String owner() {
+                return particlesName(opened.id()).getString();
+            }
+        }, recent, true);
+    }
+
+    /** What an effect is called; null is the choice of none. */
+    public static Component particlesName(String id) {
+        return Component.translatable("particles.mcskincreator." + (id == null ? "none" : id));
     }
 
     /** What a 3D accessory is called; null is the choice of none. */

@@ -18,6 +18,7 @@ import fr.clixmods.mcsc.mod.accessory.WornAccessory;
 import fr.clixmods.mcsc.mod.catalog.Catalog;
 import fr.clixmods.mcsc.mod.catalog.CatalogCategory;
 import fr.clixmods.mcsc.mod.catalog.CatalogItem;
+import fr.clixmods.mcsc.mod.particle.Particles;
 import fr.clixmods.mcsc.mod.catalog.CatalogModel;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
 
@@ -96,6 +97,34 @@ public final class SkinProject {
     /** @param hat null takes off the one there is */
     public void setHat(WornAccessory hat) {
         this.extras = WornAccessory.put(this.extras, Accessories.HAT, hat);
+        touch();
+    }
+
+    /** The particles around the character. Among the extras, like the accessories. */
+    public List<Particles> particles() {
+        return Particles.read(this.extras);
+    }
+
+    /** The effect the panel shows, or null: the first of them. */
+    public Particles firstParticles() {
+        List<Particles> all = particles();
+        return all.isEmpty() ? null : all.get(0);
+    }
+
+    /** @param first in place of that one; null removes it */
+    public void setFirstParticles(Particles first) {
+        List<Particles> all = new ArrayList<>(particles());
+        if (!all.isEmpty()) {
+            all.remove(0);
+        }
+        if (first != null) {
+            all.add(0, first);
+        }
+        setParticles(all);
+    }
+
+    public void setParticles(List<Particles> particles) {
+        this.extras = Particles.put(this.extras, particles);
         touch();
     }
 

@@ -15,6 +15,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import fr.clixmods.mcsc.mod.accessory.AccessoryModels;
+import fr.clixmods.mcsc.mod.particle.ParticleCloud;
 import fr.clixmods.mcsc.mod.skin.SkinModel;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -91,7 +92,11 @@ public final class ModelFigure {
             part.render(stack, buffer, FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         }
         if (state instanceof PosedState posed) {
-            // The player renderer's layer does this on the targets that draw the figure with it.
+            for (ParticleCloud cloud : state.hasPose(Pose.SLEEPING) ? List.<ParticleCloud>of()
+                    : ParticleCloud.of(stack, posed.particles, state.ageInTicks, state.walkAnimationSpeed, true)) {
+                cloud.draw(graphics.bufferSource().getBuffer(cloud.material()), FULL_BRIGHT);
+            }
+            // The player renderer's layers do this on the targets that draw the figure with it.
             model.head.translateAndRotate(stack);
             AccessoryModels.each(posed.accessories, (part, material) -> part.render(stack,
                     graphics.bufferSource().getBuffer(material), FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
