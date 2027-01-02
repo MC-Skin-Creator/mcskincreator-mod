@@ -305,6 +305,15 @@ public final class Surface {
         "........##.",
         "...#####...",
     };
+    private static final String[] BACK = {
+        "...#.....",
+        "..##.....",
+        ".###.....",
+        "#########",
+        ".###.....",
+        "..##.....",
+        "...#.....",
+    };
     private static final String[] QUESTION = {
         ".###.",
         "#...#",
@@ -318,6 +327,11 @@ public final class Surface {
     /** Undo and redo: an arrow that turns back on itself, one the mirror of the other. */
     public static void turnBack(Canvas canvas, int x, int y, int size, boolean forward, int ink) {
         drawing(canvas, TURN_BACK, x, y, size, forward, ink);
+    }
+
+    /** An arrow with a shaft, which a chevron has not: this leaves, where that one folds. */
+    public static void back(Canvas canvas, int x, int y, int size, int ink) {
+        drawing(canvas, BACK, x, y, size, false, ink);
     }
 
     /** A question mark: something is explained here. */
@@ -364,6 +378,21 @@ public final class Surface {
             for (int column = 0; column < GRIP_COLUMNS; column++) {
                 canvas.fill(x + column * 2, y + row * 2, 1, 1, ink);
             }
+        }
+    }
+
+    /**
+     * The handle on an edge that can be dragged: a small raised bar with ridges across it,
+     * centred on the point it is given.
+     */
+    public static void handle(Canvas canvas, int centerX, int centerY, int width, int height,
+                              boolean hovered, boolean pressed, int ink) {
+        int left = centerX - width / 2;
+        int top = centerY - height / 2;
+        button(canvas, left, top, width, height, Tone.NEUTRAL, hovered, pressed);
+        int inset = Metrics.BUTTON_INSET;
+        for (int ridge = -1; ridge <= 1; ridge++) {
+            canvas.fill(left + inset, centerY + ridge * 3, width - inset * 2, 1, ink);
         }
     }
 

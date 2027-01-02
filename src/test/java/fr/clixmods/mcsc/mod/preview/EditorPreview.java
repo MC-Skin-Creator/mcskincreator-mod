@@ -112,7 +112,7 @@ public final class EditorPreview {
         this.history.onMoved(this::invalidate);
 
         this.painting = painting(this.project, this.history);
-        this.topBar = new TopBar(this.history, EditorPreview::mark, () -> { }, () -> { },
+        this.topBar = new TopBar(this.history, EditorPreview::mark, () -> { }, () -> { }, () -> { },
                 () -> !this.catalog.models().isEmpty(), () -> { }, () -> { }, () -> { },
                 new FixedSize());
         this.library = new LibraryPanel(this::invalidate, text -> Component.literal(text.forLanguage(language)),
@@ -124,7 +124,7 @@ public final class EditorPreview {
         this.scene = new ScenePanel(new TextureEditor(this.preview, this.painting), new PreviewFigure(),
                 new PreviewCamera(inWorld), new PreviewLandscape(), backdrop, () -> { }, this::invalidate, () -> null);
         this.layers = new LayersPanel(this.project, id -> null, this.history,
-                this::invalidate, () -> { }, () -> { }, () -> RandomSkin.available(this.catalog), () -> { },
+                this::invalidate, this::newDrawing, () -> { }, () -> RandomSkin.available(this.catalog), () -> { },
                 layer -> { }, (layer, key) -> { });
         this.chrome = new EditorChrome(this.topBar, this.library, this.scene, this.layers,
                 this.widths, this::invalidate);
@@ -156,6 +156,13 @@ public final class EditorPreview {
                     public void tell(Component message, boolean ok) {
                     }
                 });
+    }
+
+    /** The "+" of the layers, as the screen answers it. */
+    private void newDrawing() {
+        if (this.painting.addLayer()) {
+            this.scene.showTexture();
+        }
     }
 
     public Painting painting() {

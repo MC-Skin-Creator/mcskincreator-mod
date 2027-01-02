@@ -143,6 +143,11 @@ public final class GameCanvas implements Canvas {
         *///?}
     }
 
+    /** The system's cursor as a horizontal double arrow for this frame, or as it always is. */
+    void resizeCursor(boolean shown) {
+        ScreenCompat.resizeCursor(this.graphics, shown);
+    }
+
     /** Fills a rectangle. Alpha is honoured, which is what draws the window backdrop. */
     @Override
     public void fill(int x, int y, int width, int height, int argb) {

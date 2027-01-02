@@ -28,7 +28,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 /**
- * The strip across the top: the mark, the beta badge, and the tools.
+ * The strip across the top: the way out, the mark, the beta badge, and the tools.
+ *
+ * <p>The way out is at the left end, where a back button is looked for, and it never
+ * goes: Escape does the same, but nothing on the screen says so.
  *
  * <p>Export sits at the right end and stays there: it is the control that finishes the
  * job, and one that finishes the job belongs at the end of the row rather than floating
@@ -36,9 +39,10 @@ import net.minecraft.resources.Identifier;
  * size of the interface itself. Everything else runs from the mark leftwards.
  *
  * <p>A narrow window takes the words before it takes the controls: the size loses its
- * label, then the mark its name and its badge. Only after both does a button go, the ones
- * furthest from either end first, rather than wrap onto a second row the bar has not got.
- * The size never goes, because it is the way back from a size that was too big.
+ * label, then the mark its name and its badge, then the way out its word, for an arrow.
+ * Only after all three does a button go, the ones furthest from either end first, rather
+ * than wrap onto a second row the bar has not got. The size never goes either, because it
+ * is the way back from a size that was too big.
  *
  * <p>A button whose target is empty disappears instead of opening onto nothing, which is
  * why the models button only appears once the catalogue turns out to carry some. The
@@ -73,6 +77,7 @@ public class TopBar extends Element {
 
     private final History history;
     private final Supplier<Mark> logo;
+    private final Runnable onBack;
     private final Runnable onNew;
     private final Runnable onModels;
     private final Runnable onExport;
@@ -85,6 +90,7 @@ public class TopBar extends Element {
     private boolean named = true;
     private final List<Element> children = new ArrayList<>();
     private final List<Integer> separators = new ArrayList<>();
+    private Brand brand;
     private PixelButton undo;
     private PixelButton redo;
 
@@ -92,12 +98,14 @@ public class TopBar extends Element {
      * @param logo the mark to draw, or null for none. Asked for rather than looked up,
      *             so that the bar can be laid out and painted where there is no game to
      *             look it up in.
+     * @param onBack leaves the editor
      */
-    public TopBar(History history, Supplier<Mark> logo, Runnable onNew, Runnable onModels,
-                  BooleanSupplier hasModels, Runnable onExport, Runnable onSkins,
-                  Runnable onAbout, Size size) {
+    public TopBar(History history, Supplier<Mark> logo, Runnable onBack, Runnable onNew,
+                  Runnable onModels, BooleanSupplier hasModels, Runnable onExport,
+                  Runnable onSkins, Runnable onAbout, Size size) {
         this.history = history;
         this.logo = logo;
+        this.onBack = onBack;
         this.onNew = onNew;
         this.onModels = onModels;
         this.hasModels = hasModels;
@@ -156,7 +164,8 @@ public class TopBar extends Element {
         }
 
         // The words go before the controls do.
-        int room = this.width - Metrics.PAD_TIGHT * 2 - tools;
+        PixelButton back = back(canvas, true);
+        int room = this.width - Metrics.PAD_TIGHT * 2 - tools - back.width() - Metrics.PAD;
         int nameless = LOGO_SIZE + Metrics.PAD;
         int full = brandWidth(canvas) + Metrics.PAD_TIGHT + betaWidth(canvas) + Metrics.PAD;
         Dropdown<Integer> sizes = sizes(canvas, true, screenHeight);
@@ -164,12 +173,17 @@ public class TopBar extends Element {
             sizes = sizes(canvas, false, screenHeight);
         }
         this.named = full + sizes.width() <= room;
+        if (!this.named && nameless + sizes.width() > room) {
+            back = back(canvas, false);
+        }
 
         int buttonY = this.y + (this.height - Metrics.BUTTON_HEIGHT_COMPACT) / 2;
-        Brand brand = new Brand(this.logo, this.onAbout, this.named);
-        brand.setBounds(this.x + Metrics.PAD_TIGHT, this.y + (this.height - LOGO_SIZE) / 2,
+        back.setBounds(this.x + Metrics.PAD_TIGHT, buttonY, back.width(), Metrics.BUTTON_HEIGHT_COMPACT);
+        this.children.add(back);
+        this.brand = new Brand(this.logo, this.onAbout, this.named);
+        this.brand.setBounds(back.x() + back.width() + Metrics.PAD, this.y + (this.height - LOGO_SIZE) / 2,
                 this.named ? brandWidth(canvas) : LOGO_SIZE, LOGO_SIZE);
-        this.children.add(brand);
+        this.children.add(this.brand);
 
         // Export is pinned to the right end of the bar, with the size beside it.
         int right = this.x + this.width - Metrics.PAD_TIGHT;
@@ -183,7 +197,7 @@ public class TopBar extends Element {
         this.children.add(sizes);
         right -= sizes.width() + Metrics.PAD_TIGHT;
 
-        int cursorX = brand.x() + (this.named ? full : nameless);
+        int cursorX = this.brand.x() + (this.named ? full : nameless);
         boolean firstGroup = true;
         for (List<PixelButton> group : groups) {
             // A separator stands between two groups, so the leading one has none.
@@ -203,6 +217,14 @@ public class TopBar extends Element {
                 cursorX += button.width() + Metrics.SEGMENT_GAP;
             }
         }
+    }
+
+    /** The way out: its name while there is room for it, an arrow when there is not. */
+    private PixelButton back(Canvas canvas, boolean named) {
+        PixelButton back = new PixelButton(Component.translatable("gui.mcskincreator.back"),
+                PixelButton.Style.NORMAL, this.onBack)
+                .withTooltip(Component.translatable("gui.mcskincreator.back.tooltip"));
+        return (named ? back : back.withGlyph(PixelButton.Glyph.BACK)).fit(canvas);
     }
 
     /**
@@ -251,9 +273,8 @@ public class TopBar extends Element {
         canvas.fill(this.x, this.y + this.height - 1, this.width, 1, Palette.OUTLINE);
 
         if (this.named) {
-            Element brand = this.children.get(0);
             int badgeHeight = canvas.smallLineHeight() + Metrics.PAD_HAIR * 2;
-            int badgeX = brand.x() + brand.width() + Metrics.PAD_TIGHT;
+            int badgeX = this.brand.x() + this.brand.width() + Metrics.PAD_TIGHT;
             int badgeY = this.y + (this.height - badgeHeight) / 2;
             Surface.slot(canvas, badgeX, badgeY, betaWidth(canvas), badgeHeight);
             canvas.textSmall(Component.translatable("gui.mcskincreator.beta"),

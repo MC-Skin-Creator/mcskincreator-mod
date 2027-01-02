@@ -390,6 +390,7 @@ changed shape. The boundaries below are where the API changed, read from the jar
 | A player's skin | 1.21.9: `world.entity.player.PlayerSkin` of client assets | 1.20.2: `client.resources.PlayerSkin` of texture locations; 1.20.1: none, a texture and a model name | `skin/GameSkins` — the rest of the mod speaks `SkinLook` and `SkinModel` |
 | The local skin, for the menu | 1.21.9: `SkinManager#createLookup` | 1.20.2: `lookupInsecure`; 1.20.1: `registerSkins` and its callback | `skin/GameSkins` |
 | Input events | 1.21.9: `MouseButtonEvent`, `KeyEvent`, `CharacterEvent` | coordinates, button and modifiers as arguments; before 1.20.2 a three-argument `mouseScrolled` | `SkinCreatorScreen`, `MenuFigure` |
+| The cursor's shape | 1.21.9: `requestCursor` on the frame's graphics, for that frame alone | the game has none: GLFW's own, kept until it is given back | `ScreenCompat` |
 | Shift held | 1.21.9: `Minecraft#hasShiftDown` | static `Screen.hasShiftDown()` | `ScreenCompat` |
 | GUI drawing | 1.21.6: `Matrix3x2fStack`, blits through `RenderPipelines`, tooltip for the next frame | `PoseStack`, tooltip drawn on the spot; 1.21.2: blits take `RenderType::guiTextured`; before, no render type and tints through `setColor`; 1.20.1: no sprite atlas | `GameCanvas` |
 | The figure's state | 1.21.9: `AvatarRenderState` | 1.21.2: `PlayerRenderState`, same fields; before: none, the mod's `FigureState` | the `//~ figure` replacement, below |

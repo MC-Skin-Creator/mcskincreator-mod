@@ -191,6 +191,12 @@ public final class Metrics {
     public static final int LAYERS_MAX_WIDTH = 320;
     /** {@code .resizer::after { width: 2px }} — the line on an edge under the pointer, a frame's width. */
     public static final int EDGE_LINE = OUTLINE;
+    /** The handle on that edge, at rest: what says the column can be dragged at all. */
+    public static final int EDGE_HANDLE_WIDTH = PANEL_INSET + 2;
+    public static final int EDGE_HANDLE_HEIGHT = ui(33);
+    /** The same under the pointer: as wide as the strip that answers, and no wider. */
+    public static final int EDGE_HANDLE_WIDTH_HOT = PANEL_INSET * 2;
+    public static final int EDGE_HANDLE_HEIGHT_HOT = ui(55);
     /** {@code .workspace.lib-collapsed { grid-template-columns: 40px … }}. */
     public static final int COLLAPSED_WIDTH = ui(40);
     /** {@code .topbar { min-height: 46px }}. */

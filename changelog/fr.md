@@ -22,6 +22,7 @@
 - Ajout de la peinture directement sur le personnage en 3D, dans l'affichage *Les deux*. *Externe seul* et *Interne seul* limitent le pinceau aux vêtements ou à la peau dessous.
 - Ajout d'un sélecteur de couleur pour les éléments, le pinceau et le *Fond* : un carré pour choisir la nuance à l'œil, une barre pour changer de teinte, et vos dernières couleurs. Il s'ouvre à côté du personnage : vous voyez la couleur changer sur votre skin pendant que vous la choisissez.
 - Ajout d'un menu *Taille* dans la barre du haut, pour agrandir ou réduire l'éditeur sans toucher à la Taille de l'interface du jeu. *Auto* suit votre fenêtre.
+- Ajout d'un bouton *Retour* à gauche de la barre du haut, qui quitte l'éditeur comme le fait Échap.
 
 ### Améliorations
 - Les calques se rangent maintenant dans l'ordre que vous voulez, un chapeau sous les cheveux par exemple : ils ne sont plus groupés par partie du corps. Vos skins enregistrés restent exactement les mêmes.
@@ -35,6 +36,7 @@
 - L'éditeur est plus lisible : les noms, les catégories et les réglages sont maintenant écrits jusqu'à deux fois plus gros, et l'éditeur grandit avec votre fenêtre.
 - Toutes les catégories de la bibliothèque sont maintenant dans une seule liste à côté des éléments, à un clic, au lieu de deux menus.
 - Les barres d'opacité, de teinte, de saturation et de luminosité tiennent maintenant sur une ligne chacune, ce qui laisse plus de place aux calques. Un clic droit sur une barre la réinitialise.
+- Les bords à faire glisser pour redimensionner la *Bibliothèque* et les *Calques* montrent maintenant une petite poignée. Elle grossit sous le pointeur, et le curseur devient une double flèche.
 
 ### Corrections
 - Correction des champs de texte de l'éditeur qui ignoraient tout ce que vous tapiez : la recherche de la bibliothèque, le nom d'un skin ou d'un export, et le code couleur. (Minecraft 26.3 et plus.)
@@ -49,6 +51,7 @@
 - Correction des commandes qui se chevauchaient ou disparaissaient autour de l'aperçu dans les petites fenêtres.
 - Correction de la Taille de l'interface qui revenait à la mauvaise valeur après un redimensionnement de la fenêtre avec l'éditeur ouvert.
 - Correction des textes de l'éditeur qui se voyaient à travers ses fenêtres, comme *Fond* par-dessus *Enregistrer un avatar*. (Minecraft 1.21.5 et moins.)
+- Correction du bouton *+* des *Calques* qui ne faisait rien quand la *Bibliothèque* était déjà ouverte : il ajoute maintenant un calque de dessin vide au-dessus du calque sélectionné, et affiche la texture où dessiner.
 
 ## 0.6.0 — 2026-12-26
 

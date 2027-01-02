@@ -80,6 +80,7 @@ import fr.clixmods.mcsc.mod.ui.panel.TextureEditor;
 import fr.clixmods.mcsc.mod.ui.panel.TopBar;
 import fr.clixmods.mcsc.mod.ui.widget.Dropdown;
 import fr.clixmods.mcsc.mod.ui.widget.ItemTile;
+import fr.clixmods.mcsc.mod.ui.widget.PanelEdge;
 import fr.clixmods.mcsc.mod.ui.window.AboutWindow;
 import fr.clixmods.mcsc.mod.ui.window.CardWindow;
 import fr.clixmods.mcsc.mod.ui.window.ColorWindow;
@@ -356,7 +357,7 @@ public class SkinCreatorScreen extends Screen {
 
         if (this.library == null) {
             this.topBar = new TopBar(this.history,
-                    this::mark,
+                    this::mark, this::leave,
                     this::startOver, this::openModels, () -> !catalog.models().isEmpty(),
                     this::openExport, this::openSkins, this::openAbout, new InterfaceSize());
             this.library = new LibraryPanel(this::relayout, this::name, () -> style, this::chooseStyle,
@@ -377,7 +378,7 @@ public class SkinCreatorScreen extends Screen {
                     this::relayout, () -> this.hoveredLabel);
             this.importer = new SkinImporter(this.minecraft, this::relayout, this::openProject);
             this.layers = new LayersPanel(this.project, this::picture,
-                    this.history, this::relayout, this::revealLibrary,
+                    this.history, this::relayout, this::newDrawing,
                     this::drawRandom, () -> RandomSkin.available(catalog), this::openImport,
                     this::peekLayer, this::openColor);
             this.layers.onChosen(this::layerChosen);
@@ -465,11 +466,6 @@ public class SkinCreatorScreen extends Screen {
         if (this.window != null) {
             this.window.layout(canvas, this.width, this.height, this::closeWindow);
         }
-    }
-
-    /** The "+" of the layers panel: bring the library forward. */
-    private void revealLibrary() {
-        this.chrome.revealLibrary();
     }
 
     // ------------------------------------------------------------------ the stack
@@ -926,6 +922,13 @@ public class SkinCreatorScreen extends Screen {
                 }
             }
         };
+    }
+
+    /** The "+" of the layers: a drawing layer, and the texture to draw on it, as on the site. */
+    private void newDrawing() {
+        if (this.painting.addLayer()) {
+            this.scene.showTexture();
+        }
     }
 
     /** A drawing chosen in the list is one to draw on, so the texture comes with it. */
@@ -2647,7 +2650,7 @@ public class SkinCreatorScreen extends Screen {
     }
     *///?}
 
-    private void paint(Canvas canvas, int mouseX, int mouseY, float delta) {
+    private void paint(GameCanvas canvas, int mouseX, int mouseY, float delta) {
         List<Element> targets = targets();
         // An open menu owns the pointer. Everything under it is drawn as though the
         // pointer were not there at all, or the layer row behind the menu lights up,
@@ -2681,6 +2684,9 @@ public class SkinCreatorScreen extends Screen {
                 element.drawOverlay(paint.unblocked());
             }
         }
+
+        // Never while another window has the keyboard: the cursor is the system's, not ours.
+        canvas.resizeCursor(this.minecraft.isWindowActive() && PanelEdge.pointedAt(targets, paint));
 
         this.toasts.draw(canvas, this.width, this.height, paint.time());
         drawTooltip(paint);
@@ -3009,7 +3015,7 @@ public class SkinCreatorScreen extends Screen {
                 closeWindow();
                 return true;
             }
-            onClose();
+            leave();
             return true;
         }
 
@@ -3166,6 +3172,7 @@ public class SkinCreatorScreen extends Screen {
         persistNow();
         super.removed();
         this.typing.end();
+        ScreenCompat.resizeCursor(null, false);
         this.scale.restore(this.minecraft);
         this.closed = true;
         // Before anything else: a mod that leaves a player in third person after its
@@ -3196,6 +3203,12 @@ public class SkinCreatorScreen extends Screen {
         if (this.window != null) {
             this.window.dismissed();
         }
+    }
+
+    /** The way out of the top bar, and Escape once there is nothing left to close before it. */
+    private void leave() {
+        this.painting.finish();
+        onClose();
     }
 
     @Override
